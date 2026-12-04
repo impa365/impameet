@@ -18,7 +18,8 @@ aumentar as próprias permissões.
 ## As duas políticas da sala
 
 Em **Configurações da sala → Chat e microfone** (ou no preset **Aula pública** do assistente de
-criação):
+criação). Moderadores promovidos também encontram os mesmos ajustes em **Controles do
+organizador**, dentro da chamada:
 
 - **Quem pode escrever no chat**: todos, membros, apresentadores, só produção ou desativado.
 - **Quem pode abrir microfone e câmera**: todos, apresentadores, só produção ou desativado.
