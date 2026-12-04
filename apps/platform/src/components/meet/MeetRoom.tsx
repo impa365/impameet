@@ -786,7 +786,13 @@ export function MeetRoom(props: {
               onCount={setChatCount}
               onIncoming={onIncomingChat}
               canSend={canChat}
-              readOnlyNote={localTier === 'audience' ? t('room.chat.readOnly') : t('room.chat.disabled')}
+              readOnlyNote={
+                localTier === 'audience'
+                  ? t('room.chat.readOnly')
+                  : policies.chat === 'off'
+                    ? t('room.chat.disabled')
+                    : t('room.chat.noPermission')
+              }
             />
             {panel === 'info' && (
               <InfoView

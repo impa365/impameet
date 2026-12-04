@@ -236,6 +236,7 @@ export default defineMessages(
       inputLabel: 'Enviar uma mensagem para todos',
       send: 'Enviar',
       readOnly: 'Você está na plateia: pode ler o chat, mas só membros podem enviar mensagens.',
+      noPermission: 'Você pode ler o chat, mas não pode enviar mensagens nesta sala.',
       disabled: 'O chat está desativado nesta sala.',
     },
     a11y: {
@@ -698,6 +699,7 @@ export default defineMessages(
         inputLabel: 'Send a message to everyone',
         send: 'Send',
         readOnly: 'You are in the audience: you can read the chat, but only members can send messages.',
+        noPermission: 'You can read the chat, but you cannot send messages in this room.',
         disabled: 'The chat is turned off in this room.',
       },
       a11y: {
@@ -1161,6 +1163,7 @@ export default defineMessages(
         send: 'Enviar',
         readOnly:
           'Estás en la audiencia: puedes leer el chat, pero solo los miembros pueden enviar mensajes.',
+        noPermission: 'Puedes leer el chat, pero no puedes enviar mensajes en esta sala.',
         disabled: 'El chat está desactivado en esta sala.',
       },
       a11y: {
