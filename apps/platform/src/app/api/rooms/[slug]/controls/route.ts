@@ -47,6 +47,8 @@ export async function GET(
       organizer: who.organizer,
       boardPolicy: room.boardPolicy,
       pollsPolicy: room.pollsPolicy,
+      chatPolicy: room.chatPolicy,
+      publishPolicy: room.publishPolicy,
       thinkingSound: room.thinkingSound,
       agentActions: room.agentActions,
       autoTranscript: room.autoTranscript,
@@ -66,7 +68,12 @@ export async function POST(
     const patch = await readJson(req, meetingControlsInput);
     const updated = await setMeetingControls(db(), room, who, patch, clientIp(req));
     const main = livekitRoomName(updated.tenantId, updated.slug);
-    if (patch.boardPolicy !== undefined || patch.pollsPolicy !== undefined) {
+    if (
+      patch.boardPolicy !== undefined ||
+      patch.pollsPolicy !== undefined ||
+      patch.chatPolicy !== undefined ||
+      patch.publishPolicy !== undefined
+    ) {
       void lk()
         .sendData(main, JSON.stringify(roomPolicies(updated)), POLICY_TOPIC)
         .catch(() => undefined);
@@ -93,6 +100,8 @@ export async function POST(
     return json({
       boardPolicy: updated.boardPolicy,
       pollsPolicy: updated.pollsPolicy,
+      chatPolicy: updated.chatPolicy,
+      publishPolicy: updated.publishPolicy,
       thinkingSound: updated.thinkingSound,
       agentActions: updated.agentActions,
       autoTranscript: updated.autoTranscript,

@@ -4,25 +4,11 @@ import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
 import { CHAT_POLICIES, PUBLISH_POLICIES, type ChatPolicy, type PublishPolicy } from '@/lib/audience';
+import { CHAT_LABEL, PUBLISH_LABEL } from '@/lib/audience-labels';
 import { ApiError, api } from './api';
 
 export type RoomAccess = 'open' | 'trusted' | 'restricted';
 export type CollabPolicy = 'everyone' | 'moderators';
-
-const CHAT_LABEL: Record<ChatPolicy, MessageKey> = {
-  everyone: 'dashboard.roomSettings.chat.everyone',
-  members: 'dashboard.roomSettings.chat.members',
-  speakers: 'dashboard.roomSettings.chat.speakers',
-  moderators: 'dashboard.roomSettings.chat.moderators',
-  off: 'dashboard.roomSettings.chat.off',
-};
-
-const PUBLISH_LABEL: Record<PublishPolicy, MessageKey> = {
-  everyone: 'dashboard.roomSettings.publish.everyone',
-  speakers: 'dashboard.roomSettings.publish.speakers',
-  moderators: 'dashboard.roomSettings.publish.moderators',
-  off: 'dashboard.roomSettings.publish.off',
-};
 
 export const ACCESS_LABEL: Record<RoomAccess, MessageKey> = {
   open: 'dashboard.roomSettings.access.open',

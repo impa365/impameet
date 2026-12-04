@@ -113,6 +113,8 @@ export async function listLiveParticipants(
 export interface MeetingControls {
   boardPolicy?: 'everyone' | 'moderators';
   pollsPolicy?: 'everyone' | 'moderators';
+  chatPolicy?: 'everyone' | 'members' | 'speakers' | 'moderators' | 'off';
+  publishPolicy?: 'everyone' | 'speakers' | 'moderators' | 'off';
   thinkingSound?: boolean;
   agentActions?: boolean;
   autoTranscript?: boolean;
@@ -134,6 +136,8 @@ export async function setMeetingControls(
     update rooms set
       board_policy = coalesce(${patch.boardPolicy ?? null}::text, board_policy),
       polls_policy = coalesce(${patch.pollsPolicy ?? null}::text, polls_policy),
+      chat_policy = coalesce(${patch.chatPolicy ?? null}::text, chat_policy),
+      publish_policy = coalesce(${patch.publishPolicy ?? null}::text, publish_policy),
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript)

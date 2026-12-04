@@ -461,6 +461,8 @@ export const meetingControlsInput = z
   .object({
     boardPolicy: collabPolicy,
     pollsPolicy: collabPolicy,
+    chatPolicy,
+    publishPolicy,
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
