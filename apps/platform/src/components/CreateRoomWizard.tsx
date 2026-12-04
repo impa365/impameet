@@ -294,7 +294,10 @@ export function CreateRoomWizard(props: {
                     checked={publicClass}
                     onChange={(e) => {
                       setPublicClass(e.target.checked);
-                      if (e.target.checked) setAllowGuests(true);
+                      if (e.target.checked) {
+                        setAllowGuests(true);
+                        setAccess('open');
+                      }
                     }}
                   />
                   <span>
