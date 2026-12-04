@@ -223,8 +223,8 @@ describe('join grants', () => {
     const lk = new FakeLiveKit();
     const lkRoom = `${room.tenantId}.${room.slug}`;
     lk.rooms.set(lkRoom, [
-      lk.participant('g-ask', { role: 'guest', tier: 'audience' }),
-      lk.participant('u-mod', { role: 'moderator', tier: 'moderator' }),
+      lk.participant('g-ask', { role: 'guest', tier: 'audience', name: 'Visitante' }),
+      lk.participant('u-mod', { role: 'moderator', tier: 'moderator', name: 'Professor' }),
     ]);
     const guest = await grantJoin(db(), cfg, room, {
       identity: 'g-ask',
