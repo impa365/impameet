@@ -9,8 +9,9 @@ export const limits = {
   joinPerIp: new RateLimiter(30, MINUTE),
   lobbyPollPerIp: new RateLimiter(120, MINUTE),
   handPerIp: new RateLimiter(60, MINUTE),
-  /** Questions from the audience, per address (guests have no account). */
-  questionPerIp: new RateLimiter(10, 10 * MINUTE),
+  /** Questions from the audience: a generous ceiling per address and a fair limit per person. */
+  questionPerIp: new RateLimiter(100, 10 * MINUTE),
+  questionPerIdentity: new RateLimiter(5, 10 * MINUTE),
   moderationPerUser: new RateLimiter(120, MINUTE),
   writePerUser: new RateLimiter(60, MINUTE),
   /** A producer clicks a lot during a live show (on/off stage, banners, layouts). */

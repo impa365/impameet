@@ -71,11 +71,12 @@ export async function askQuestion(
   ip: string | null,
 ): Promise<Question> {
   if (room.qaPolicy === 'off') throw forbidden('As perguntas estão desativadas nesta sala');
-  if (!limits.questionPerIp.take(`question:${ip ?? 'unknown'}`)) throw tooManyRequests();
   const who = await asker(lk, cfg, room, token);
   if (!canAsk(who.tier, room.qaPolicy)) {
     throw forbidden('Só membros podem enviar perguntas nesta sala');
   }
+  if (!limits.questionPerIp.take(`question:${ip ?? 'unknown'}`)) throw tooManyRequests();
+  if (!limits.questionPerIdentity.take(`question:${who.identity}`)) throw tooManyRequests();
   const [row] = await sql<Question[]>`
     insert into room_questions
       (room_id, tenant_id, author_identity, author_name, author_tier, question)
