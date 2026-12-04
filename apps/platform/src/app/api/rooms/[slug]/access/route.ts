@@ -44,6 +44,7 @@ export async function GET(
       pollsPolicy: room.pollsPolicy,
       chatPolicy: room.chatPolicy,
       publishPolicy: room.publishPolicy,
+      qaPolicy: room.qaPolicy,
       thinkingSound: room.thinkingSound,
       agentActions: room.agentActions,
       autoTranscript: room.autoTranscript,

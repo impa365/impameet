@@ -86,7 +86,7 @@ export default defineMessages(
         passwordPlaceholder: 'Senha da sala (mínimo 4 caracteres)',
         publicClass: 'Modo aula pública',
         publicClassHint:
-          'Convidados assistem e leem; só membros escrevem; só apresentadores abrem microfone e câmera.',
+          'Convidados assistem e leem; só membros escrevem; só apresentadores abrem microfone e câmera; a plateia pode enviar perguntas.',
       },
       agents: {
         title: 'Quer assistentes de IA na sala?',
@@ -162,6 +162,13 @@ export default defineMessages(
         speakers: 'Apresentadores e produção',
         moderators: 'Só produção',
         off: 'Desativado',
+      },
+      qaPolicy: 'Quem pode enviar perguntas',
+      qaUpdated: 'Permissão de perguntas atualizada. Vale para quem entrar a partir de agora.',
+      qa: {
+        off: 'Desativado',
+        everyone: 'Todos (plateia incluída)',
+        members: 'Só membros',
       },
       agentsLegend: 'Assistentes de IA nesta sala',
       agentAdded: '{name} foi adicionado à sala.',
@@ -368,7 +375,7 @@ export default defineMessages(
           passwordPlaceholder: 'Room password (at least 4 characters)',
           publicClass: 'Public class mode',
           publicClassHint:
-            'Guests watch and read; only members write; only speakers turn on the microphone and camera.',
+            'Guests watch and read; only members write; only speakers turn on the microphone and camera; the audience can send questions.',
         },
         agents: {
           title: 'Do you want AI assistants in the room?',
@@ -444,6 +451,13 @@ export default defineMessages(
           speakers: 'Speakers and production',
           moderators: 'Production only',
           off: 'Off',
+        },
+        qaPolicy: 'Who can send questions',
+        qaUpdated: 'Question permission updated. Applies to people who join from now on.',
+        qa: {
+          off: 'Off',
+          everyone: 'Everyone (audience included)',
+          members: 'Members only',
         },
         agentsLegend: 'AI assistants in this room',
         agentAdded: '{name} was added to the room.',
@@ -649,7 +663,7 @@ export default defineMessages(
           passwordPlaceholder: 'Contraseña de la sala (mínimo 4 caracteres)',
           publicClass: 'Modo clase pública',
           publicClassHint:
-            'Los invitados miran y leen; solo los miembros escriben; solo los presentadores activan micrófono y cámara.',
+            'Los invitados miran y leen; solo los miembros escriben; solo los presentadores activan micrófono y cámara; la audiencia puede enviar preguntas.',
         },
         agents: {
           title: '¿Quieres asistentes de IA en la sala?',
@@ -725,6 +739,13 @@ export default defineMessages(
           speakers: 'Presentadores y producción',
           moderators: 'Solo producción',
           off: 'Desactivado',
+        },
+        qaPolicy: 'Quién puede enviar preguntas',
+        qaUpdated: 'Permiso de preguntas actualizado. Vale para quien entre a partir de ahora.',
+        qa: {
+          off: 'Desactivado',
+          everyone: 'Todos (audiencia incluida)',
+          members: 'Solo miembros',
         },
         agentsLegend: 'Asistentes de IA en esta sala',
         agentAdded: '{name} se agregó a la sala.',

@@ -145,6 +145,7 @@ export async function switchRoom(
     role: who.role,
     tier: who.tier,
     ...capabilities,
+    qaEnabled: room.qaPolicy !== 'off',
     roomName: `${room.name} · Sala ${input.target}`,
     policies: roomPolicies(room),
     studio: false,

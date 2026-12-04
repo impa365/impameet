@@ -128,6 +128,7 @@ export function CreateRoomWizard(props: {
           pollsPolicy: publicClass ? 'moderators' : 'everyone',
           chatPolicy: publicClass ? 'members' : 'everyone',
           publishPolicy: publicClass ? 'speakers' : 'everyone',
+          qaPolicy: publicClass ? 'everyone' : 'off',
           agentIds,
           studio,
         },

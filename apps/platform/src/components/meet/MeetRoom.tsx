@@ -13,7 +13,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type T, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
 import { resolvePanelTheme } from '@/lib/a11y';
-import { type ChatPolicy, type ParticipantTier, type PublishPolicy, tierOf } from '@/lib/audience';
+import {
+  type ChatPolicy,
+  type ParticipantTier,
+  type PublishPolicy,
+  type QaPolicy,
+  tierOf,
+} from '@/lib/audience';
 import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
 import { BackgroundPanel, useBackground } from '../BackgroundMenu';
 import { BreakoutsView, useBreakouts } from '../Breakouts';
@@ -42,6 +48,7 @@ import {
   useAnnouncer,
 } from './a11y';
 import { ChatView } from './ChatView';
+import { QuestionsView } from './Questions';
 import { MeetBar, type MoreItem, type PanelId } from './MeetBar';
 import { type Activity, ActivitiesView, InfoView, PeopleList, SidePanel } from './MeetPanels';
 import { MeetStage } from './MeetStage';
@@ -67,6 +74,7 @@ export interface RoomPolicies {
   polls: CollabPolicy;
   chat: ChatPolicy;
   publish: PublishPolicy;
+  qa: QaPolicy;
 }
 
 interface ShownReaction {
@@ -97,6 +105,10 @@ export function MeetRoom(props: {
   tier: ParticipantTier;
   /** What the server granted at join (the LiveKit permissions are the source of truth). */
   canChat: boolean;
+  /** May send questions to the production. */
+  canAsk: boolean;
+  /** The room has a questions panel at all. */
+  qaEnabled: boolean;
   signedIn: boolean;
   breakout: number;
   error: string;
@@ -181,12 +193,14 @@ export function MeetRoom(props: {
       pollsPolicy?: CollabPolicy;
       chatPolicy?: ChatPolicy;
       publishPolicy?: PublishPolicy;
+      qaPolicy?: QaPolicy;
     }) => {
       setPolicies((p) => ({
         board: change.boardPolicy ?? p.board,
         polls: change.pollsPolicy ?? p.polls,
         chat: change.chatPolicy ?? p.chat,
         publish: change.publishPolicy ?? p.publish,
+        qa: change.qaPolicy ?? p.qa,
       }));
     },
     [],
@@ -325,12 +339,13 @@ export function MeetRoom(props: {
       if (topic === POLICY_TOPIC) {
         try {
           const next = JSON.parse(new TextDecoder().decode(payload)) as RoomPolicies;
-          if (next.board || next.polls || next.chat || next.publish) {
+          if (next.board || next.polls || next.chat || next.publish || next.qa) {
             setPolicies((p) => ({
               board: next.board ?? p.board,
               polls: next.polls ?? p.polls,
               chat: next.chat ?? p.chat,
               publish: next.publish ?? p.publish,
+              qa: next.qa ?? p.qa,
             }));
           }
         } catch {
@@ -794,6 +809,9 @@ export function MeetRoom(props: {
                     : t('room.chat.noPermission')
               }
             />
+            {panel === 'questions' && props.qaEnabled && (
+              <QuestionsView slug={props.slug} token={props.token} canAsk={props.canAsk} />
+            )}
             {panel === 'info' && (
               <InfoView
                 roomName={props.roomName}
@@ -879,6 +897,7 @@ export function MeetRoom(props: {
           onPanel={togglePanel}
           people={participants.length}
           unreadChat={unreadChat}
+          qaEnabled={props.qaEnabled}
           activitiesDot={board.unseen || unseenPolls}
           captions={captionsControl}
           handUp={handUp}

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   baseTier,
+  canAsk,
   canChat,
   canPublish,
   tierOf,
   type ChatPolicy,
   type ParticipantTier,
   type PublishPolicy,
+  type QaPolicy,
 } from '@/lib/audience';
 
 describe('audience tiers', () => {
@@ -39,5 +41,15 @@ describe('audience tiers', () => {
     expect(canChat('audience', 'everyone')).toBe(true);
     expect(canChat('audience', 'off')).toBe(false);
     expect(canChat('member' as ParticipantTier, 'members' as ChatPolicy)).toBe(true);
+  });
+
+  it('lets the audience ask only when the room opens questions to everyone', () => {
+    expect(canAsk('audience', 'everyone')).toBe(true);
+    expect(canAsk('member', 'everyone')).toBe(true);
+    expect(canAsk('audience', 'members')).toBe(false);
+    expect(canAsk('member', 'members')).toBe(true);
+    expect(canAsk('moderator', 'members')).toBe(true);
+    expect(canAsk('audience', 'off')).toBe(false);
+    expect(canAsk('moderator' as ParticipantTier, 'off' as QaPolicy)).toBe(false);
   });
 });

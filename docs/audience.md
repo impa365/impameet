@@ -32,20 +32,39 @@ O preset **Aula pública** configura:
 - quadro branco e criação de enquetes só para moderadores (votar continua aberto);
 - legenda/transcrição conforme a configuração da sala.
 
+## Perguntas da plateia (Q&A)
+
+A sala tem uma política própria de perguntas, em **Configurações da sala → Chat e microfone →
+Quem pode enviar perguntas**:
+
+- **Desativado** — a sala não tem painel de perguntas.
+- **Todos (plateia incluída)** — a plateia, os membros e a produção podem perguntar.
+- **Só membros** — a plateia só lê as perguntas já respondidas.
+
+O painel **Perguntas** aparece na barra da chamada. A plateia escreve a pergunta; ela entra numa
+fila visível **só para a produção**. A produção responde no próprio painel ou oculta a pergunta.
+A resposta fica visível para todos em **Perguntas respondidas**, sem precisar abrir o chat.
+
+O preset **Aula pública** liga o Q&A para todos. O limite é de 10 perguntas por endereço a cada
+10 minutos.
+
 ## Como usar na prática
 
 1. Crie a sala e marque **Modo aula pública**.
 2. Compartilhe o link com a plateia.
 3. Os membros entram com a própria conta; a plateia entra como visitante.
 4. A produção abre **Pessoas**, escolhe um membro e usa **Promover a apresentador**.
-5. Para voltar ao modo reunião, mude as políticas em **Configurações da sala**.
+5. A plateia usa o painel **Perguntas**; a produção responde ali mesmo.
+6. Para voltar ao modo reunião, mude as políticas em **Configurações da sala**.
 
-## Limitações desta primeira versão
+## Limitações desta versão
 
-- Mudanças de chat/mic feitas **durante** a chamada valem para quem entrar a partir de agora.
+- Mudanças de chat/mic/Q&A feitas **durante** a chamada valem para quem entrar a partir de agora.
   Quem já está na sala mantém o token com que entrou; para aplicar na hora, será preciso atualizar
   as permissões de todos os participantes (próxima etapa).
-- **Perguntas da plateia (Q&A)** ainda não estão nesta etapa; é o próximo slice.
+- As perguntas são atualizadas no painel a cada 5 segundos; ainda não há notificação em tempo real
+  na barra.
+- A resposta é publicada no painel de perguntas; ela não é postada automaticamente no chat.
 - Reações seguem a permissão do chat: a plateia ainda não reage.
 - A identificação de membro é pelo **login na organização**. Listas de membros por sala, códigos
   de convite e links de membro ficam para depois.

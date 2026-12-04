@@ -23,6 +23,8 @@ interface JoinResponse {
   tier: ParticipantTier;
   canChat: boolean;
   canPublish: boolean;
+  canAsk: boolean;
+  qaEnabled: boolean;
   roomName: string;
   policies: RoomPolicies;
   studio?: boolean;
@@ -247,6 +249,8 @@ export function MeetingRoom(props: {
         role={session.role}
         tier={session.tier ?? 'member'}
         canChat={session.canChat ?? true}
+        canAsk={session.canAsk ?? false}
+        qaEnabled={session.qaEnabled ?? false}
         signedIn={props.userName !== null}
         breakout={breakout}
         error={error}
@@ -256,6 +260,7 @@ export function MeetingRoom(props: {
             polls: 'everyone',
             chat: 'everyone',
             publish: 'everyone',
+            qa: 'off',
           }
         }
         studio={session.studio === true}

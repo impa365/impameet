@@ -1,5 +1,5 @@
 import type { MessageKey } from '@/i18n/keys';
-import type { ChatPolicy, PublishPolicy } from './audience';
+import type { ChatPolicy, PublishPolicy, QaPolicy } from './audience';
 
 /** Labels shared by the room settings (organizer) and the in-call controls (moderators). */
 export const CHAT_LABEL: Record<ChatPolicy, MessageKey> = {
@@ -15,4 +15,10 @@ export const PUBLISH_LABEL: Record<PublishPolicy, MessageKey> = {
   speakers: 'dashboard.roomSettings.publish.speakers',
   moderators: 'dashboard.roomSettings.publish.moderators',
   off: 'dashboard.roomSettings.publish.off',
+};
+
+export const QA_LABEL: Record<QaPolicy, MessageKey> = {
+  off: 'dashboard.roomSettings.qa.off',
+  everyone: 'dashboard.roomSettings.qa.everyone',
+  members: 'dashboard.roomSettings.qa.members',
 };

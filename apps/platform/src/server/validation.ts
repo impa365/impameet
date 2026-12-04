@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CHAT_POLICIES, PUBLISH_POLICIES } from '@/lib/audience';
+import { CHAT_POLICIES, PUBLISH_POLICIES, QA_POLICIES } from '@/lib/audience';
 import { VOICE_LANGUAGES } from '@/lib/providers';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './security/password';
 
@@ -165,6 +165,7 @@ export const collabPolicy = z.enum(COLLAB_POLICIES);
 /** Who may write in the chat and who may publish audio/video/screen. */
 export const chatPolicy = z.enum(CHAT_POLICIES);
 export const publishPolicy = z.enum(PUBLISH_POLICIES);
+export const qaPolicy = z.enum(QA_POLICIES);
 export const MAX_ROOM_INVITES = 200;
 /** The agents in a room (checkboxes); empty means no AI. */
 export const roomAgentIds = z.array(z.string().uuid()).max(4, 'Até 4 assistentes de IA por sala');
@@ -189,6 +190,7 @@ export const createRoomInput = z.object({
   pollsPolicy: collabPolicy.default('everyone'),
   chatPolicy: chatPolicy.default('everyone'),
   publishPolicy: publishPolicy.default('everyone'),
+  qaPolicy: qaPolicy.default('off'),
   thinkingSound: z.boolean().default(true),
   agentActions: z.boolean().default(true),
   /** Transcribe the whole meeting; live captions stay optional per viewer. */
@@ -211,6 +213,7 @@ export const updateRoomInput = z
     pollsPolicy: collabPolicy,
     chatPolicy,
     publishPolicy,
+    qaPolicy,
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
@@ -463,6 +466,7 @@ export const meetingControlsInput = z
     pollsPolicy: collabPolicy,
     chatPolicy,
     publishPolicy,
+    qaPolicy,
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
@@ -474,6 +478,18 @@ export const meetingControlsInput = z
 export const moderationInput = z.object({
   action: z.enum(['mute', 'mute_all', 'remove', 'promote', 'demote', 'promote_speaker', 'demote_speaker']),
   identity: z.string().min(1).max(200).optional(),
+});
+
+/** A question from the audience; the join token proves who asked. */
+export const questionInput = z.object({
+  question: z.string().trim().min(3, 'Escreva a pergunta').max(500, 'Pergunta muito longa'),
+});
+
+/** A moderator answering or hiding a question. */
+export const answerQuestionInput = z.object({
+  id: z.string().uuid(),
+  status: z.enum(['answered', 'hidden']),
+  answer: z.string().trim().min(1).max(1000).optional(),
 });
 
 export const lobbyStatusInput = z.object({

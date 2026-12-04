@@ -16,6 +16,9 @@ export type ChatPolicy = (typeof CHAT_POLICIES)[number];
 export const PUBLISH_POLICIES = ['everyone', 'speakers', 'moderators', 'off'] as const;
 export type PublishPolicy = (typeof PUBLISH_POLICIES)[number];
 
+export const QA_POLICIES = ['off', 'everyone', 'members'] as const;
+export type QaPolicy = (typeof QA_POLICIES)[number];
+
 /** The tier a signed-in member or a guest joins with, before any promotion. */
 export function baseTier(role: 'moderator' | 'participant' | 'guest'): ParticipantTier {
   if (role === 'moderator') return 'moderator';
@@ -61,6 +64,13 @@ export function canChat(tier: ParticipantTier, policy: ChatPolicy): boolean {
     case 'moderators':
       return tier === 'moderator';
   }
+}
+
+/** May this tier send a question to the production? */
+export function canAsk(tier: ParticipantTier, policy: QaPolicy): boolean {
+  if (policy === 'off') return false;
+  if (policy === 'everyone') return true;
+  return tier !== 'audience';
 }
 
 /** A short label key for the UI, kept here so server and client agree on the names. */

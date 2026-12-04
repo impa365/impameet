@@ -1,6 +1,7 @@
 import { AccessToken, TokenVerifier } from 'livekit-server-sdk';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { grantJoin } from '@/server/rooms/join';
+import { answerQuestion, askQuestion, listQuestions } from '@/server/rooms/questions';
 import { listAudit, liveRooms, updateBranding } from '@/server/admin/service';
 import { signup } from '@/server/auth/service';
 import { type SessionUser, createSession, findSessionUser } from '@/server/auth/session';
@@ -209,6 +210,65 @@ describe('join grants', () => {
     expect(guestClaims.video?.canPublish).toBe(false);
     expect(guestClaims.video?.canPublishData).toBe(false);
     expect(guestClaims.attributes).toMatchObject({ role: 'guest', tier: 'audience' });
+  });
+
+  it('lets the audience ask and the production answer, hiding pending questions', async () => {
+    const { user } = await org('big');
+    const room = await createRoom(
+      db(),
+      user,
+      R({ name: 'Aula Q&A', allowGuests: true, qaPolicy: 'everyone' }),
+      null,
+    );
+    const lk = new FakeLiveKit();
+    const lkRoom = `${room.tenantId}.${room.slug}`;
+    lk.rooms.set(lkRoom, [
+      lk.participant('g-ask', { role: 'guest', tier: 'audience' }),
+      lk.participant('u-mod', { role: 'moderator', tier: 'moderator' }),
+    ]);
+    const guest = await grantJoin(db(), cfg, room, {
+      identity: 'g-ask',
+      displayName: 'Visitante',
+      role: 'guest',
+    });
+    const mod = await grantJoin(db(), cfg, room, {
+      identity: 'u-mod',
+      displayName: 'Professor',
+      role: 'moderator',
+    });
+    expect(guest.canAsk).toBe(true);
+    expect(mod.canAsk).toBe(true);
+
+    const asked = await askQuestion(db(), cfg, lk, room, guest.token, 'Qual é o horário?', '203.0.113.9');
+    expect(asked).toMatchObject({
+      question: 'Qual é o horário?',
+      authorName: 'Visitante',
+      status: 'pending',
+    });
+
+    const audience = await listQuestions(db(), cfg, lk, room, null, guest.token);
+    expect(audience.canModerate).toBe(false);
+    expect(audience.pending).toHaveLength(0);
+    expect(audience.mine).toHaveLength(1);
+
+    const production = await listQuestions(db(), cfg, lk, room, null, mod.token);
+    expect(production.canModerate).toBe(true);
+    expect(production.pending).toHaveLength(1);
+
+    const answered = await answerQuestion(
+      db(),
+      cfg,
+      lk,
+      room,
+      null,
+      mod.token,
+      { id: asked.id, status: 'answered', answer: 'Às 19h.' },
+      '203.0.113.9',
+    );
+    expect(answered).toMatchObject({ status: 'answered', answer: 'Às 19h.' });
+
+    const after = await listQuestions(db(), cfg, lk, room, null, guest.token);
+    expect(after.answered.some((q) => q.id === asked.id && q.answer === 'Às 19h.')).toBe(true);
   });
 
   it('dispatches the agent on plans that include it, only once it is fully configured', async () => {

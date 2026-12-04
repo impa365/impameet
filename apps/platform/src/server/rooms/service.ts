@@ -1,6 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import type { z } from 'zod';
-import { baseTier, type ChatPolicy, type ParticipantTier, type PublishPolicy } from '@/lib/audience';
+import {
+  baseTier,
+  type ChatPolicy,
+  type ParticipantTier,
+  type PublishPolicy,
+  type QaPolicy,
+} from '@/lib/audience';
 import { findTenantAgent } from '../agents/service';
 import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
@@ -35,6 +41,8 @@ export interface Room {
   chatPolicy: ChatPolicy;
   /** Who may publish microphone, camera or screen share in this room. */
   publishPolicy: PublishPolicy;
+  /** Who may send questions to the production: off, everyone or members. */
+  qaPolicy: QaPolicy;
   /** The AI plays a soft typing sound while it prepares an answer. */
   thinkingSound: boolean;
   /** Moderators can stop the agents acting on people, using tools and looking at content. */
@@ -60,7 +68,7 @@ const ROOM_COLUMNS = (sql: Sql) => sql`
   id, tenant_id as "tenantId", owner_id as "ownerId", slug, name,
   password_hash is not null as "hasPassword", allow_guests as "allowGuests",
   access, board_policy as "boardPolicy", polls_policy as "pollsPolicy",
-  chat_policy as "chatPolicy", publish_policy as "publishPolicy",
+  chat_policy as "chatPolicy", publish_policy as "publishPolicy", qa_policy as "qaPolicy",
   thinking_sound as "thinkingSound", agent_actions as "agentActions",
   auto_transcript as "autoTranscript",
   array(select ra.agent_id::text from room_agents ra where ra.room_id = rooms.id
@@ -169,10 +177,11 @@ export async function createRoom(
       const [created] = await sql<{ id: string }[]>`
         insert into rooms (tenant_id, owner_id, slug, name, password_hash, allow_guests,
                            access, board_policy, polls_policy, chat_policy, publish_policy,
-                           thinking_sound, agent_actions, auto_transcript, max_participants, studio)
+                           qa_policy, thinking_sound, agent_actions, auto_transcript,
+                           max_participants, studio)
         values (${user.tenantId}, ${user.id}, ${slug}, ${input.name}, ${passwordHash},
                 ${input.allowGuests}, ${input.access}, ${input.boardPolicy}, ${input.pollsPolicy},
-                ${input.chatPolicy}, ${input.publishPolicy},
+                ${input.chatPolicy}, ${input.publishPolicy}, ${input.qaPolicy},
                 ${input.thinkingSound}, ${input.agentActions}, ${input.autoTranscript},
                 ${input.maxParticipants ?? null}, ${input.studio})
         returning id`;
@@ -243,6 +252,7 @@ export async function updateRoom(
       polls_policy = coalesce(${patch.pollsPolicy ?? null}::text, polls_policy),
       chat_policy = coalesce(${patch.chatPolicy ?? null}::text, chat_policy),
       publish_policy = coalesce(${patch.publishPolicy ?? null}::text, publish_policy),
+      qa_policy = coalesce(${patch.qaPolicy ?? null}::text, qa_policy),
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript),

@@ -3,8 +3,15 @@
 import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
-import { CHAT_POLICIES, PUBLISH_POLICIES, type ChatPolicy, type PublishPolicy } from '@/lib/audience';
-import { CHAT_LABEL, PUBLISH_LABEL } from '@/lib/audience-labels';
+import {
+  CHAT_POLICIES,
+  PUBLISH_POLICIES,
+  QA_POLICIES,
+  type ChatPolicy,
+  type PublishPolicy,
+  type QaPolicy,
+} from '@/lib/audience';
+import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL } from '@/lib/audience-labels';
 import { ApiError, api } from './api';
 
 export type RoomAccess = 'open' | 'trusted' | 'restricted';
@@ -47,6 +54,7 @@ interface Settings {
   pollsPolicy: CollabPolicy;
   chatPolicy: ChatPolicy;
   publishPolicy: PublishPolicy;
+  qaPolicy: QaPolicy;
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
@@ -244,6 +252,21 @@ export function RoomSettingsEditor(props: {
             {PUBLISH_POLICIES.map((policy) => (
               <option key={policy} value={policy}>
                 {t(PUBLISH_LABEL[policy])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-row">
+          <span>{t('dashboard.roomSettings.qaPolicy')}</span>
+          <select
+            value={settings.qaPolicy}
+            onChange={(e) =>
+              void patch({ qaPolicy: e.target.value as QaPolicy }, t('dashboard.roomSettings.qaUpdated'))
+            }
+          >
+            {QA_POLICIES.map((policy) => (
+              <option key={policy} value={policy}>
+                {t(QA_LABEL[policy])}
               </option>
             ))}
           </select>

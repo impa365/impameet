@@ -1,5 +1,5 @@
 import 'server-only';
-import { CHAT_POLICIES, PUBLISH_POLICIES } from '@/lib/audience';
+import { CHAT_POLICIES, PUBLISH_POLICIES, QA_POLICIES } from '@/lib/audience';
 import { ORG_PERMISSIONS } from '../rbac/permissions';
 
 const bearer = {
@@ -102,6 +102,7 @@ export function buildOpenApi(baseUrl?: string) {
               enum: [...PUBLISH_POLICIES],
               default: 'everyone',
             },
+            qaPolicy: { type: 'string', enum: [...QA_POLICIES], default: 'off' },
           },
         },
         CreateMeeting: {

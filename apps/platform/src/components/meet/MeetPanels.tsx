@@ -15,6 +15,7 @@ const TITLES: Record<PanelId, MessageKey> = {
   info: 'room.panels.info',
   people: 'room.panels.people',
   chat: 'room.panels.chat',
+  questions: 'room.panels.questions',
   activities: 'room.panels.activities',
   polls: 'room.panels.polls',
   breakouts: 'room.panels.breakouts',

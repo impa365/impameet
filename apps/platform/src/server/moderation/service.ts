@@ -115,6 +115,7 @@ export interface MeetingControls {
   pollsPolicy?: 'everyone' | 'moderators';
   chatPolicy?: 'everyone' | 'members' | 'speakers' | 'moderators' | 'off';
   publishPolicy?: 'everyone' | 'speakers' | 'moderators' | 'off';
+  qaPolicy?: 'off' | 'everyone' | 'members';
   thinkingSound?: boolean;
   agentActions?: boolean;
   autoTranscript?: boolean;
@@ -138,6 +139,7 @@ export async function setMeetingControls(
       polls_policy = coalesce(${patch.pollsPolicy ?? null}::text, polls_policy),
       chat_policy = coalesce(${patch.chatPolicy ?? null}::text, chat_policy),
       publish_policy = coalesce(${patch.publishPolicy ?? null}::text, publish_policy),
+      qa_policy = coalesce(${patch.qaPolicy ?? null}::text, qa_policy),
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript)

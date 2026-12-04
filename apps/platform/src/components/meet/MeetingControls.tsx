@@ -2,8 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
-import { CHAT_POLICIES, PUBLISH_POLICIES, type ChatPolicy, type PublishPolicy } from '@/lib/audience';
-import { CHAT_LABEL, PUBLISH_LABEL } from '@/lib/audience-labels';
+import {
+  CHAT_POLICIES,
+  PUBLISH_POLICIES,
+  QA_POLICIES,
+  type ChatPolicy,
+  type PublishPolicy,
+  type QaPolicy,
+} from '@/lib/audience';
+import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL } from '@/lib/audience-labels';
 import { ApiError, api } from '../api';
 
 type CollabPolicy = 'everyone' | 'moderators';
@@ -13,6 +20,7 @@ interface Controls {
   pollsPolicy: CollabPolicy;
   chatPolicy: ChatPolicy;
   publishPolicy: PublishPolicy;
+  qaPolicy: QaPolicy;
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
@@ -139,6 +147,21 @@ export function MeetingControls(props: {
             {PUBLISH_POLICIES.map((policy) => (
               <option key={policy} value={policy}>
                 {t(PUBLISH_LABEL[policy])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-row">
+          <span>{t('dashboard.roomSettings.qaPolicy')}</span>
+          <select
+            value={controls.qaPolicy}
+            onChange={(e) =>
+              void change({ qaPolicy: e.target.value as QaPolicy }, t('dashboard.roomSettings.qaUpdated'))
+            }
+          >
+            {QA_POLICIES.map((policy) => (
+              <option key={policy} value={policy}>
+                {t(QA_LABEL[policy])}
               </option>
             ))}
           </select>

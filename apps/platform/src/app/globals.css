@@ -2376,6 +2376,97 @@ code.record {
   font-size: 13px;
 }
 
+.questions-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.qa-form {
+  display: grid;
+  gap: 6px;
+}
+
+.qa-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qa-form textarea,
+.qa-item textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.qa-section {
+  display: grid;
+  gap: 8px;
+}
+
+.qa-section h4 {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.qa-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.qa-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.qa-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.qa-answer {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--brand);
+  background: var(--surface);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.qa-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.qa-status {
+  font-weight: 600;
+}
+
+.qa-status.qa-pending {
+  color: var(--text-muted);
+}
+
+.qa-status.qa-answered {
+  color: var(--brand-text);
+}
+
+.qa-status.qa-hidden {
+  color: var(--danger);
+}
+
 .people-section {
   display: flex;
   flex-direction: column;

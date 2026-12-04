@@ -13,6 +13,7 @@ export type PanelId =
   | 'info'
   | 'people'
   | 'chat'
+  | 'questions'
   | 'activities'
   | 'polls'
   | 'breakouts'
@@ -106,6 +107,7 @@ export function MeetBar(props: {
   onPanel: (panel: PanelId) => void;
   people: number;
   unreadChat: number;
+  qaEnabled: boolean;
   activitiesDot: boolean;
   captions: { available: boolean; on: boolean; toggle: () => void; label: string };
   handUp: boolean;
@@ -264,6 +266,7 @@ export function MeetBar(props: {
           },
         )}
         {panelButton('chat', 'chat', t('room.panels.chat'), { dot: props.unreadChat > 0 })}
+        {props.qaEnabled && panelButton('questions', 'forum', t('room.panels.questions'))}
         <BarButton
           icon="category"
           label={t('room.panels.activities')}

@@ -1,10 +1,12 @@
 import {
   baseTier,
+  canAsk,
   canChat,
   canPublish,
   type ChatPolicy,
   type ParticipantTier,
   type PublishPolicy,
+  type QaPolicy,
 } from '@/lib/audience';
 import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
@@ -23,6 +25,10 @@ export interface JoinGrant {
   /** What the room decided for this tier (the LiveKit token carries the real grants). */
   canPublish: boolean;
   canChat: boolean;
+  /** May send questions to the production (answered over HTTP, not the data channel). */
+  canAsk: boolean;
+  /** The room has a questions panel at all. */
+  qaEnabled: boolean;
   roomName: string;
   policies: RoomPolicies;
   /** A live-show studio (stage, backstage, producer) rather than a meeting. */
@@ -35,6 +41,7 @@ export interface RoomPolicies {
   polls: CollabPolicy;
   chat: ChatPolicy;
   publish: PublishPolicy;
+  qa: QaPolicy;
 }
 
 export const POLICY_TOPIC = 'impa.policy';
@@ -42,24 +49,26 @@ export const POLICY_TOPIC = 'impa.policy';
 export const AGENT_SETTINGS_TOPIC = 'impa.agent';
 
 export function roomPolicies(
-  room: Pick<Room, 'boardPolicy' | 'pollsPolicy' | 'chatPolicy' | 'publishPolicy'>,
+  room: Pick<Room, 'boardPolicy' | 'pollsPolicy' | 'chatPolicy' | 'publishPolicy' | 'qaPolicy'>,
 ): RoomPolicies {
   return {
     board: room.boardPolicy,
     polls: room.pollsPolicy,
     chat: room.chatPolicy,
     publish: room.publishPolicy,
+    qa: room.qaPolicy,
   };
 }
 
 /** What the room allows this tier to do. The token grants follow exactly this. */
 export function tierCapabilities(
-  room: Pick<Room, 'chatPolicy' | 'publishPolicy'>,
+  room: Pick<Room, 'chatPolicy' | 'publishPolicy' | 'qaPolicy'>,
   tier: ParticipantTier,
-): { canPublish: boolean; canChat: boolean } {
+): { canPublish: boolean; canChat: boolean; canAsk: boolean } {
   return {
     canPublish: canPublish(tier, room.publishPolicy),
     canChat: canChat(tier, room.chatPolicy),
+    canAsk: canAsk(tier, room.qaPolicy),
   };
 }
 
@@ -105,6 +114,7 @@ export async function grantJoin(
     role: who.role,
     tier,
     ...capabilities,
+    qaEnabled: room.qaPolicy !== 'off',
     roomName: room.name,
     policies: roomPolicies(room),
     studio: room.studio === true,

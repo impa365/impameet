@@ -89,6 +89,7 @@ describe('validation', () => {
       pollsPolicy: 'everyone',
       chatPolicy: 'everyone',
       publishPolicy: 'everyone',
+      qaPolicy: 'off',
       thinkingSound: true,
       agentActions: true,
       autoTranscript: false,
