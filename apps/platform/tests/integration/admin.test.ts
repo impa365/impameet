@@ -177,6 +177,40 @@ describe('join grants', () => {
     expect(claims.roomConfig?.agents ?? []).toHaveLength(0);
   });
 
+  it('gives the audience read-only grants and members chat in a public class', async () => {
+    const { user } = await org('big');
+    const room = await createRoom(
+      db(),
+      user,
+      R({ name: 'Aula', allowGuests: true, chatPolicy: 'members', publishPolicy: 'speakers' }),
+      null,
+    );
+    const guest = await grantJoin(db(), cfg, room, {
+      identity: 'g-1',
+      displayName: 'Visitante',
+      role: 'guest',
+    });
+    const member = await grantJoin(db(), cfg, room, {
+      identity: 'u-1',
+      displayName: 'Aluno',
+      role: 'participant',
+    });
+    const moderator = await grantJoin(db(), cfg, room, {
+      identity: 'u-2',
+      displayName: 'Professor',
+      role: 'moderator',
+    });
+
+    expect(guest).toMatchObject({ tier: 'audience', canPublish: false, canChat: false });
+    expect(member).toMatchObject({ tier: 'member', canPublish: false, canChat: true });
+    expect(moderator).toMatchObject({ tier: 'moderator', canPublish: true, canChat: true });
+
+    const guestClaims = await new TokenVerifier(cfg.livekitApiKey, cfg.livekitApiSecret).verify(guest.token);
+    expect(guestClaims.video?.canPublish).toBe(false);
+    expect(guestClaims.video?.canPublishData).toBe(false);
+    expect(guestClaims.attributes).toMatchObject({ role: 'guest', tier: 'audience' });
+  });
+
   it('dispatches the agent on plans that include it, only once it is fully configured', async () => {
     const { user } = await org('big');
     const unready = await createRoom(db(), user, R({ name: 'Sem config', agentEnabled: true }), null);

@@ -310,7 +310,10 @@ describe('rooms', () => {
         null,
       );
       expect(room.hasPassword).toBe(true);
-      expect(await authorizeJoin(db(), room, member, undefined)).toMatchObject({ role: 'moderator' });
+      expect(await authorizeJoin(db(), room, member, undefined)).toMatchObject({
+        role: 'moderator',
+        tier: 'moderator',
+      });
       expect((await authorizeJoin(db(), room, admin, undefined)).identity).toMatch(
         new RegExp(`^u-${admin.id}-[0-9a-f]{6}$`),
       );
@@ -325,9 +328,13 @@ describe('rooms', () => {
       );
       await expectAppError(authorizeJoin(db(), room, otherMember, undefined), 401, 'room_password');
       await expectAppError(authorizeJoin(db(), room, null, 'wrong'), 401, 'room_password');
-      expect(await authorizeJoin(db(), room, otherMember, 'abcd1234')).toMatchObject({ role: 'participant' });
+      expect(await authorizeJoin(db(), room, otherMember, 'abcd1234')).toMatchObject({
+        role: 'participant',
+        tier: 'member',
+      });
       const guest = await authorizeJoin(db(), room, null, 'abcd1234');
       expect(guest.role).toBe('guest');
+      expect(guest.tier).toBe('audience');
       expect(guest.identity).toMatch(/^g-[0-9a-f]{12}$/);
     });
 
