@@ -18,12 +18,15 @@ export function ChatView({
   onCount,
   onIncoming,
   canSend,
+  readOnlyNote,
 }: {
   visible: boolean;
   onCount: (count: number) => void;
   onIncoming: (from: string, text: string) => void;
   /** False for the audience (and when the room turns chat off): they read, but cannot write. */
   canSend: boolean;
+  /** Why the input is hidden; defaults to the audience note. */
+  readOnlyNote?: string;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -99,7 +102,7 @@ export function ChatView({
         </form>
       ) : (
         <p className="chat-read-only" role="note">
-          {t('room.chat.readOnly')}
+          {readOnlyNote ?? t('room.chat.readOnly')}
         </p>
       )}
     </div>
