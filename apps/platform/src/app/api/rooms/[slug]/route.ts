@@ -37,7 +37,13 @@ export async function PATCH(
       // A failure here must not hide the saved change; the next meeting picks it up anyway.
       live = await syncLiveAgents(db(), lk(), config().agentName, room).catch(() => null);
     }
-    if (patch.boardPolicy !== undefined || patch.pollsPolicy !== undefined) {
+    if (
+      patch.boardPolicy !== undefined ||
+      patch.pollsPolicy !== undefined ||
+      patch.chatPolicy !== undefined ||
+      patch.publishPolicy !== undefined ||
+      patch.qaPolicy !== undefined
+    ) {
       void lk()
         .sendData(livekitRoomName(room.tenantId, room.slug), JSON.stringify(roomPolicies(room)), POLICY_TOPIC)
         .catch(() => undefined);

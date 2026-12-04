@@ -5,12 +5,12 @@ Isso é o que chamamos de níveis de participação.
 
 ## Os quatro níveis
 
-| Nível | Quem é | Pode |
-|---|---|---|
-| **Plateia** | Visitante sem login | Assistir e **ler** o chat. Não escreve, não reage, não abre mic/câmera. |
-| **Membro** | Usuário logado na organização | Assistir, escrever no chat, reagir. Mic/câmera só depois de promovido. |
-| **Apresentador** | Membro (ou convidado) promovido pela produção | Falar, abrir câmera, compartilhar tela e escrever no chat. |
-| **Produção** | Dono da sala, admin, manager ou moderador | Tudo, inclusive promover, rebaixar, silenciar e ver os bastidores. |
+| Nível            | Quem é                                        | Pode                                                                    |
+| ---------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
+| **Plateia**      | Visitante sem login                           | Assistir e **ler** o chat. Não escreve, não reage, não abre mic/câmera. |
+| **Membro**       | Usuário logado na organização                 | Assistir, escrever no chat, reagir. Mic/câmera só depois de promovido.  |
+| **Apresentador** | Membro (ou convidado) promovido pela produção | Falar, abrir câmera, compartilhar tela e escrever no chat.              |
+| **Produção**     | Dono da sala, admin, manager ou moderador     | Tudo, inclusive promover, rebaixar, silenciar e ver os bastidores.      |
 
 O nível é decidido no servidor e vai assinado no token do LiveKit. O navegador não consegue
 aumentar as próprias permissões.
@@ -59,9 +59,10 @@ O preset **Aula pública** liga o Q&A para todos. O limite é de 10 perguntas po
 
 ## Limitações desta versão
 
-- Mudanças de chat/mic/Q&A feitas **durante** a chamada valem para quem entrar a partir de agora.
+- Mudanças de chat/mic feitas **durante** a chamada valem para quem entrar a partir de agora.
   Quem já está na sala mantém o token com que entrou; para aplicar na hora, será preciso atualizar
-  as permissões de todos os participantes (próxima etapa).
+  as permissões de todos os participantes (próxima etapa). A política de perguntas, por ser feita
+  por HTTP, passa a valer na hora para todos.
 - As perguntas são atualizadas no painel a cada 5 segundos; ainda não há notificação em tempo real
   na barra.
 - A resposta é publicada no painel de perguntas; ela não é postada automaticamente no chat.

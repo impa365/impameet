@@ -73,7 +73,8 @@ export async function POST(
       patch.boardPolicy !== undefined ||
       patch.pollsPolicy !== undefined ||
       patch.chatPolicy !== undefined ||
-      patch.publishPolicy !== undefined
+      patch.publishPolicy !== undefined ||
+      patch.qaPolicy !== undefined
     ) {
       void lk()
         .sendData(main, JSON.stringify(roomPolicies(updated)), POLICY_TOPIC)

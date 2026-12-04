@@ -1,6 +1,6 @@
 import { config } from '@/server/config';
 import { db } from '@/server/db';
-import { notFound } from '@/server/errors';
+import { notFound, unauthorized } from '@/server/errors';
 import { assertSameOrigin, clientIp, handle, json, readJson } from '@/server/http';
 import { lk } from '@/server/livekit-client';
 import { ROOM_TOKEN_HEADER } from '@/server/moderation/service';
@@ -29,7 +29,7 @@ export async function POST(
     const room = await loadRoom(params);
     const input = await readJson(req, questionInput);
     const token = req.headers.get(ROOM_TOKEN_HEADER);
-    if (!token) throw notFound('Entre na reunião para perguntar');
+    if (!token) throw unauthorized('Entre na reunião para perguntar');
     const question = await askQuestion(db(), config(), lk(), room, token, input.question, clientIp(req));
     return json({ question }, 201);
   });

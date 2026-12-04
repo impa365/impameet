@@ -14,6 +14,7 @@ import { type T, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
 import { resolvePanelTheme } from '@/lib/a11y';
 import {
+  canAsk,
   type ChatPolicy,
   type ParticipantTier,
   type PublishPolicy,
@@ -209,6 +210,8 @@ export function MeetRoom(props: {
   const mayCreatePoll = useCallback((identity: string) => allowedBy('polls')(identity), [allowedBy]);
   const canDraw = policies.board === 'everyone' || isModerator;
   const canCreatePoll = policies.polls === 'everyone' || isModerator;
+  const qaEnabled = policies.qa !== 'off';
+  const canAskNow = canAsk(localTier, policies.qa);
 
   const boardDigest = useRef(new ChangeDigest());
   const boardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -809,8 +812,8 @@ export function MeetRoom(props: {
                     : t('room.chat.noPermission')
               }
             />
-            {panel === 'questions' && props.qaEnabled && (
-              <QuestionsView slug={props.slug} token={props.token} canAsk={props.canAsk} />
+            {panel === 'questions' && qaEnabled && (
+              <QuestionsView slug={props.slug} token={props.token} canAsk={canAskNow} />
             )}
             {panel === 'info' && (
               <InfoView
@@ -897,7 +900,7 @@ export function MeetRoom(props: {
           onPanel={togglePanel}
           people={participants.length}
           unreadChat={unreadChat}
-          qaEnabled={props.qaEnabled}
+          qaEnabled={qaEnabled}
           activitiesDot={board.unseen || unseenPolls}
           captions={captionsControl}
           handUp={handUp}
