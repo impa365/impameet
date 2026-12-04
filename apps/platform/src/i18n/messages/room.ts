@@ -138,6 +138,12 @@ export default defineMessages(
       copilot: 'Copiloto IA',
       workspace: 'Trabalho da IA',
     },
+    tier: {
+      audience: 'Plateia',
+      member: 'Membro',
+      speaker: 'Apresentador',
+      moderator: 'Produção',
+    },
     info: {
       inBreakout: 'Você está na Sala paralela {n}.',
       joiningInfo: 'Informações sobre como participar',
@@ -229,6 +235,7 @@ export default defineMessages(
       placeholder: 'Enviar uma mensagem',
       inputLabel: 'Enviar uma mensagem para todos',
       send: 'Enviar',
+      readOnly: 'Você está na plateia: pode ler o chat, mas só membros podem enviar mensagens.',
     },
     a11y: {
       intro:
@@ -429,6 +436,10 @@ export default defineMessages(
       demoteName: 'Remover {name} de moderador',
       promote: 'Tornar moderador',
       promoteName: 'Tornar {name} moderador',
+      promoteSpeaker: 'Promover a apresentador',
+      promoteSpeakerName: 'Promover {name} a apresentador',
+      demoteSpeaker: 'Rebaixar para participante',
+      demoteSpeakerName: 'Rebaixar {name} para participante',
       remove: 'Remover da reunião',
       removeName: 'Remover {name} da reunião',
       removeConfirm: 'Remover {name} da reunião?',
@@ -588,6 +599,12 @@ export default defineMessages(
         copilot: 'AI copilot',
         workspace: 'AI work board',
       },
+      tier: {
+        audience: 'Audience',
+        member: 'Member',
+        speaker: 'Speaker',
+        moderator: 'Production',
+      },
       info: {
         inBreakout: 'You are in breakout room {n}.',
         joiningInfo: 'Joining info',
@@ -679,6 +696,7 @@ export default defineMessages(
         placeholder: 'Send a message',
         inputLabel: 'Send a message to everyone',
         send: 'Send',
+        readOnly: 'You are in the audience: you can read the chat, but only members can send messages.',
       },
       a11y: {
         intro:
@@ -879,6 +897,10 @@ export default defineMessages(
         demoteName: 'Remove {name} as moderator',
         promote: 'Make moderator',
         promoteName: 'Make {name} a moderator',
+        promoteSpeaker: 'Promote to speaker',
+        promoteSpeakerName: 'Promote {name} to speaker',
+        demoteSpeaker: 'Demote to participant',
+        demoteSpeakerName: 'Demote {name} to participant',
         remove: 'Remove from meeting',
         removeName: 'Remove {name} from the meeting',
         removeConfirm: 'Remove {name} from the meeting?',
@@ -1038,6 +1060,12 @@ export default defineMessages(
         copilot: 'Copiloto IA',
         workspace: 'Trabalho da IA',
       },
+      tier: {
+        audience: 'Audiencia',
+        member: 'Miembro',
+        speaker: 'Presentador',
+        moderator: 'Producción',
+      },
       info: {
         inBreakout: 'Estás en la sala para grupos {n}.',
         joiningInfo: 'Información para unirse',
@@ -1129,6 +1157,8 @@ export default defineMessages(
         placeholder: 'Enviar un mensaje',
         inputLabel: 'Enviar un mensaje a todos',
         send: 'Enviar',
+        readOnly:
+          'Estás en la audiencia: puedes leer el chat, pero solo los miembros pueden enviar mensajes.',
       },
       a11y: {
         intro:
@@ -1331,6 +1361,10 @@ export default defineMessages(
         demoteName: 'Quitar a {name} como moderador',
         promote: 'Hacer moderador',
         promoteName: 'Hacer moderador a {name}',
+        promoteSpeaker: 'Promover a presentador',
+        promoteSpeakerName: 'Promover a {name} a presentador',
+        demoteSpeaker: 'Rebajar a participante',
+        demoteSpeakerName: 'Rebajar a {name} a participante',
         remove: 'Quitar de la reunión',
         removeName: 'Quitar a {name} de la reunión',
         removeConfirm: '¿Quitar a {name} de la reunión?',

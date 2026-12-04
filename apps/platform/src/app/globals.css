@@ -1855,6 +1855,22 @@ code.record {
   pointer-events: auto;
 }
 
+.tier-chip {
+  border: 1px solid rgb(255 255 255 / 22%);
+}
+
+.tier-chip.tier-audience {
+  border-color: rgb(255 255 255 / 32%);
+}
+
+.tier-chip.tier-speaker {
+  border-color: rgb(138 180 248 / 70%);
+}
+
+.tier-chip.tier-moderator {
+  border-color: rgb(242 139 130 / 70%);
+}
+
 .rec-dot {
   width: 10px;
   height: 10px;
@@ -2349,6 +2365,15 @@ code.record {
 
 .chat-form .icon-btn:not(:disabled) {
   color: var(--brand-text);
+}
+
+.chat-read-only {
+  margin: 8px 16px 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 .people-section {

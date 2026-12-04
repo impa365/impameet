@@ -1,4 +1,5 @@
 import { AccessToken, RoomAgentDispatch, RoomConfiguration } from 'livekit-server-sdk';
+import { baseTier, type ParticipantTier } from '@/lib/audience';
 
 export type ParticipantRole = 'moderator' | 'participant' | 'guest';
 
@@ -20,6 +21,12 @@ export interface JoinTokenRequest {
   identity: string;
   displayName: string;
   role: ParticipantRole;
+  /** audience, member, speaker or moderator; defaults from the role when omitted. */
+  tier?: ParticipantTier;
+  /** May publish audio/video/screen (the room's policy decides; default true for old callers). */
+  canPublish?: boolean;
+  /** May send chat/reactions through LiveKit data (the room's chat policy decides). */
+  canPublishData?: boolean;
   /** The signed-in person's role in the organization (admin, manager, member); none for guests. */
   orgRole?: string;
   agentName?: string;
@@ -34,18 +41,23 @@ export interface JoinTokenRequest {
 
 export async function issueJoinToken(req: JoinTokenRequest): Promise<string> {
   const room = livekitRoomName(req.tenantId, req.roomSlug, req.breakout);
+  const tier = req.tier ?? baseTier(req.role);
   const token = new AccessToken(req.apiKey, req.apiSecret, {
     identity: req.identity,
     name: req.displayName,
     ttl: JOIN_TOKEN_TTL_SECONDS,
-    attributes: { role: req.role, ...(req.orgRole ? { 'impa.org': req.orgRole } : {}) },
+    attributes: {
+      role: req.role,
+      tier,
+      ...(req.orgRole ? { 'impa.org': req.orgRole } : {}),
+    },
   });
   token.addGrant({
     roomJoin: true,
     room,
-    canPublish: true,
+    canPublish: req.canPublish ?? true,
     canSubscribe: true,
-    canPublishData: true,
+    canPublishData: req.canPublishData ?? true,
     // Role and hand live in attributes: only the server may change them (see rooms/hand.ts).
     canUpdateOwnMetadata: false,
   });

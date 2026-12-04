@@ -48,10 +48,30 @@ describe('livekit join token', () => {
       canUpdateOwnMetadata: false,
     });
     expect(claims.video?.roomAdmin).toBeFalsy();
-    expect(claims.attributes).toEqual({ role: 'moderator' });
+    expect(claims.attributes).toEqual({ role: 'moderator', tier: 'moderator' });
     expect(claims.roomConfig?.agents?.[0]?.agentName).toBe('kaiser');
     expect(claims.roomConfig?.maxParticipants).toBe(12);
     expect(Number(claims.exp) - Number(claims.nbf)).toBe(JOIN_TOKEN_TTL_SECONDS);
+  });
+
+  it('keeps audience grants read-only', async () => {
+    const jwt = await issueJoinToken({
+      apiKey: KEY,
+      apiSecret: SECRET,
+      tenantId: TENANT,
+      roomSlug: 'class',
+      identity: 'g-audience',
+      displayName: 'Visitor',
+      role: 'guest',
+      tier: 'audience',
+      canPublish: false,
+      canPublishData: false,
+    });
+    const claims = await new TokenVerifier(KEY, SECRET).verify(jwt);
+    expect(claims.attributes).toEqual({ role: 'guest', tier: 'audience' });
+    expect(claims.video?.canPublish).toBe(false);
+    expect(claims.video?.canPublishData).toBe(false);
+    expect(claims.video?.canSubscribe).toBe(true);
   });
 
   it('dispatches no agent unless asked', async () => {

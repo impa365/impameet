@@ -11,7 +11,9 @@ import {
 import { type Participant, ParticipantEvent, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type T, useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/keys';
 import { resolvePanelTheme } from '@/lib/a11y';
+import { type ChatPolicy, type ParticipantTier, type PublishPolicy, tierOf } from '@/lib/audience';
 import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
 import { BackgroundPanel, useBackground } from '../BackgroundMenu';
 import { BreakoutsView, useBreakouts } from '../Breakouts';
@@ -53,9 +55,18 @@ const TOAST_MS = 5000;
 const LOBBY_TOPIC = 'impa.lobby';
 const POLICY_TOPIC = 'impa.policy';
 
+const TIER_LABEL: Record<ParticipantTier, MessageKey> = {
+  audience: 'room.tier.audience',
+  member: 'room.tier.member',
+  speaker: 'room.tier.speaker',
+  moderator: 'room.tier.moderator',
+};
+
 export interface RoomPolicies {
   board: CollabPolicy;
   polls: CollabPolicy;
+  chat: ChatPolicy;
+  publish: PublishPolicy;
 }
 
 interface ShownReaction {
@@ -82,6 +93,10 @@ export function MeetRoom(props: {
   token: string;
   roomName: string;
   role: string;
+  /** The social level this participant joined with; speakers are promoted live. */
+  tier: ParticipantTier;
+  /** What the server granted at join (the LiveKit permissions are the source of truth). */
+  canChat: boolean;
   signedIn: boolean;
   breakout: number;
   error: string;
@@ -124,14 +139,29 @@ export function MeetRoom(props: {
   // The role lives in the participant's attributes, which the server changes when someone is
   // promoted or demoted; LiveKit's hooks do not re-render on that, so follow it here.
   const [localRole, setLocalRole] = useState(localParticipant.attributes?.role ?? props.role);
+  const [localTier, setLocalTier] = useState<ParticipantTier>(props.tier);
+  const [canChat, setCanChat] = useState(props.canChat);
   useEffect(() => {
-    const update = () => setLocalRole(room.localParticipant.attributes?.role ?? props.role);
+    const update = () => {
+      setLocalRole(room.localParticipant.attributes?.role ?? props.role);
+      setLocalTier(
+        tierOf(room.localParticipant.attributes?.role ?? props.role, room.localParticipant.attributes?.tier),
+      );
+    };
     update();
     room.localParticipant.on(ParticipantEvent.AttributesChanged, update);
     return () => {
       room.localParticipant.off(ParticipantEvent.AttributesChanged, update);
     };
-  }, [room, props.role]);
+  }, [room, props.role, props.tier]);
+  useEffect(() => {
+    const update = () => setCanChat(room.localParticipant.permissions?.canPublishData ?? props.canChat);
+    update();
+    room.localParticipant.on(ParticipantEvent.ParticipantPermissionsChanged, update);
+    return () => {
+      room.localParticipant.off(ParticipantEvent.ParticipantPermissionsChanged, update);
+    };
+  }, [room, props.canChat]);
   const isModerator = localRole === 'moderator';
   const policiesRef = useRef(policies);
   policiesRef.current = policies;
@@ -145,11 +175,22 @@ export function MeetRoom(props: {
     },
     [room, props.role],
   );
-  const applyPolicies = useCallback((change: { boardPolicy?: CollabPolicy; pollsPolicy?: CollabPolicy }) => {
-    if (change.boardPolicy || change.pollsPolicy) {
-      setPolicies((p) => ({ board: change.boardPolicy ?? p.board, polls: change.pollsPolicy ?? p.polls }));
-    }
-  }, []);
+  const applyPolicies = useCallback(
+    (change: {
+      boardPolicy?: CollabPolicy;
+      pollsPolicy?: CollabPolicy;
+      chatPolicy?: ChatPolicy;
+      publishPolicy?: PublishPolicy;
+    }) => {
+      setPolicies((p) => ({
+        board: change.boardPolicy ?? p.board,
+        polls: change.pollsPolicy ?? p.polls,
+        chat: change.chatPolicy ?? p.chat,
+        publish: change.publishPolicy ?? p.publish,
+      }));
+    },
+    [],
+  );
   const mayDraw = useCallback((identity: string) => allowedBy('board')(identity), [allowedBy]);
   const mayCreatePoll = useCallback((identity: string) => allowedBy('polls')(identity), [allowedBy]);
   const canDraw = policies.board === 'everyone' || isModerator;
@@ -284,7 +325,14 @@ export function MeetRoom(props: {
       if (topic === POLICY_TOPIC) {
         try {
           const next = JSON.parse(new TextDecoder().decode(payload)) as RoomPolicies;
-          if (next.board && next.polls) setPolicies({ board: next.board, polls: next.polls });
+          if (next.board || next.polls || next.chat || next.publish) {
+            setPolicies((p) => ({
+              board: next.board ?? p.board,
+              polls: next.polls ?? p.polls,
+              chat: next.chat ?? p.chat,
+              publish: next.publish ?? p.publish,
+            }));
+          }
         } catch {
           /* ignore malformed */
         }
@@ -701,6 +749,9 @@ export function MeetRoom(props: {
                 )
               )}
               {captionerRunning && <span className="chip-soft">{t('room.stage.transcribing')}</span>}
+              {localTier !== 'member' && (
+                <span className={`chip-soft tier-chip tier-${localTier}`}>{t(TIER_LABEL[localTier])}</span>
+              )}
               {voice === 'listening' && (
                 <span className="chip-soft" title={t('voice.enableHelp')}>
                   <Icon name="record_voice_over" size={16} /> {t('voice.chip', { name: prefs.wakeWord })}
@@ -730,7 +781,12 @@ export function MeetRoom(props: {
           </main>
 
           <SidePanel panel={panel} onPanel={openPanel} theme={surface}>
-            <ChatView visible={panel === 'chat'} onCount={setChatCount} onIncoming={onIncomingChat} />
+            <ChatView
+              visible={panel === 'chat'}
+              onCount={setChatCount}
+              onIncoming={onIncomingChat}
+              canSend={canChat}
+            />
             {panel === 'info' && (
               <InfoView
                 roomName={props.roomName}

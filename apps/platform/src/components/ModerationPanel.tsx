@@ -3,16 +3,26 @@
 import { useLocalParticipant } from '@livekit/components-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/keys';
+import type { ParticipantTier } from '@/lib/audience';
 import { ApiError, api } from './api';
 import { Avatar } from './meet/Avatar';
 import { PersonVolumeControl } from './meet/ParticipantVolume';
 import { displayName } from './meet/MeetTile';
 import { Icon } from './ui/Icon';
 
+const TIER_LABEL: Record<ParticipantTier, MessageKey> = {
+  audience: 'room.tier.audience',
+  member: 'room.tier.member',
+  speaker: 'room.tier.speaker',
+  moderator: 'room.tier.moderator',
+};
+
 interface Participant {
   identity: string;
   name: string;
   role: string;
+  tier: ParticipantTier;
   isAgent: boolean;
   handRaised: boolean;
   audioMuted: boolean;
@@ -137,15 +147,7 @@ export function ModerationView({
                   <Avatar name={p.name} agent={p.isAgent} />
                   <span className="person-name">
                     {p.name}
-                    <small>
-                      {[
-                        p.isAgent && t('room.aiAssistant'),
-                        p.role === 'moderator' && t('room.moderator'),
-                        p.role === 'guest' && t('room.guest'),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </small>
+                    <small>{p.isAgent ? t('room.aiAssistant') : t(TIER_LABEL[p.tier])}</small>
                   </span>
                   <span className="person-actions">
                     {p.identity !== localParticipant.identity && (
@@ -164,6 +166,26 @@ export function ModerationView({
                         onClick={() => act('mute', p.identity)}
                       >
                         <Icon name="mic" size={20} />
+                      </button>
+                    )}
+                    {!p.isAgent && p.tier !== 'moderator' && p.tier === 'speaker' && (
+                      <button
+                        className="icon-btn"
+                        title={t('room.moderation.demoteSpeaker')}
+                        aria-label={t('room.moderation.demoteSpeakerName', { name: p.name })}
+                        onClick={() => act('demote_speaker', p.identity)}
+                      >
+                        <Icon name="person" size={20} />
+                      </button>
+                    )}
+                    {!p.isAgent && p.tier !== 'moderator' && p.tier !== 'speaker' && (
+                      <button
+                        className="icon-btn"
+                        title={t('room.moderation.promoteSpeaker')}
+                        aria-label={t('room.moderation.promoteSpeakerName', { name: p.name })}
+                        onClick={() => act('promote_speaker', p.identity)}
+                      >
+                        <Icon name="record_voice_over" size={20} />
                       </button>
                     )}
                     {!p.isAgent &&

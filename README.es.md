@@ -91,6 +91,9 @@ para empresas.
 - **Sala de espera**: el moderador aprueba a quien pide entrar.
 - Contraseña opcional, invitados sin cuenta y permisos por sala (quién dibuja en la pizarra y
   quién crea encuestas).
+- **Niveles de participación**: la audiencia mira y lee; los miembros conversan en el chat; los
+  presentadores activan micrófono y cámara; producción modera y promueve. Hay un preset de
+  **clase pública**.
 
 ### Plataforma SaaS white-label
 - **Varias organizaciones** en la misma instalación, cada una con su marca, colores, logo e

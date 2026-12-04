@@ -17,10 +17,13 @@ export function ChatView({
   visible,
   onCount,
   onIncoming,
+  canSend,
 }: {
   visible: boolean;
   onCount: (count: number) => void;
   onIncoming: (from: string, text: string) => void;
+  /** False for the audience (and when the room turns chat off): they read, but cannot write. */
+  canSend: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -80,19 +83,25 @@ export function ChatView({
           );
         })}
       </div>
-      <form className="chat-form" onSubmit={submit}>
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t('room.chat.placeholder')}
-          aria-label={t('room.chat.inputLabel')}
-          maxLength={2000}
-          disabled={isSending}
-        />
-        <button className="icon-btn" aria-label={t('room.chat.send')} disabled={isSending || !text.trim()}>
-          <Icon name="send" size={22} />
-        </button>
-      </form>
+      {canSend ? (
+        <form className="chat-form" onSubmit={submit}>
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t('room.chat.placeholder')}
+            aria-label={t('room.chat.inputLabel')}
+            maxLength={2000}
+            disabled={isSending}
+          />
+          <button className="icon-btn" aria-label={t('room.chat.send')} disabled={isSending || !text.trim()}>
+            <Icon name="send" size={22} />
+          </button>
+        </form>
+      ) : (
+        <p className="chat-read-only" role="note">
+          {t('room.chat.readOnly')}
+        </p>
+      )}
     </div>
   );
 }

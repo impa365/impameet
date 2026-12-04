@@ -1,5 +1,6 @@
 import { TokenVerifier } from 'livekit-server-sdk';
 import { z } from 'zod';
+import { tierOf } from '@/lib/audience';
 import { BREAKOUT_TOPIC, type BreakoutSession } from '@/lib/breakouts';
 import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
@@ -10,7 +11,7 @@ import type { LiveKitAdmin } from '../livekit-admin';
 import { type ParticipantRole, issueJoinToken, livekitRoomName } from '../livekit';
 import { canModerate } from '../moderation/service';
 import { capParticipants, tenantLimits } from '../plans';
-import { type JoinGrant, grantJoin, roomPolicies } from '../rooms/join';
+import { type JoinGrant, grantJoin, roomPolicies, tierCapabilities } from '../rooms/join';
 import type { Room } from '../rooms/service';
 
 export const MAX_BREAKOUTS = 10;
@@ -118,6 +119,7 @@ export async function switchRoom(
     identity: claims.sub,
     displayName: claims.name || claims.sub,
     role: (claims.attributes?.role ?? 'guest') as ParticipantRole,
+    tier: tierOf(claims.attributes?.role, claims.attributes?.tier),
     orgRole: claims.attributes?.['impa.org'],
   };
   if (input.target === 0) return grantJoin(sql, cfg, room, who);
@@ -125,6 +127,7 @@ export async function switchRoom(
   const session = await currentBreakouts(sql, room);
   if (!session || input.target > session.count) throw notFound('Esta sala paralela não está aberta');
   const limits = await tenantLimits(sql, room.tenantId);
+  const capabilities = tierCapabilities(room, who.tier);
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
@@ -132,12 +135,16 @@ export async function switchRoom(
     roomSlug: room.slug,
     breakout: input.target,
     ...who,
+    canPublish: capabilities.canPublish,
+    canPublishData: capabilities.canChat,
     maxParticipants: capParticipants(room.maxParticipants, limits.maxParticipants),
   });
   return {
     serverUrl: cfg.livekitUrl,
     token,
     role: who.role,
+    tier: who.tier,
+    ...capabilities,
     roomName: `${room.name} · Sala ${input.target}`,
     policies: roomPolicies(room),
     studio: false,

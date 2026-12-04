@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHAT_POLICIES, PUBLISH_POLICIES } from '@/lib/audience';
 import { VOICE_LANGUAGES } from '@/lib/providers';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './security/password';
 
@@ -161,6 +162,9 @@ export const ROOM_ACCESS = ['open', 'trusted', 'restricted'] as const;
 export const roomAccess = z.enum(ROOM_ACCESS);
 export const COLLAB_POLICIES = ['everyone', 'moderators'] as const;
 export const collabPolicy = z.enum(COLLAB_POLICIES);
+/** Who may write in the chat and who may publish audio/video/screen. */
+export const chatPolicy = z.enum(CHAT_POLICIES);
+export const publishPolicy = z.enum(PUBLISH_POLICIES);
 export const MAX_ROOM_INVITES = 200;
 /** The agents in a room (checkboxes); empty means no AI. */
 export const roomAgentIds = z.array(z.string().uuid()).max(4, 'Até 4 assistentes de IA por sala');
@@ -183,6 +187,8 @@ export const createRoomInput = z.object({
   access: roomAccess.default('trusted'),
   boardPolicy: collabPolicy.default('everyone'),
   pollsPolicy: collabPolicy.default('everyone'),
+  chatPolicy: chatPolicy.default('everyone'),
+  publishPolicy: publishPolicy.default('everyone'),
   thinkingSound: z.boolean().default(true),
   agentActions: z.boolean().default(true),
   /** Transcribe the whole meeting; live captions stay optional per viewer. */
@@ -203,6 +209,8 @@ export const updateRoomInput = z
     access: roomAccess,
     boardPolicy: collabPolicy,
     pollsPolicy: collabPolicy,
+    chatPolicy,
+    publishPolicy,
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
@@ -462,7 +470,7 @@ export const meetingControlsInput = z
   .refine((p) => Object.keys(p).length > 0, 'Nada para alterar');
 
 export const moderationInput = z.object({
-  action: z.enum(['mute', 'mute_all', 'remove', 'promote', 'demote']),
+  action: z.enum(['mute', 'mute_all', 'remove', 'promote', 'demote', 'promote_speaker', 'demote_speaker']),
   identity: z.string().min(1).max(200).optional(),
 });
 

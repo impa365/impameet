@@ -5,6 +5,7 @@ import { type RoomOptions, VideoPresets } from 'livekit-client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import type { ParticipantTier } from '@/lib/audience';
 import { SPEECH_LANG } from '@/lib/assisted-join';
 import { ApiError, api } from './api';
 import { MeetPrejoin } from './meet/MeetPrejoin';
@@ -19,6 +20,9 @@ interface JoinResponse {
   serverUrl: string;
   token: string;
   role: 'moderator' | 'participant' | 'guest';
+  tier: ParticipantTier;
+  canChat: boolean;
+  canPublish: boolean;
   roomName: string;
   policies: RoomPolicies;
   studio?: boolean;
@@ -241,10 +245,19 @@ export function MeetingRoom(props: {
         token={session.token}
         roomName={session.roomName}
         role={session.role}
+        tier={session.tier ?? 'member'}
+        canChat={session.canChat ?? true}
         signedIn={props.userName !== null}
         breakout={breakout}
         error={error}
-        policies={session.policies ?? { board: 'everyone', polls: 'everyone' }}
+        policies={
+          session.policies ?? {
+            board: 'everyone',
+            polls: 'everyone',
+            chat: 'everyone',
+            publish: 'everyone',
+          }
+        }
         studio={session.studio === true}
         onSwitchRoom={switchRoom}
       />

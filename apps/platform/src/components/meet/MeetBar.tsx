@@ -122,6 +122,8 @@ export function MeetBar(props: {
   const t = useT();
   const permissions = useLocalParticipantPermissions();
   const canPublish = permissions?.canPublish ?? false;
+  /** Audience can read the chat but not send data (chat/reactions); the token enforces it. */
+  const canSendData = permissions?.canPublishData ?? false;
   const screen = useTrackToggle({
     source: Track.Source.ScreenShare,
     captureOptions: { audio: true, selfBrowserSurface: 'include' },
@@ -167,25 +169,27 @@ export function MeetBar(props: {
           disabled={!props.captions.available}
           onClick={props.captions.toggle}
         />
-        <Popover
-          className="menu up reactions-pop"
-          trigger={(open, toggle) => (
-            <BarButton icon="mood" label={t('room.bar.react')} on={open} expanded={open} onClick={toggle} />
-          )}
-        >
-          {() =>
-            REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                className="reaction-pick"
-                aria-label={t('room.bar.reactWith', { emoji })}
-                onClick={() => props.onReact(emoji)}
-              >
-                {emoji}
-              </button>
-            ))
-          }
-        </Popover>
+        {canSendData && (
+          <Popover
+            className="menu up reactions-pop"
+            trigger={(open, toggle) => (
+              <BarButton icon="mood" label={t('room.bar.react')} on={open} expanded={open} onClick={toggle} />
+            )}
+          >
+            {() =>
+              REACTIONS.map((emoji) => (
+                <button
+                  key={emoji}
+                  className="reaction-pick"
+                  aria-label={t('room.bar.reactWith', { emoji })}
+                  onClick={() => props.onReact(emoji)}
+                >
+                  {emoji}
+                </button>
+              ))
+            }
+          </Popover>
+        )}
         {canPublish && screenOk && (
           <BarButton
             icon={screen.enabled ? 'cancel_presentation' : 'present_to_all'}

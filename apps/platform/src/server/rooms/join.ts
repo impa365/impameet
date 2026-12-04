@@ -1,3 +1,11 @@
+import {
+  baseTier,
+  canChat,
+  canPublish,
+  type ChatPolicy,
+  type ParticipantTier,
+  type PublishPolicy,
+} from '@/lib/audience';
 import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
 import type { Sql } from '../db';
@@ -10,24 +18,49 @@ export interface JoinGrant {
   serverUrl: string;
   token: string;
   role: ParticipantRole;
+  /** audience, member, speaker or moderator; the UI shows this and the server enforces it. */
+  tier: ParticipantTier;
+  /** What the room decided for this tier (the LiveKit token carries the real grants). */
+  canPublish: boolean;
+  canChat: boolean;
   roomName: string;
   policies: RoomPolicies;
   /** A live-show studio (stage, backstage, producer) rather than a meeting. */
   studio: boolean;
 }
 
-/** Who may draw on the board and create polls; sent at join and again whenever it changes. */
+/** Who may draw, create polls, chat and publish; sent at join and again whenever it changes. */
 export interface RoomPolicies {
   board: CollabPolicy;
   polls: CollabPolicy;
+  chat: ChatPolicy;
+  publish: PublishPolicy;
 }
 
 export const POLICY_TOPIC = 'impa.policy';
 /** Settings the voice agents in the room apply live (`{"thinkingSound": false, "agentActions": true}`). */
 export const AGENT_SETTINGS_TOPIC = 'impa.agent';
 
-export function roomPolicies(room: Pick<Room, 'boardPolicy' | 'pollsPolicy'>): RoomPolicies {
-  return { board: room.boardPolicy, polls: room.pollsPolicy };
+export function roomPolicies(
+  room: Pick<Room, 'boardPolicy' | 'pollsPolicy' | 'chatPolicy' | 'publishPolicy'>,
+): RoomPolicies {
+  return {
+    board: room.boardPolicy,
+    polls: room.pollsPolicy,
+    chat: room.chatPolicy,
+    publish: room.publishPolicy,
+  };
+}
+
+/** What the room allows this tier to do. The token grants follow exactly this. */
+export function tierCapabilities(
+  room: Pick<Room, 'chatPolicy' | 'publishPolicy'>,
+  tier: ParticipantTier,
+): { canPublish: boolean; canChat: boolean } {
+  return {
+    canPublish: canPublish(tier, room.publishPolicy),
+    canChat: canChat(tier, room.chatPolicy),
+  };
 }
 
 /** Token for one participant, honouring the room's and the plan's limits. */
@@ -35,11 +68,19 @@ export async function grantJoin(
   sql: Sql,
   cfg: Pick<Config, 'livekitApiKey' | 'livekitApiSecret' | 'livekitUrl' | 'agentName'>,
   room: Room,
-  who: { identity: string; displayName: string; role: ParticipantRole; orgRole?: string },
+  who: {
+    identity: string;
+    displayName: string;
+    role: ParticipantRole;
+    tier?: ParticipantTier;
+    orgRole?: string;
+  },
 ): Promise<JoinGrant> {
   const limits = await tenantLimits(sql, room.tenantId);
   const withAgent = room.agentEnabled && limits.agents;
   const agents = withAgent ? await roomAgents(sql, room) : [];
+  const tier = who.tier ?? baseTier(who.role);
+  const capabilities = tierCapabilities(room, tier);
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
@@ -48,6 +89,9 @@ export async function grantJoin(
     identity: who.identity,
     displayName: who.displayName,
     role: who.role,
+    tier,
+    canPublish: capabilities.canPublish,
+    canPublishData: capabilities.canChat,
     orgRole: who.orgRole,
     agentName: agents.length > 0 ? cfg.agentName : undefined,
     agentMetadata: agents.map((a) => agentDispatchMetadata(room.tenantId, a, room)),
@@ -59,6 +103,8 @@ export async function grantJoin(
     serverUrl: cfg.livekitUrl,
     token,
     role: who.role,
+    tier,
+    ...capabilities,
     roomName: room.name,
     policies: roomPolicies(room),
     studio: room.studio === true,

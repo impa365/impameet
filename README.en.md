@@ -88,6 +88,8 @@ businesses.
 - **Waiting room**: a moderator admits whoever asks to join.
 - Optional password, guests without an account and per-room permissions (who draws on the
   whiteboard and who creates polls).
+- **Participation tiers**: the audience watches and reads; members chat; speakers turn on the
+  microphone and camera; production moderates and promotes. There is a **public class** preset.
 
 ### White-label SaaS platform
 - **Multiple organizations** on one installation, each with its own brand, colours, logo and

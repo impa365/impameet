@@ -3,10 +3,26 @@
 import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
+import { CHAT_POLICIES, PUBLISH_POLICIES, type ChatPolicy, type PublishPolicy } from '@/lib/audience';
 import { ApiError, api } from './api';
 
 export type RoomAccess = 'open' | 'trusted' | 'restricted';
 export type CollabPolicy = 'everyone' | 'moderators';
+
+const CHAT_LABEL: Record<ChatPolicy, MessageKey> = {
+  everyone: 'dashboard.roomSettings.chat.everyone',
+  members: 'dashboard.roomSettings.chat.members',
+  speakers: 'dashboard.roomSettings.chat.speakers',
+  moderators: 'dashboard.roomSettings.chat.moderators',
+  off: 'dashboard.roomSettings.chat.off',
+};
+
+const PUBLISH_LABEL: Record<PublishPolicy, MessageKey> = {
+  everyone: 'dashboard.roomSettings.publish.everyone',
+  speakers: 'dashboard.roomSettings.publish.speakers',
+  moderators: 'dashboard.roomSettings.publish.moderators',
+  off: 'dashboard.roomSettings.publish.off',
+};
 
 export const ACCESS_LABEL: Record<RoomAccess, MessageKey> = {
   open: 'dashboard.roomSettings.access.open',
@@ -43,6 +59,8 @@ interface Settings {
   allowGuests: boolean;
   boardPolicy: CollabPolicy;
   pollsPolicy: CollabPolicy;
+  chatPolicy: ChatPolicy;
+  publishPolicy: PublishPolicy;
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
@@ -204,6 +222,47 @@ export function RoomSettingsEditor(props: {
             <option value="moderators">{t('dashboard.roomSettings.pollsModerators')}</option>
           </select>
         </label>
+      </fieldset>
+
+      <fieldset className="group" disabled={busy}>
+        <legend>{t('dashboard.roomSettings.audienceLegend')}</legend>
+        <label className="field-row">
+          <span>{t('dashboard.roomSettings.chatPolicy')}</span>
+          <select
+            value={settings.chatPolicy}
+            onChange={(e) =>
+              void patch(
+                { chatPolicy: e.target.value as ChatPolicy },
+                t('dashboard.roomSettings.chatUpdated'),
+              )
+            }
+          >
+            {CHAT_POLICIES.map((policy) => (
+              <option key={policy} value={policy}>
+                {t(CHAT_LABEL[policy])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-row">
+          <span>{t('dashboard.roomSettings.publishPolicy')}</span>
+          <select
+            value={settings.publishPolicy}
+            onChange={(e) =>
+              void patch(
+                { publishPolicy: e.target.value as PublishPolicy },
+                t('dashboard.roomSettings.publishUpdated'),
+              )
+            }
+          >
+            {PUBLISH_POLICIES.map((policy) => (
+              <option key={policy} value={policy}>
+                {t(PUBLISH_LABEL[policy])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted small-print">{t('dashboard.roomSettings.audienceNote')}</p>
       </fieldset>
 
       {props.showAgent && settings.agentsAllowed && (

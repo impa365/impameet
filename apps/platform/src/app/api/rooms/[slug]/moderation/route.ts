@@ -46,14 +46,17 @@ export async function GET(
     return json({
       canModerate: live.canModerate,
       organizer: live.organizer,
-      participants: live.participants.map(({ identity, name, role, isAgent, handRaised, audioMuted }) => ({
-        identity,
-        name,
-        role,
-        isAgent,
-        handRaised,
-        audioMuted,
-      })),
+      participants: live.participants.map(
+        ({ identity, name, role, tier, isAgent, handRaised, audioMuted }) => ({
+          identity,
+          name,
+          role,
+          tier,
+          isAgent,
+          handRaised,
+          audioMuted,
+        }),
+      ),
       lobby: live.canModerate ? await pendingRequests(db(), room) : [],
     });
   });
