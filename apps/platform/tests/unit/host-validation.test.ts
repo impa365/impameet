@@ -87,6 +87,8 @@ describe('validation', () => {
       access: 'trusted',
       boardPolicy: 'everyone',
       pollsPolicy: 'everyone',
+      chatPolicy: 'everyone',
+      publishPolicy: 'everyone',
       thinkingSound: true,
       agentActions: true,
       autoTranscript: false,

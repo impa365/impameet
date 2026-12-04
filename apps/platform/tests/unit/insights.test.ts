@@ -97,7 +97,7 @@ describe('meeting insights validation', () => {
       attributes: Record<string, string>;
       video: { canUpdateOwnMetadata: boolean };
     };
-    expect(claims.attributes).toEqual({ role: 'participant', 'impa.org': 'manager' });
+    expect(claims.attributes).toEqual({ role: 'participant', tier: 'member', 'impa.org': 'manager' });
     expect(claims.video.canUpdateOwnMetadata).toBe(false);
   });
 });

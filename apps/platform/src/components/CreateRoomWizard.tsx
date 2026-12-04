@@ -279,7 +279,8 @@ export function CreateRoomWizard(props: {
                 <label className="switch">
                   <input
                     type="checkbox"
-                    checked={allowGuests}
+                    checked={allowGuests || publicClass}
+                    disabled={publicClass}
                     onChange={(e) => setAllowGuests(e.target.checked)}
                   />
                   <span>
