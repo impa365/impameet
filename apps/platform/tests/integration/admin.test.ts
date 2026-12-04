@@ -368,9 +368,9 @@ describe('moderation', () => {
     await moderate(db(), lk, room, admin, 'remove', 'g-123456789abc', null);
     expect(lk.calls).toEqual([
       'mute g-123456789abc TR_g-123456789abc',
-      `role u-${member.id}-bbbbbb moderator`,
-      'role g-123456789abc guest',
-      `role u-${member.id}-bbbbbb participant`,
+      `attributes ${lkRoom} u-${member.id}-bbbbbb {"role":"moderator","tier":"moderator"}`,
+      `attributes ${lkRoom} g-123456789abc {"role":"guest","tier":"audience"}`,
+      `attributes ${lkRoom} u-${member.id}-bbbbbb {"role":"participant","tier":"member"}`,
       'remove g-123456789abc',
     ]);
     const actions = await sql`select action from audit_log where action like 'moderation.%' order by id`;
