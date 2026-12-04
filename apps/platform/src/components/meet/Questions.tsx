@@ -107,6 +107,10 @@ export function QuestionsView({ slug, token, canAsk }: { slug: string; token: st
     }
   }
 
+  const publicAnswered = state
+    ? state.answered.filter((q) => !state.mine.some((mine) => mine.id === q.id))
+    : [];
+
   return (
     <div className="meet-panel-body questions-panel">
       <p className="muted small-print">{t('room.questions.intro')}</p>
@@ -201,21 +205,19 @@ export function QuestionsView({ slug, token, canAsk }: { slug: string; token: st
         </section>
       )}
 
-      {state && state.answered.length > 0 && (
+      {publicAnswered.length > 0 && (
         <section className="qa-section">
           <h4>{t('room.questions.answered')}</h4>
-          {state.answered
-            .filter((q) => !state.mine.some((mine) => mine.id === q.id))
-            .map((q) => (
-              <article key={q.id} className="qa-item">
-                <header className="qa-meta">
-                  <strong>{t('room.questions.from', { name: q.authorName })}</strong>
-                  <span>{time(q.answeredAt ?? q.createdAt, locale)}</span>
-                </header>
-                <p className="qa-text">{q.question}</p>
-                {q.answer && <p className="qa-answer">{q.answer}</p>}
-              </article>
-            ))}
+          {publicAnswered.map((q) => (
+            <article key={q.id} className="qa-item">
+              <header className="qa-meta">
+                <strong>{t('room.questions.from', { name: q.authorName })}</strong>
+                <span>{time(q.answeredAt ?? q.createdAt, locale)}</span>
+              </header>
+              <p className="qa-text">{q.question}</p>
+              {q.answer && <p className="qa-answer">{q.answer}</p>}
+            </article>
+          ))}
         </section>
       )}
     </div>
