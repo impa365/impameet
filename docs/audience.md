@@ -45,8 +45,8 @@ O painel **Perguntas** aparece na barra da chamada. A plateia escreve a pergunta
 fila visível **só para a produção**. A produção responde no próprio painel ou oculta a pergunta.
 A resposta fica visível para todos em **Perguntas respondidas**, sem precisar abrir o chat.
 
-O preset **Aula pública** liga o Q&A para todos. O limite é de 10 perguntas por endereço a cada
-10 minutos.
+O preset **Aula pública** liga o Q&A para todos. O limite é de **5 perguntas por pessoa a cada
+10 minutos**, com um teto por endereço para evitar abuso.
 
 ## Como usar na prática
 
