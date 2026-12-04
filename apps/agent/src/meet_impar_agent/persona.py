@@ -12,7 +12,7 @@ from typing import Any
 from livekit import rtc
 from livekit.agents import Agent, ModelSettings, StopResponse, get_job_context, llm, stt
 
-from .bargein import Engagement, should_interrupt
+from .bargein import should_interrupt
 from .chat import CHAT_INSTRUCTIONS, CHAT_TOPIC
 from .health import (
     SKIP_MUTED,
@@ -130,7 +130,6 @@ class VoiceAgent(Agent):
         self._main_language = main_language(self._voices)
         self.language = self._main_language
         self._current_voice: str | None = self._voices.get(self._main_language)
-        self._engagement = Engagement()
         self._heard: Heard | None = None
         # Who spoke in the turn being heard, and in the turn the agent is answering.
         self._speaking: dict[str, Talker] = {}
@@ -175,11 +174,11 @@ class VoiceAgent(Agent):
         self._room_parts = parts
         self._room_tools = tools
         self._base_instructions = self._compose()
-        # Voice activity alone never cuts the agent off; see `_maybe_barge_in`.
+        # People always take the floor from the agent; see `bargein`.
         super().__init__(
             instructions=self._current_instructions(),
             tools=self._all_tools(),
-            allow_interruptions=False,
+            turn_handling={"interruption": {"enabled": True}},
         )
 
     def _compose(self) -> str:
@@ -244,7 +243,6 @@ class VoiceAgent(Agent):
             await self.update_chat_ctx(ctx)
             return
         self._authors = (who,)
-        self._engagement.touch(identity)
         self.session.generate_reply(user_input=line)
 
     async def on_enter(self) -> None:
@@ -261,16 +259,18 @@ class VoiceAgent(Agent):
             return event
         first = event.alternatives[0]
         who = self._speaker()
+        if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT and who is not None:
+            self._heard = Heard(
+                at=time.monotonic(), text=first.text, identity=who.identity, role=who.role
+            )
+            if who.identity:
+                self._speaking[who.identity] = who
+            if self._hearing is not None:
+                self._hearing(who, first.text)
         if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT:
-            if who is not None:
-                self._heard = Heard(
-                    at=time.monotonic(), text=first.text, identity=who.identity, role=who.role
-                )
-                if who.identity:
-                    self._speaking[who.identity] = who
-                if self._hearing is not None:
-                    self._hearing(who, first.text)
-            self._maybe_barge_in(first.text, who)
+            # Voice activity pauses the agent through the session; this guarantees a stop when
+            # the turn is committed even if the VAD missed it.
+            self._maybe_barge_in(first.text)
         tag = ""
         if len(self._voices) > 1:
             if event.type != stt.SpeechEventType.INTERIM_TRANSCRIPT:
@@ -315,8 +315,6 @@ class VoiceAgent(Agent):
                     code = SKIP_NOT_ADDRESSED
                 self._health.skip(code)
             raise StopResponse()
-        if who := self._speaker():
-            self._engagement.touch(who.identity)
 
     def current_speaker(self) -> Talker | None:
         return self._speaker()
@@ -348,26 +346,23 @@ class VoiceAgent(Agent):
         except RuntimeError:
             return
 
-    def _maybe_barge_in(self, text: str, who: Talker | None) -> bool:
-        """Stops the agent's current speech for a complete utterance from a participant."""
+    def _maybe_barge_in(self, text: str) -> bool:
+        """Hard-stops the speech when a committed turn shows someone took the floor."""
         try:
             session = self.session
         except RuntimeError:
             return False
         speech = session.current_speech
-        if speech is None or speech.interrupted or speech.done() or who is None:
+        if speech is None or speech.interrupted or speech.done():
             return False
-        if not should_interrupt(
-            text,
-            identity=who.identity,
-            role=who.role,
-            agent_name=self._profile.name,
-            engagement=self._engagement,
-            peers=self.peers,
-        ):
+        if not should_interrupt(text):
             return False
-        speech.allow_interruptions = True
-        session.interrupt()
+        if session.agent_state != "speaking":
+            # The VAD already paused the audio; the session commits the turn from here.
+            return False
+        # Force it even for a speech the framework marked uninterruptible (tool calls):
+        # nothing the agent says is more important than not talking over a person.
+        session.interrupt(force=True)
         logger.info("stopped speaking: a participant took the floor")
         return True
 

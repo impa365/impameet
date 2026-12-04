@@ -307,7 +307,8 @@ def _voice_session(profile: AgentProfile, vad: Any) -> AgentSession[None]:
         turn_handling=build_turn_handling(),
         conn_options=build_conn_options(profile.llm_timeout_s),
         tts_text_transforms=["filter_emoji", "filter_markdown"],
-        aec_warmup_duration=3.0,
+        # AEC in the browser converges quickly; a person must be able to barge in early.
+        aec_warmup_duration=1.0,
         # Showing a page, looking, scrolling and clicking chain several tools in one answer.
         max_tool_steps=MAX_TOOL_STEPS,
     )

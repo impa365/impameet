@@ -192,4 +192,6 @@ def test_turn_handling_lets_fish_end_turns_and_starts_llm_early() -> None:
 
     assert options["turn_detection"] == "stt"
     assert options["preemptive_generation"]["enabled"] is True
+    assert options["interruption"]["enabled"] is True
     assert options["interruption"]["resume_false_interruption"] is True
+    assert options["interruption"]["min_duration"] == 0.25
