@@ -809,6 +809,42 @@ export const translationVoiceChoiceInput = z.object({
   voiceId: z.union([z.literal(''), z.string().trim().regex(VOICE_ID_PATTERN, 'ID de voz inválido')]),
 });
 
+const providerVoices = z
+  .object({
+    pt: z.string().trim().max(100),
+    en: z.string().trim().max(100),
+    es: z.string().trim().max(100),
+  })
+  .partial()
+  .strict();
+
+/** Platform-wide Google service account or Azure key+region for the other translation engines. */
+export const translationProviderInput = z.discriminatedUnion('engine', [
+  z
+    .object({
+      engine: z.literal('google'),
+      serviceAccount: z.string().trim().min(100).max(20_000).optional(),
+      voices: providerVoices.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      engine: z.literal('azure'),
+      key: z.string().trim().min(10).max(500).optional(),
+      region: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]{2,40}$/, 'Região do Azure inválida')
+        .optional(),
+      voices: providerVoices.optional(),
+    })
+    .strict(),
+]);
+
+export const translationProviderTestInput = z.object({
+  engine: z.enum(['google', 'azure']),
+});
+
 export const TOOL_KINDS = ['http', 'mcp'] as const;
 export const TOOL_ACCESS = ['moderators', 'members'] as const;
 export const TOOL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;

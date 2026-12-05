@@ -22,12 +22,14 @@ import httpx
 from livekit import rtc
 from livekit.agents import AutoSubscribe, JobContext, stt
 
+from .cloud_translation import AzureTranslator, GoogleTokenClient, GoogleTranslator
+from .cloud_tts import AzureTts, GoogleTts
 from .config import PlatformSettings, Settings
 from .dubbing import Dubber
 from .languages import LANGUAGES, base_language, guess_language
 from .pipeline import build_stt
 from .profile import load_profile
-from .translation import Translator
+from .translation import TextTranslator, Translator
 
 logger = logging.getLogger("meet_impar_agent.captions")
 
@@ -61,8 +63,8 @@ class TranslationConfig:
 
     @property
     def enabled(self) -> bool:
-        """Only the Fish/LLM path is implemented; other engines need their own clients."""
-        return (self.captions or self.dubbing) and self.engine == "fish" and bool(self.languages)
+        """A mode and at least one language; the provider itself is checked when it is built."""
+        return (self.captions or self.dubbing) and bool(self.languages)
 
 
 def _translation(raw: object) -> TranslationConfig | None:
@@ -230,7 +232,7 @@ class Captioner:
         transcript: Transcript,
         *,
         translation: TranslationConfig | None = None,
-        translator: Translator | None = None,
+        translator: TextTranslator | None = None,
         dubber: Dubber | None = None,
     ) -> None:
         self._room = room
@@ -404,14 +406,19 @@ async def run_captions(ctx: JobContext, settings: Settings) -> None:
         languages=tuple(profile.voices),
     )
     translation = translation_from_metadata(ctx.job.metadata)
-    translator = None
+    translator: TextTranslator | None = None
+    cloud_tts = None
+    token_client = None
+    # Fish/LLM is kept ready even when translation starts off: the organizer may turn it on live.
     if (
+        translation is None
+        or translation.engine == "fish"
+    ) and (
         isinstance(profile.llm_base_url, str)
         and profile.llm_base_url
         and isinstance(profile.llm_api_key, str)
         and profile.llm_api_key
     ):
-        # Kept ready even when translation starts off: the organizer may turn it on live.
         # A dedicated translation model can be pinned per deployment (the agent's own model
         # may be a router combo with different latency/limits).
         translation_model = os.environ.get("TRANSLATION_MODEL", "").strip() or profile.llm_model
@@ -422,27 +429,61 @@ async def run_captions(ctx: JobContext, settings: Settings) -> None:
             max_tokens=profile.llm_max_tokens,
             timeout_s=profile.llm_timeout_s,
         )
-    dubber = None
-    if (
-        translation is not None
-        and translation.dubbing
-        and translation.engine == "fish"
-        and translator is not None
-    ):
-        if profile.tts_provider != "fish":
-            logger.warning("dubbing needs a Fish TTS agent")
+    if translation is not None and translation.engine == "google":
+        if profile.translation_google is None:
+            logger.warning("google translation is not configured on the platform")
+            translation = None
         else:
+            token_client = GoogleTokenClient(settings.platform)
+            translator = GoogleTranslator(token_client)
+            cloud_tts = GoogleTts(token_client, profile.translation_google.voices)
+    elif translation is not None and translation.engine == "azure":
+        if profile.translation_azure is None:
+            logger.warning("azure translation is not configured on the platform")
+            translation = None
+        else:
+            azure = profile.translation_azure
+            translator = AzureTranslator(azure.key, azure.region)
+            cloud_tts = AzureTts(azure.key, azure.region, azure.voices)
+
+    dubber = None
+    if translation is not None and translation.dubbing and translator is not None:
+        if translation.engine == "fish":
+            if profile.tts_provider != "fish":
+                logger.warning("dubbing needs a Fish TTS agent")
+            else:
+                dubber = Dubber(
+                    ctx.room,
+                    translate=translator.translate,
+                    languages=translation.languages,
+                    voices=translation.voices,
+                    fallback_voices=profile.voices,
+                    fallback_voice=profile.voice_id,
+                    tts_provider=profile.tts_provider,
+                    tts_model=profile.tts_model,
+                    tts_api_key=profile.tts_api_key or "",
+                    tts_latency=profile.tts_latency,
+                )
+                await dubber.start()
+        elif cloud_tts is not None:
+            provider = (
+                profile.translation_google
+                if translation.engine == "google"
+                else profile.translation_azure
+            )
+            voices = provider.voices if provider is not None else {}
             dubber = Dubber(
                 ctx.room,
                 translate=translator.translate,
                 languages=translation.languages,
-                voices=translation.voices,
-                fallback_voices=profile.voices,
-                fallback_voice=profile.voice_id,
+                voices=(),
+                fallback_voices=voices,
+                fallback_voice=None,
                 tts_provider=profile.tts_provider,
                 tts_model=profile.tts_model,
                 tts_api_key=profile.tts_api_key or "",
                 tts_latency=profile.tts_latency,
+                synthesize=cloud_tts.synthesize,
             )
             await dubber.start()
     captioner = Captioner(
@@ -459,6 +500,10 @@ async def run_captions(ctx: JobContext, settings: Settings) -> None:
         await captioner.close()
         if translator is not None:
             await translator.aclose()
+        if cloud_tts is not None:
+            await cloud_tts.aclose()
+        if token_client is not None:
+            await token_client.aclose()
         await save_transcript(settings.platform, transcript, ctx.room.name)
 
     ctx.add_shutdown_callback(finish)

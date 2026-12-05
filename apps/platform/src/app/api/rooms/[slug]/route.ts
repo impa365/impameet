@@ -3,7 +3,7 @@ import { syncCaptions } from '@/server/captions/service';
 import { config } from '@/server/config';
 import { db } from '@/server/db';
 import { lk } from '@/server/livekit-client';
-import { tooManyRequests, unauthorized } from '@/server/errors';
+import { tooManyRequests, unauthorized, badRequest } from '@/server/errors';
 import { assertSameOrigin, clientIp, handle, json, readJson } from '@/server/http';
 import { limits } from '@/server/limits';
 import { currentUser } from '@/server/request';
@@ -11,6 +11,7 @@ import { livekitRoomName } from '@/server/livekit';
 import { AGENT_SETTINGS_TOPIC, POLICY_TOPIC, roomPolicies } from '@/server/rooms/join';
 import { currentBreakouts } from '@/server/breakouts/service';
 import { deleteRoom, updateRoom } from '@/server/rooms/service';
+import { translationEngineAvailability } from '@/server/translation/providers';
 import { roomSlug, updateRoomInput } from '@/server/validation';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,12 @@ export async function PATCH(
     const user = await writer(req);
     const slug = roomSlug.parse((await params).slug);
     const patch = await readJson(req, updateRoomInput);
+    if (patch.translationEngine && patch.translationEngine !== 'fish') {
+      const available = await translationEngineAvailability(db());
+      if (!available[patch.translationEngine]) {
+        throw badRequest('Este motor de tradução ainda não está configurado na plataforma');
+      }
+    }
     const room = await updateRoom(db(), user, slug, patch, clientIp(req));
     let live = null;
     if (patch.agentEnabled !== undefined || patch.agentId !== undefined || patch.agentIds !== undefined) {

@@ -91,7 +91,13 @@ export function pickAdminTab(
 }
 
 /** The platform's own pages (super admins): above every organization. */
-export type PlatformTab = 'overview' | 'organizations' | 'superadmins' | 'email' | 'google';
+export type PlatformTab =
+  | 'overview'
+  | 'organizations'
+  | 'superadmins'
+  | 'email'
+  | 'google'
+  | 'translation';
 
 export const PLATFORM_TABS: Record<PlatformTab, { label: MessageKey; icon: IconName }> = {
   overview: { label: 'shell.nav.platformTabs.overview', icon: 'dashboard' },
@@ -99,6 +105,7 @@ export const PLATFORM_TABS: Record<PlatformTab, { label: MessageKey; icon: IconN
   superadmins: { label: 'shell.nav.platformTabs.superadmins', icon: 'shield_person' },
   email: { label: 'shell.nav.platformTabs.email', icon: 'mail' },
   google: { label: 'shell.nav.platformTabs.google', icon: 'hub' },
+  translation: { label: 'shell.nav.platformTabs.translation', icon: 'language' },
 };
 
 export function pickPlatformTab(requested: string | undefined): PlatformTab {

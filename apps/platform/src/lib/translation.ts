@@ -11,6 +11,29 @@ export type TranslationEngine = (typeof TRANSLATION_ENGINES)[number];
 export const TRANSLATION_LANGUAGES = VOICE_LANGUAGES;
 export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
 
+/** Which provider credentials the platform super admin has configured. */
+export interface EngineAvailability {
+  google: boolean;
+  azure: boolean;
+}
+
+/** Sensible starting voices; the super admin can replace them with any provider voice. */
+export const DEFAULT_ENGINE_VOICES: Record<
+  Exclude<TranslationEngine, 'fish'>,
+  Record<TranslationLanguage, string>
+> = {
+  google: {
+    pt: 'pt-BR-Wavenet-A',
+    en: 'en-US-Wavenet-D',
+    es: 'es-ES-Wavenet-B',
+  },
+  azure: {
+    pt: 'pt-BR-FranciscaNeural',
+    en: 'en-US-AriaNeural',
+    es: 'es-ES-ElviraNeural',
+  },
+};
+
 /** LiveKit participant attributes used by the captions/dubbing worker and the browser. */
 export const CAPTION_LANGUAGE_ATTRIBUTE = 'impa.captionLang';
 export const DUB_LANGUAGE_ATTRIBUTE = 'impa.dubLang';
@@ -59,7 +82,11 @@ export function translatedAudio(mode: TranslationMode): boolean {
   return mode === 'dubbing' || mode === 'both';
 }
 
-/** The only engine implemented today; the others need their provider credentials. */
-export function engineAvailable(engine: TranslationEngine): boolean {
-  return engine === 'fish';
+/** Fish always works; Google/Azure work once the platform has their credentials. */
+export function engineAvailable(
+  engine: TranslationEngine,
+  availability?: EngineAvailability,
+): boolean {
+  if (engine === 'fish') return true;
+  return availability?.[engine] === true;
 }

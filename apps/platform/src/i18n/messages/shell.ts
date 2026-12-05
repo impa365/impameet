@@ -16,6 +16,7 @@ export default defineMessages(
         superadmins: 'Super admins',
         email: 'E-mail da plataforma',
         google: 'Google (Drive e YouTube)',
+        translation: 'Tradutores (Google e Azure)',
       },
       organizations: 'Organizações',
       views: {
@@ -105,6 +106,7 @@ export default defineMessages(
           superadmins: 'Super admins',
           email: 'Platform e-mail',
           google: 'Google (Drive and YouTube)',
+          translation: 'Translators (Google and Azure)',
         },
         organizations: 'Organizations',
         views: {
@@ -193,6 +195,7 @@ export default defineMessages(
           superadmins: 'Super admins',
           email: 'Correo de la plataforma',
           google: 'Google (Drive y YouTube)',
+          translation: 'Traductores (Google y Azure)',
         },
         organizations: 'Organizaciones',
         views: {

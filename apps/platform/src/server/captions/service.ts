@@ -65,9 +65,9 @@ export function translationPayload(
 /** The optional catalogue is only needed when dubbing is on; captions alone skip the query. */
 async function dubbingVoices(
   sql: Sql,
-  room: Pick<Room, 'tenantId' | 'translationMode'>,
+  room: Pick<Room, 'tenantId' | 'translationMode' | 'translationEngine'>,
 ): Promise<TranslationVoice[]> {
-  if (!translatedAudio(room.translationMode)) return [];
+  if (!translatedAudio(room.translationMode) || room.translationEngine !== 'fish') return [];
   return listTranslationVoices(sql, room.tenantId);
 }
 

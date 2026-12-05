@@ -16,6 +16,7 @@ import {
   TRANSLATION_ENGINES,
   TRANSLATION_LANGUAGE_LABEL,
   TRANSLATION_LANGUAGES,
+  type EngineAvailability,
   type TranslationEngine,
   type TranslationLanguage,
   type TranslationMode,
@@ -70,6 +71,7 @@ interface Settings {
   translationMode: TranslationMode;
   translationEngine: TranslationEngine;
   translationLanguages: TranslationLanguage[];
+  translationEngines: EngineAvailability;
   studio: boolean;
   invites: string[];
   agentsAllowed: boolean;
@@ -421,9 +423,15 @@ export function RoomSettingsEditor(props: {
                 }
               >
                 {TRANSLATION_ENGINES.map((engine) => (
-                  <option key={engine} value={engine} disabled={!engineAvailable(engine)}>
+                  <option
+                    key={engine}
+                    value={engine}
+                    disabled={!engineAvailable(engine, settings.translationEngines)}
+                  >
                     {t(engineLabel[engine])}
-                    {!engineAvailable(engine) ? ` (${t('dashboard.roomSettings.soon')})` : ''}
+                    {!engineAvailable(engine, settings.translationEngines)
+                      ? ` (${t('dashboard.roomSettings.translationEngineMissing')})`
+                      : ''}
                   </option>
                 ))}
               </select>

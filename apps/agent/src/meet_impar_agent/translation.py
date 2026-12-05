@@ -9,13 +9,21 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 
 from .languages import LANGUAGES
 
 logger = logging.getLogger("meet_impar_agent.translation")
+
+
+class TextTranslator(Protocol):
+    """Anything that turns one finished utterance into another language."""
+
+    async def translate(self, text: str, target: str) -> str | None: ...
+
+    async def aclose(self) -> None: ...
 
 LANGUAGE_NAMES = {"pt": "Brazilian Portuguese", "en": "English", "es": "Spanish"}
 MAX_CACHE_ENTRIES = 512

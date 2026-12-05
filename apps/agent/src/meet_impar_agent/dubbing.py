@@ -14,7 +14,7 @@ import asyncio
 import contextlib
 import hashlib
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -34,6 +34,7 @@ VOICE_ATTRIBUTE = "impa.voice"
 OUTPUT_SAMPLE_RATE = 48_000
 QUEUE_FRAMES = 100
 TRANSLATE = Callable[[str, str], Awaitable[str | None]]
+SYNTHESIZE = Callable[[str, str], AsyncIterator[rtc.AudioFrame]]
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,7 @@ class Dubber:
         tts_model: str,
         tts_api_key: str,
         tts_latency: TtsLatency | None,
+        synthesize: SYNTHESIZE | None = None,
     ) -> None:
         self._room = room
         self._translate = translate
@@ -111,6 +113,7 @@ class Dubber:
         self._tts_model = tts_model
         self._tts_api_key = tts_api_key
         self._tts_latency = tts_latency
+        self._synthesize = synthesize
         self._channels: dict[str, _Channel] = {}
         self._tts: dict[str, tts.TTS[Any]] = {}
         self._assigned: dict[tuple[str, str], str] = {}
@@ -131,7 +134,7 @@ class Dubber:
 
     async def start(self) -> None:
         """Publish one audio track per language that has a voice."""
-        if self._tts_provider != "fish":
+        if self._synthesize is None and self._tts_provider != "fish":
             logger.warning("dubbing needs the Fish TTS provider")
             return
         for language in self._languages:
@@ -202,6 +205,27 @@ class Dubber:
         voice_id = self._pick_voice(identity, language)
         if not voice_id:
             return
+        try:
+            resampler = rtc.AudioResampler(24_000, OUTPUT_SAMPLE_RATE)
+            async for frame in self._frames(translated, language, voice_id):
+                for pushed in resampler.push(frame):
+                    if channel.queue.full():
+                        continue
+                    await channel.queue.put(pushed)
+            for frame in resampler.flush():
+                if not channel.queue.full():
+                    await channel.queue.put(frame)
+        except Exception as exc:
+            logger.warning("dubbing synthesis failed", extra={"error": type(exc).__name__})
+
+    async def _frames(
+        self, text: str, language: str, voice_id: str
+    ) -> AsyncIterator[rtc.AudioFrame]:
+        """Audio frames from the provider engine (Google/Azure) or from the Fish voice."""
+        if self._synthesize is not None:
+            async for frame in self._synthesize(text, language):
+                yield frame
+            return
         engine = self._tts.get(voice_id)
         if engine is None:
             try:
@@ -218,18 +242,8 @@ class Dubber:
                 )
                 return
             self._tts[voice_id] = engine
-        try:
-            resampler = rtc.AudioResampler(24_000, OUTPUT_SAMPLE_RATE)
-            async for event in engine.synthesize(translated):
-                for frame in resampler.push(event.frame):
-                    if channel.queue.full():
-                        continue
-                    await channel.queue.put(frame)
-            for frame in resampler.flush():
-                if not channel.queue.full():
-                    await channel.queue.put(frame)
-        except Exception as exc:
-            logger.warning("dubbing synthesis failed", extra={"error": type(exc).__name__})
+        async for event in engine.synthesize(text):
+            yield event.frame
 
     async def _play(self, channel: _Channel) -> None:
         while True:

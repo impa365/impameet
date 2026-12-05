@@ -253,7 +253,21 @@ const EN: Record<string, string> = {
   'Entre na reunião antes de escolher a voz': 'Join the meeting before choosing the voice',
   'Apenas quem pode falar escolhe uma voz': 'Only people who can speak choose a voice',
   'Essa voz não está no catálogo da organização': 'That voice is not in the organization catalogue',
+  'A voz do falante só se aplica ao motor Fish Audio':
+    'The speaker voice only applies to the Fish Audio engine',
   'Escolha pelo menos um idioma para a tradução': 'Choose at least one language for translation',
+  'Este motor de tradução ainda não está configurado na plataforma':
+    'This translation engine is not configured on the platform yet',
+  'O JSON da service account do Google é inválido': 'The Google service account JSON is invalid',
+  'O JSON não é uma service account válida do Google Cloud':
+    'The JSON is not a valid Google Cloud service account',
+  'Informe o JSON da service account do Google': 'Enter the Google service account JSON',
+  'Informe a região do Azure (ex.: brazilsouth)': 'Enter the Azure region (e.g. brazilsouth)',
+  'Informe a chave do Azure': 'Enter the Azure key',
+  'Região do Azure inválida': 'Invalid Azure region',
+  'Configure o provedor antes de testar': 'Configure the provider before testing',
+  'Configure a chave de criptografia do servidor (ENCRYPTION_KEY) para guardar credenciais':
+    'Set the server encryption key (ENCRYPTION_KEY) to store credentials',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':
     'Tool name: lowercase letters, numbers and _ (up to {n})',
   'Nome de parâmetro inválido': 'Invalid parameter name',
@@ -667,7 +681,21 @@ const ES: Record<string, string> = {
   'Entre na reunião antes de escolher a voz': 'Únete a la reunión antes de elegir la voz',
   'Apenas quem pode falar escolhe uma voz': 'Solo quien puede hablar elige una voz',
   'Essa voz não está no catálogo da organização': 'Esa voz no está en el catálogo de la organización',
+  'A voz do falante só se aplica ao motor Fish Audio':
+    'La voz del hablante solo se aplica al motor Fish Audio',
   'Escolha pelo menos um idioma para a tradução': 'Elige al menos un idioma para la traducción',
+  'Este motor de tradução ainda não está configurado na plataforma':
+    'Este motor de traducción aún no está configurado en la plataforma',
+  'O JSON da service account do Google é inválido': 'El JSON de la service account de Google no es válido',
+  'O JSON não é uma service account válida do Google Cloud':
+    'El JSON no es una service account válida de Google Cloud',
+  'Informe o JSON da service account do Google': 'Informa el JSON de la service account de Google',
+  'Informe a região do Azure (ex.: brazilsouth)': 'Informa la región de Azure (ej.: brazilsouth)',
+  'Informe a chave do Azure': 'Informa la clave de Azure',
+  'Região do Azure inválida': 'Región de Azure no válida',
+  'Configure o provedor antes de testar': 'Configura el proveedor antes de probar',
+  'Configure a chave de criptografia do servidor (ENCRYPTION_KEY) para guardar credenciais':
+    'Configura la clave de cifrado del servidor (ENCRYPTION_KEY) para guardar credenciales',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':
     'Nombre de la herramienta: minúsculas, números y _ (hasta {n})',
   'Nome de parâmetro inválido': 'Nombre de parámetro no válido',

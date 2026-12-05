@@ -264,12 +264,13 @@ export function MeetRoom(props: {
   const captionLanguageOffered =
     captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
   const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
-  const voiceOptions = translatedAudio(props.translation.mode)
-    ? (props.translation.voices ?? []).map((voice) => ({
-        value: voice.voiceId,
-        label: voice.name || voice.voiceId,
-      }))
-    : [];
+  const voiceOptions =
+    translatedAudio(props.translation.mode) && props.translation.engine === 'fish'
+      ? (props.translation.voices ?? []).map((voice) => ({
+          value: voice.voiceId,
+          label: voice.name || voice.voiceId,
+        }))
+      : [];
   const effectiveSpeakerVoice = voiceOptions.some((voice) => voice.value === speakerVoice)
     ? speakerVoice
     : '';

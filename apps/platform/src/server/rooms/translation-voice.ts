@@ -24,6 +24,9 @@ export async function setTranslationVoice(
   if (!claims || !(claims.room === main || claims.room.startsWith(`${main}~`))) {
     throw forbidden('Entre na reunião antes de escolher a voz');
   }
+  if (room.translationEngine !== 'fish') {
+    throw forbidden('A voz do falante só se aplica ao motor Fish Audio');
+  }
   const live = await lk.listParticipants(claims.room);
   const me = live.find((p) => p.identity === claims.identity && !p.isAgent);
   if (!me) {

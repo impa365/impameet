@@ -7,6 +7,10 @@ import { SPEECH_CATALOG, type SpeechProvider, isSpeechProvider } from '@/lib/pro
 import { assertTenantIntegration, integrationSecret, speechIntegrationKind } from '../integrations/service';
 import { assertTenantBases, setAgentBases } from '../knowledge/service';
 import { sessionHas } from '../rbac/check';
+import {
+  type WorkerTranslationProviders,
+  workerTranslationProviders,
+} from '../translation/providers';
 import type { agentInput } from '../validation';
 
 export type AgentInput = z.infer<typeof agentInput>;
@@ -373,6 +377,8 @@ export interface WorkerAgent {
   /** Speaking and listening providers, each with its own key (decrypted, internal API only). */
   tts: { provider: SpeechProvider; apiKey: string } | null;
   stt: { provider: SpeechProvider; apiKey: string } | null;
+  /** Platform-wide Google/Azure credentials for live translation (internal API only). */
+  translationProviders: WorkerTranslationProviders;
 }
 
 async function speechSecret(
@@ -401,6 +407,7 @@ export async function agentForWorker(sql: Sql, key: Buffer | null, id: string): 
   }
   if (key && row.ttsIntegrationId) tts = await speechSecret(sql, key, row.tenantId, row.ttsIntegrationId);
   if (key && row.sttIntegrationId) stt = await speechSecret(sql, key, row.tenantId, row.sttIntegrationId);
+  const translationProviders = await workerTranslationProviders(sql, key);
   return {
     id: row.id,
     name: row.name,
@@ -433,5 +440,6 @@ export async function agentForWorker(sql: Sql, key: Buffer | null, id: string): 
     llm,
     tts,
     stt,
+    translationProviders,
   };
 }

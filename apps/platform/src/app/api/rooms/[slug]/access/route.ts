@@ -6,6 +6,7 @@ import { limits } from '@/server/limits';
 import { tenantLimits } from '@/server/plans';
 import { currentTenant, currentUser } from '@/server/request';
 import { findRoom, listInvites, managesRoom, setInvites } from '@/server/rooms/service';
+import { translationEngineAvailability } from '@/server/translation/providers';
 import { roomInvitesInput, roomSlug } from '@/server/validation';
 
 export const dynamic = 'force-dynamic';
@@ -31,10 +32,11 @@ export async function GET(
   return handle(async () => {
     const { room, manages } = await managedRoom(params);
     if (!manages) return json({ canManage: false });
-    const [invites, agents, plan] = await Promise.all([
+    const [invites, agents, plan, translationEngines] = await Promise.all([
       listInvites(db(), room),
       listAgentNames(db(), room.tenantId),
       tenantLimits(db(), room.tenantId),
+      translationEngineAvailability(db()),
     ]);
     return json({
       canManage: true,
@@ -51,6 +53,7 @@ export async function GET(
       translationMode: room.translationMode,
       translationEngine: room.translationEngine,
       translationLanguages: room.translationLanguages,
+      translationEngines,
       studio: room.studio,
       invites,
       agentsAllowed: plan.agents,
