@@ -227,7 +227,7 @@ export async function saveTranslationProvider(
   await deps.sql`
     insert into platform_translation_providers
       (engine, secret_sealed, secret_hint, config, last_tested_at, last_test_ok, last_test_error, updated_by)
-    values (${input.engine}, ${sealed}, ${hint}, ${JSON.stringify(config)}::jsonb, null, null, null, ${actor.id})
+    values (${input.engine}, ${sealed}, ${hint}, ${deps.sql.json(config)}::jsonb, null, null, null, ${actor.id})
     on conflict (engine) do update set
       secret_sealed = excluded.secret_sealed,
       secret_hint = excluded.secret_hint,

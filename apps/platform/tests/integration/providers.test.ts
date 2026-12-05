@@ -149,9 +149,7 @@ describe('platform translation providers', () => {
       null,
     );
     expect(updated.voices.pt).toBe('pt-BR-Standard-A');
-    expect((await workerTranslationProviders(db(), KEY)).google?.voices.pt).toBe(
-      'pt-BR-Standard-A',
-    );
+    expect((await workerTranslationProviders(db(), KEY)).google?.voices.pt).toBe('pt-BR-Standard-A');
   });
 
   it('validates credentials, region and permissions', async () => {
@@ -235,11 +233,7 @@ describe('platform translation providers', () => {
       { engine: 'google', serviceAccount: SERVICE_ACCOUNT },
       null,
     );
-    await expectAppError(
-      testTranslationProvider({ sql: db(), key: KEY }, actor, 'azure'),
-      400,
-      /provedor/,
-    );
+    await expectAppError(testTranslationProvider({ sql: db(), key: KEY }, actor, 'azure'), 400, /provedor/);
     await saveTranslationProvider(
       { sql: db(), key: KEY },
       actor,
@@ -254,12 +248,14 @@ describe('platform translation providers', () => {
       }
       return { body: [{ translations: [{ text: 'hello' }] }] };
     });
-    expect(await testTranslationProvider({ sql: db(), key: KEY, fetch: ok }, actor, 'google')).toEqual(
-      { ok: true, error: null },
-    );
-    expect(await testTranslationProvider({ sql: db(), key: KEY, fetch: ok }, actor, 'azure')).toEqual(
-      { ok: true, error: null },
-    );
+    expect(await testTranslationProvider({ sql: db(), key: KEY, fetch: ok }, actor, 'google')).toEqual({
+      ok: true,
+      error: null,
+    });
+    expect(await testTranslationProvider({ sql: db(), key: KEY, fetch: ok }, actor, 'azure')).toEqual({
+      ok: true,
+      error: null,
+    });
 
     const denied = fetchMock(() => ({ status: 401, body: { error: 'denied' } }));
     expect(
