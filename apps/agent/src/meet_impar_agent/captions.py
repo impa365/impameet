@@ -11,6 +11,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -385,10 +386,13 @@ async def run_captions(ctx: JobContext, settings: Settings) -> None:
         and profile.llm_api_key
     ):
         # Kept ready even when translation starts off: the organizer may turn it on live.
+        # A dedicated translation model can be pinned per deployment (the agent's own model
+        # may be a router combo with different latency/limits).
+        translation_model = os.environ.get("TRANSLATION_MODEL", "").strip() or profile.llm_model
         translator = Translator(
             base_url=profile.llm_base_url,
             api_key=profile.llm_api_key,
-            model=profile.llm_model,
+            model=translation_model,
             max_tokens=profile.llm_max_tokens,
             timeout_s=profile.llm_timeout_s,
         )
