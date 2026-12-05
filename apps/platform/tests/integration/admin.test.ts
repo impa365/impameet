@@ -330,6 +330,46 @@ describe('room settings', () => {
     expect(entry.meta).toMatchObject({ password: 'changed', access: 'restricted' });
   });
 
+  it('stores one translation engine and requires a language to turn it on', async () => {
+    const { user } = await org('acme');
+    const room = await createRoom(
+      db(),
+      user,
+      R({
+        name: 'Tradução',
+        translationMode: 'captions',
+        translationEngine: 'fish',
+        translationLanguages: ['pt', 'en', 'pt'],
+      }),
+      null,
+    );
+    expect(room).toMatchObject({
+      translationMode: 'captions',
+      translationEngine: 'fish',
+      translationLanguages: ['pt', 'en'],
+    });
+
+    const changed = await updateRoom(
+      db(),
+      user,
+      room.slug,
+      { translationEngine: 'google', translationLanguages: ['es'] },
+      null,
+    );
+    expect(changed).toMatchObject({
+      translationEngine: 'google',
+      translationLanguages: ['es'],
+    });
+
+    await expectAppError(
+      updateRoom(db(), user, room.slug, { translationLanguages: [] }, null),
+      400,
+      /idioma/,
+    );
+    const off = await updateRoom(db(), user, room.slug, { translationMode: 'off' }, null);
+    expect(off.translationMode).toBe('off');
+  });
+
   it('refuses turning the agent on when the plan does not include it', async () => {
     const { user } = await org('free', 'free');
     const room = await createRoom(db(), user, R({ name: 'Sala' }), null);

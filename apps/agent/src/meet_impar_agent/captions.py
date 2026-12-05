@@ -379,11 +379,12 @@ async def run_captions(ctx: JobContext, settings: Settings) -> None:
     translation = translation_from_metadata(ctx.job.metadata)
     translator = None
     if (
-        translation is not None
-        and translation.enabled
+        isinstance(profile.llm_base_url, str)
         and profile.llm_base_url
+        and isinstance(profile.llm_api_key, str)
         and profile.llm_api_key
     ):
+        # Kept ready even when translation starts off: the organizer may turn it on live.
         translator = Translator(
             base_url=profile.llm_base_url,
             api_key=profile.llm_api_key,

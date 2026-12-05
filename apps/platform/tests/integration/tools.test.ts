@@ -11,6 +11,7 @@ import { AppError } from '@/server/errors';
 import type { LiveKitAdmin, LiveParticipant } from '@/server/livekit-admin';
 import { issueJoinToken } from '@/server/livekit';
 import { joinClaims, setHand } from '@/server/rooms/hand';
+import { setCaptionLanguage } from '@/server/rooms/caption-language';
 import { createRoom } from '@/server/rooms/service';
 import { hashPassword } from '@/server/security/password';
 import {
@@ -279,6 +280,28 @@ describe('raising a hand: only the server writes attributes', () => {
       video: { canUpdateOwnMetadata?: boolean };
     };
     expect(payload.video.canUpdateOwnMetadata).toBe(false);
+  });
+
+  it('stores the caption language for the person holding the join token', async () => {
+    const { room, lk, lkRoom } = await setup();
+    const mint = (identity: string, roomName: string) => {
+      const at = new AccessToken(cfg.livekitApiKey, cfg.livekitApiSecret, { identity, ttl: 60 });
+      at.addGrant({ roomJoin: true, room: roomName });
+      return at.toJwt();
+    };
+    const eva = await mint('g-eva', lkRoom);
+    expect(await setCaptionLanguage(cfg, lk, room, eva, 'en')).toEqual({ language: 'en' });
+    expect(lk.calls[0]).toBe(`${lkRoom} g-eva {"impa.captionLang":"en"}`);
+    expect(await setCaptionLanguage(cfg, lk, room, eva, 'original')).toEqual({
+      language: 'original',
+    });
+    expect(lk.calls[1]).toBe(`${lkRoom} g-eva {"impa.captionLang":""}`);
+    await expectAppError(
+      setCaptionLanguage(cfg, lk, room, await mint('g-nobody', lkRoom), 'es'),
+      403,
+      /não está/,
+    );
+    await expectAppError(setCaptionLanguage(cfg, lk, room, 'not.a.token', 'es'), 403);
   });
 
   it('accepts only tokens this server signed, for this room, from someone in the call', async () => {

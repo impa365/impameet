@@ -22,7 +22,7 @@ import {
   tierOf,
 } from '@/lib/audience';
 import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
-import { CAPTION_LANGUAGE_ATTRIBUTE, type CaptionLanguage } from '@/lib/captions';
+import type { CaptionLanguage } from '@/lib/captions';
 import {
   TRANSLATION_LANGUAGE_LABEL,
   type RoomTranslation,
@@ -273,18 +273,25 @@ export function MeetRoom(props: {
   const voice = useVoiceCommands(prefs.voiceCommands, prefs.wakeWord, announce);
   const captionerRunning = captionerPresent(participants);
 
-  // The captions worker sees this attribute and translates only the languages viewers asked for.
+  // The captions worker reads this attribute and translates only the languages viewers asked for.
+  // Participants cannot write their own attributes, so the server writes this one for us.
   useEffect(() => {
-    const value = effectiveCaptionLanguage === 'original' ? '' : effectiveCaptionLanguage;
-    void localParticipant
-      .setAttributes({ [CAPTION_LANGUAGE_ATTRIBUTE]: value })
-      .catch(() => undefined);
+    if (captionLanguages.length === 0) return;
+    void api(`/api/rooms/${encodeURIComponent(props.slug)}/caption-language`, {
+      method: 'POST',
+      body: { token: props.token, language: effectiveCaptionLanguage },
+    }).catch(() => undefined);
     try {
       window.localStorage.setItem('impa.captionLang', effectiveCaptionLanguage);
     } catch {
       // Private mode or a full quota: the choice just will not persist.
     }
-  }, [effectiveCaptionLanguage, localParticipant]);
+  }, [
+    captionLanguages.length,
+    effectiveCaptionLanguage,
+    props.slug,
+    props.token,
+  ]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
   const workspace = useWorkspace(room);

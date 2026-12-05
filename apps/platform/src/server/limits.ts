@@ -9,6 +9,7 @@ export const limits = {
   joinPerIp: new RateLimiter(30, MINUTE),
   lobbyPollPerIp: new RateLimiter(120, MINUTE),
   handPerIp: new RateLimiter(60, MINUTE),
+  captionLanguagePerIp: new RateLimiter(120, MINUTE),
   /** Questions from the audience: a generous ceiling per address and a fair limit per person. */
   questionPerIp: new RateLimiter(100, 10 * MINUTE),
   questionPerIdentity: new RateLimiter(5, 10 * MINUTE),

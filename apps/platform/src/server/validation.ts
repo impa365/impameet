@@ -781,6 +781,12 @@ export const handInput = z.object({
   raised: z.boolean(),
 });
 
+/** Which language a viewer wants to read (or `original`); the server writes their attribute. */
+export const captionLanguageInput = z.object({
+  token: z.string().min(20).max(4096),
+  language: z.union([z.literal('original'), z.enum(VOICE_LANGUAGES)]),
+});
+
 export const TOOL_KINDS = ['http', 'mcp'] as const;
 export const TOOL_ACCESS = ['moderators', 'members'] as const;
 export const TOOL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
