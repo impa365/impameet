@@ -14,6 +14,11 @@ export default defineMessages(
       optional:
         'Recomendamos de 10 a 15 vozes para dar variedade, mas você pode usar quantas quiser — inclusive nenhuma.',
       fishLink: 'Ouvir vozes no Fish Audio',
+      previewKey: 'Chave Fish Audio para buscar e ouvir',
+      noFishKey:
+        'Salve uma integração Fish Audio em Integrações para buscar e ouvir vozes. Você ainda pode informar o ID manualmente.',
+      previewHint: 'A busca e a prévia usam esta chave; a dublagem usa a chave Fish Audio do agente da sala.',
+      pickVoice: 'Buscar e ouvir',
       empty: 'Nenhuma voz no catálogo. A dublagem usará as vozes padrão do agente.',
       newVoice: 'Nova voz',
       name: 'Nome',
@@ -640,6 +645,11 @@ export default defineMessages(
           'Optional Fish Audio voice catalogue for dubbing. When empty, the agent voices already configured per language are used.',
         optional: 'We recommend 10 to 15 voices for variety, but you can use any number — including none.',
         fishLink: 'Listen to voices on Fish Audio',
+        previewKey: 'Fish Audio key for search and preview',
+        noFishKey:
+          'Save a Fish Audio integration under Integrations to search and preview voices. You can still type the ID manually.',
+        previewHint: 'Search and preview use this key; dubbing uses the room agent’s Fish Audio key.',
+        pickVoice: 'Search and preview',
         empty: 'No voices in the catalogue. Dubbing will use the agent default voices.',
         newVoice: 'New voice',
         name: 'Name',
@@ -1264,6 +1274,12 @@ export default defineMessages(
         optional:
           'Recomendamos de 10 a 15 voces para dar variedad, pero puedes usar cualquier número, incluso ninguna.',
         fishLink: 'Escuchar voces en Fish Audio',
+        previewKey: 'Clave Fish Audio para buscar y escuchar',
+        noFishKey:
+          'Guarda una integración Fish Audio en Integraciones para buscar y escuchar voces. Aún puedes escribir el ID manualmente.',
+        previewHint:
+          'La búsqueda y la vista previa usan esta clave; el doblaje usa la clave Fish Audio del agente de la sala.',
+        pickVoice: 'Buscar y escuchar',
         empty: 'No hay voces en el catálogo. El doblaje usará las voces predeterminadas del agente.',
         newVoice: 'Nueva voz',
         name: 'Nombre',

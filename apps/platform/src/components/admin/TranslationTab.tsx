@@ -10,9 +10,15 @@ import {
   type TranslationVoice,
 } from '@/lib/translation';
 import { ApiError, api } from '../api';
+import { VoicePicker } from './VoicePicker';
 
 interface Draft extends TranslationVoice {
   key: string;
+}
+
+interface FishKey {
+  id: string;
+  name: string;
 }
 
 const blank = (): Draft => ({
@@ -27,9 +33,24 @@ const blank = (): Draft => ({
 export function TranslationTab() {
   const t = useT();
   const [voices, setVoices] = useState<Draft[]>([]);
+  const [fishKeys, setFishKeys] = useState<FishKey[]>([]);
+  const [fishKey, setFishKey] = useState('');
+  const [picker, setPicker] = useState<{ key: string; language: TranslationLanguage } | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    api<{ integrations: { id: string; kind: string; name: string }[] }>('/api/admin/integrations')
+      .then((res) => {
+        const keys = res.integrations
+          .filter((integration) => integration.kind === 'fish')
+          .map(({ id, name }) => ({ id, name }));
+        setFishKeys(keys);
+        setFishKey((current) => current || keys[0]?.id || '');
+      })
+      .catch(() => undefined); // manual voice ids still work without a saved key
+  }, []);
 
   useEffect(() => {
     api<{ voices: TranslationVoice[] }>('/api/admin/translation-voices')
@@ -86,6 +107,22 @@ export function TranslationTab() {
         </a>
       </p>
 
+      {fishKeys.length > 0 ? (
+        <label className="field-row">
+          <span>{t('admin.translation.previewKey')}</span>
+          <select value={fishKey} onChange={(e) => setFishKey(e.target.value)}>
+            {fishKeys.map((key) => (
+              <option key={key.id} value={key.id}>
+                {key.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p className="muted small-print">{t('admin.translation.noFishKey')}</p>
+      )}
+      {fishKeys.length > 0 && <p className="muted small-print">{t('admin.translation.previewHint')}</p>}
+
       {voices.length === 0 && <p className="muted">{t('admin.translation.empty')}</p>}
 
       {voices.map((voice) => (
@@ -124,6 +161,44 @@ export function TranslationTab() {
               ))}
             </div>
           </div>
+          <div className="row">
+            <button
+              type="button"
+              className="btn small tonal"
+              disabled={!fishKey}
+              title={fishKey ? undefined : t('admin.translation.noFishKey')}
+              onClick={() =>
+                setPicker({
+                  key: voice.key,
+                  language: voice.languages[0] ?? 'pt',
+                })
+              }
+            >
+              {t('admin.translation.pickVoice')}
+            </button>
+          </div>
+          {picker?.key === voice.key && fishKey && (
+            <VoicePicker
+              integrationId={fishKey}
+              kind="fish"
+              family=""
+              language={picker.language}
+              languageName={TRANSLATION_LANGUAGE_LABEL[picker.language]}
+              value={voice.voiceId}
+              onPick={(picked) => {
+                const languages = picked.languages.filter((language): language is TranslationLanguage =>
+                  (TRANSLATION_LANGUAGES as readonly string[]).includes(language),
+                );
+                change(voice.key, {
+                  voiceId: picked.id,
+                  name: voice.name || picked.name,
+                  languages: languages.length > 0 ? languages : voice.languages,
+                });
+                setPicker(null);
+              }}
+              onClose={() => setPicker(null)}
+            />
+          )}
           <label className="check-row">
             <input
               type="checkbox"
