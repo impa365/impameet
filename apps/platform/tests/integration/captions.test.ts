@@ -162,7 +162,7 @@ describe('live captions', () => {
   });
 
   it('sends the optional voice catalogue when dubbing is on', async () => {
-    const { tenant, admin, member, room, lk } = await setup();
+    const { admin, member, room, lk } = await setup();
     await replaceTranslationVoices(
       db(),
       admin,
