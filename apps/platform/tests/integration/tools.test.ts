@@ -12,6 +12,8 @@ import type { LiveKitAdmin, LiveParticipant } from '@/server/livekit-admin';
 import { issueJoinToken } from '@/server/livekit';
 import { joinClaims, setHand } from '@/server/rooms/hand';
 import { setCaptionLanguage } from '@/server/rooms/caption-language';
+import { setTranslationVoice } from '@/server/rooms/translation-voice';
+import { replaceTranslationVoices } from '@/server/translation/voices';
 import { createRoom } from '@/server/rooms/service';
 import { hashPassword } from '@/server/security/password';
 import {
@@ -302,6 +304,36 @@ describe('raising a hand: only the server writes attributes', () => {
       /não está/,
     );
     await expectAppError(setCaptionLanguage(cfg, lk, room, 'not.a.token', 'es'), 403);
+  });
+
+  it('stores the speaker voice only when it is in the organization catalogue', async () => {
+    const { admin, room, lk, lkRoom } = await setup();
+    await replaceTranslationVoices(
+      db(),
+      admin,
+      [{ name: 'Ana', voiceId: 'voz-ana-01', languages: ['pt', 'en'], isDefault: true }],
+      null,
+    );
+    const mint = (identity: string, roomName: string) => {
+      const at = new AccessToken(cfg.livekitApiKey, cfg.livekitApiSecret, { identity, ttl: 60 });
+      at.addGrant({ roomJoin: true, room: roomName });
+      return at.toJwt();
+    };
+    const eva = await mint('g-eva', lkRoom);
+    expect(await setTranslationVoice(db(), cfg, lk, room, eva, 'voz-ana-01')).toEqual({
+      voiceId: 'voz-ana-01',
+    });
+    expect(lk.calls[0]).toBe(`${lkRoom} g-eva {"impa.voice":"voz-ana-01"}`);
+    await expectAppError(
+      setTranslationVoice(db(), cfg, lk, room, eva, 'voz-fora-do-catalogo'),
+      400,
+      /catálogo/,
+    );
+    await expectAppError(
+      setTranslationVoice(db(), cfg, lk, room, await mint('g-nobody', lkRoom), 'voz-ana-01'),
+      403,
+      /não está/,
+    );
   });
 
   it('accepts only tokens this server signed, for this room, from someone in the call', async () => {

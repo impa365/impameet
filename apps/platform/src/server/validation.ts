@@ -803,6 +803,12 @@ export const translationVoicesInput = z.object({
   voices: z.array(translationVoiceInput).max(MAX_TRANSLATION_VOICES),
 });
 
+/** A speaker's own voice in the dubbing catalogue; empty means automatic. */
+export const translationVoiceChoiceInput = z.object({
+  token: z.string().min(20).max(4096),
+  voiceId: z.union([z.literal(''), z.string().trim().regex(VOICE_ID_PATTERN, 'ID de voz inválido')]),
+});
+
 export const TOOL_KINDS = ['http', 'mcp'] as const;
 export const TOOL_ACCESS = ['moderators', 'members'] as const;
 export const TOOL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;

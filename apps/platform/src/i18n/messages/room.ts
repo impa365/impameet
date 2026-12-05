@@ -80,6 +80,8 @@ export default defineMessages(
       start: 'Mostrar as legendas',
       language: 'Idioma das legendas',
       original: 'Original',
+      myVoice: 'Minha voz na tradução',
+      voiceAuto: 'Automática',
       unavailable:
         'Legendas indisponíveis: a transcrição automática precisa estar ligada nas configurações da sala',
     },
@@ -574,6 +576,8 @@ export default defineMessages(
         start: 'Show captions',
         language: 'Caption language',
         original: 'Original',
+        myVoice: 'My dubbing voice',
+        voiceAuto: 'Automatic',
         unavailable: 'Captions unavailable: automatic transcription must be on in the room settings',
       },
       more: {
@@ -1066,6 +1070,8 @@ export default defineMessages(
         start: 'Mostrar los subtítulos',
         language: 'Idioma de los subtítulos',
         original: 'Original',
+        myVoice: 'Mi voz en la traducción',
+        voiceAuto: 'Automática',
         unavailable:
           'Subtítulos no disponibles: la transcripción automática debe estar activada en la configuración de la sala',
       },

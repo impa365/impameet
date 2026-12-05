@@ -118,6 +118,9 @@ export function MeetBar(props: {
     language: CaptionLanguage;
     languages: { value: CaptionLanguage; label: string }[];
     onLanguage: (value: CaptionLanguage) => void;
+    voiceOptions: { value: string; label: string }[];
+    speakerVoice: string;
+    onSpeakerVoice: (value: string) => void;
   };
   handUp: boolean;
   onHand: () => void;
@@ -191,6 +194,21 @@ export function MeetBar(props: {
             {props.captions.languages.map((language) => (
               <option key={language.value} value={language.value}>
                 {language.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {canPublish && props.captions.voiceOptions.length > 0 && (
+          <select
+            className="caption-language"
+            aria-label={t('room.captions.myVoice')}
+            value={props.captions.speakerVoice}
+            onChange={(e) => props.captions.onSpeakerVoice(e.target.value)}
+          >
+            <option value="">{t('room.captions.voiceAuto')}</option>
+            {props.captions.voiceOptions.map((voice) => (
+              <option key={voice.value} value={voice.value}>
+                {voice.label}
               </option>
             ))}
           </select>

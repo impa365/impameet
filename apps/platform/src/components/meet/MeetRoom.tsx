@@ -144,6 +144,10 @@ export function MeetRoom(props: {
     const saved = window.localStorage.getItem('impa.captionLang');
     return saved === 'pt' || saved === 'en' || saved === 'es' ? saved : 'original';
   });
+  const [speakerVoice, setSpeakerVoice] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return window.localStorage.getItem('impa.voice') ?? '';
+  });
   const { polite, urgent, announce } = useAnnouncer();
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -256,10 +260,24 @@ export function MeetRoom(props: {
   );
   const board = useWhiteboard(room, mayDraw, onBoardChange);
   const insights = useInsights(room, participants);
-  const captionLanguages = translatedCaptions(props.translation.mode) ? props.translation.languages : [];
+  const captionLanguages = translatedCaptions(props.translation.mode)
+    ? props.translation.languages
+    : [];
   const captionLanguageOffered =
-    captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
-  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
+    captionLanguage === 'original' ||
+    (captionLanguages as readonly string[]).includes(captionLanguage);
+  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered
+    ? captionLanguage
+    : 'original';
+  const voiceOptions = translatedAudio(props.translation.mode)
+    ? (props.translation.voices ?? []).map((voice) => ({
+        value: voice.voiceId,
+        label: voice.name || voice.voiceId,
+      }))
+    : [];
+  const effectiveSpeakerVoice = voiceOptions.some((voice) => voice.value === speakerVoice)
+    ? speakerVoice
+    : '';
   const captions = useCaptions(room, effectiveCaptionLanguage);
   useDubAudio(translatedAudio(props.translation.mode), effectiveCaptionLanguage);
   const polls = usePolls(room, mayCreatePoll);
@@ -285,6 +303,20 @@ export function MeetRoom(props: {
       // Private mode or a full quota: the choice just will not persist.
     }
   }, [captionLanguages.length, effectiveCaptionLanguage, props.slug, props.token]);
+
+  // The speaker can pick their own dubbing voice; listeners are never shown this selector.
+  useEffect(() => {
+    if (voiceOptions.length === 0) return;
+    void api(`/api/rooms/${encodeURIComponent(props.slug)}/translation-voice`, {
+      method: 'POST',
+      body: { token: props.token, voiceId: effectiveSpeakerVoice },
+    }).catch(() => undefined);
+    try {
+      window.localStorage.setItem('impa.voice', effectiveSpeakerVoice);
+    } catch {
+      // Private mode or a full quota: the choice just will not persist.
+    }
+  }, [effectiveSpeakerVoice, props.slug, props.token, voiceOptions.length]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
   const workspace = useWorkspace(room);
@@ -641,6 +673,9 @@ export function MeetRoom(props: {
       label: TRANSLATION_LANGUAGE_LABEL[language],
     })),
     onLanguage: setCaptionLanguage,
+    voiceOptions,
+    speakerVoice: effectiveSpeakerVoice,
+    onSpeakerVoice: setSpeakerVoice,
   };
 
   const effectsAvailable = background.supported;

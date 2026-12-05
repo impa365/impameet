@@ -14,6 +14,7 @@ export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
 /** LiveKit participant attributes used by the captions/dubbing worker and the browser. */
 export const CAPTION_LANGUAGE_ATTRIBUTE = 'impa.captionLang';
 export const DUB_LANGUAGE_ATTRIBUTE = 'impa.dubLang';
+export const TRANSLATION_VOICE_ATTRIBUTE = 'impa.voice';
 
 /** A sane technical ceiling, not a product rule: the catalogue itself is optional. */
 export const MAX_TRANSLATION_VOICES = 50;
@@ -40,6 +41,8 @@ export interface RoomTranslation {
   mode: TranslationMode;
   engine: TranslationEngine;
   languages: TranslationLanguage[];
+  /** The optional catalogue; empty means the agent voices are the fallback. */
+  voices: TranslationVoice[];
 }
 
 export function translationEnabled(mode: TranslationMode): boolean {

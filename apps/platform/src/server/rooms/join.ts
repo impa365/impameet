@@ -9,6 +9,7 @@ import {
   type QaPolicy,
 } from '@/lib/audience';
 import type { RoomTranslation } from '@/lib/translation';
+import { translatedAudio } from '@/lib/translation';
 import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
 import type { Sql } from '../db';
@@ -16,6 +17,7 @@ import { type ParticipantRole, issueJoinToken } from '../livekit';
 import { capParticipants, tenantLimits } from '../plans';
 import { roomStateOf } from '../room-state';
 import type { CollabPolicy, Room } from './service';
+import { listTranslationVoices } from '../translation/voices';
 
 export interface JoinGrant {
   serverUrl: string;
@@ -93,6 +95,9 @@ export async function grantJoin(
   const agents = withAgent ? await roomAgents(sql, room) : [];
   const tier = who.tier ?? baseTier(who.role);
   const capabilities = tierCapabilities(room, tier);
+  const voices = translatedAudio(room.translationMode)
+    ? await listTranslationVoices(sql, room.tenantId)
+    : [];
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
@@ -124,6 +129,7 @@ export async function grantJoin(
       mode: room.translationMode,
       engine: room.translationEngine,
       languages: room.translationLanguages,
+      voices,
     },
     studio: room.studio === true,
   };

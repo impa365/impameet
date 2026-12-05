@@ -271,6 +271,7 @@ export function MeetingRoom(props: {
             mode: 'off',
             engine: 'fish',
             languages: [],
+            voices: [],
           }
         }
         onSwitchRoom={switchRoom}
