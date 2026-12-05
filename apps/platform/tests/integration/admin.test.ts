@@ -52,6 +52,10 @@ import { EMPTY_STUDIO } from '@/lib/studio';
 import { type TestSql, freshDatabase } from './db';
 import { agentChoices } from './ready-agent';
 import { listAgents, updateAgent } from '@/server/agents/service';
+import {
+  listTranslationVoices,
+  replaceTranslationVoices,
+} from '@/server/translation/voices';
 
 let sql: TestSql;
 const db = () => sql as unknown as Sql;
@@ -368,6 +372,34 @@ describe('room settings', () => {
     );
     const off = await updateRoom(db(), user, room.slug, { translationMode: 'off' }, null);
     expect(off.translationMode).toBe('off');
+  });
+
+  it('stores an optional translation voice catalogue and lets only admins edit it', async () => {
+    const { tenant, user: admin } = await org('acme');
+    const member = await addUser(tenant, 'bia@acme.test', 'member');
+    const saved = await replaceTranslationVoices(
+      db(),
+      admin,
+      [
+        { name: 'Ana', voiceId: 'voz-ana-01', languages: ['pt', 'en'], isDefault: true },
+        { name: 'Bia', voiceId: 'voz-bia-01', languages: ['en', 'en'], isDefault: false },
+      ],
+      null,
+    );
+    expect(saved.map((voice) => [voice.name, voice.voiceId, voice.languages])).toEqual([
+      ['Ana', 'voz-ana-01', ['pt', 'en']],
+      ['Bia', 'voz-bia-01', ['en']],
+    ]);
+    expect(await listTranslationVoices(db(), tenant.id)).toHaveLength(2);
+    await expectAppError(
+      replaceTranslationVoices(
+        db(),
+        member,
+        [{ name: 'X', voiceId: 'voz-x-01', languages: ['pt'], isDefault: false }],
+        null,
+      ),
+      403,
+    );
   });
 
   it('refuses turning the agent on when the plan does not include it', async () => {

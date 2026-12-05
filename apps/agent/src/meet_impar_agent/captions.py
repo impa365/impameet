@@ -23,6 +23,7 @@ from livekit import rtc
 from livekit.agents import AutoSubscribe, JobContext, stt
 
 from .config import PlatformSettings, Settings
+from .dubbing import Dubber
 from .languages import LANGUAGES, base_language, guess_language
 from .pipeline import build_stt
 from .profile import load_profile
@@ -48,15 +49,20 @@ class TranslationConfig:
     mode: str
     engine: str
     languages: tuple[str, ...]
+    voices: tuple[dict[str, object], ...] = ()
 
     @property
     def captions(self) -> bool:
         return self.mode in ("captions", "both")
 
     @property
+    def dubbing(self) -> bool:
+        return self.mode in ("dubbing", "both")
+
+    @property
     def enabled(self) -> bool:
         """Only the Fish/LLM path is implemented; other engines need their own clients."""
-        return self.captions and self.engine == "fish" and bool(self.languages)
+        return (self.captions or self.dubbing) and self.engine == "fish" and bool(self.languages)
 
 
 def _translation(raw: object) -> TranslationConfig | None:
@@ -74,7 +80,13 @@ def _translation(raw: object) -> TranslationConfig | None:
         if isinstance(languages, list)
         else ()
     )
-    return TranslationConfig(mode=mode, engine=engine, languages=languages)
+    raw_voices = raw.get("voices")
+    voices = (
+        tuple(voice for voice in raw_voices if isinstance(voice, dict))
+        if isinstance(raw_voices, list)
+        else ()
+    )
+    return TranslationConfig(mode=mode, engine=engine, languages=languages, voices=voices)
 
 
 def translation_from_metadata(metadata: str | None) -> TranslationConfig | None:
@@ -219,12 +231,14 @@ class Captioner:
         *,
         translation: TranslationConfig | None = None,
         translator: Translator | None = None,
+        dubber: Dubber | None = None,
     ) -> None:
         self._room = room
         self._engine = engine
         self._transcript = transcript
         self._translation = translation
         self._translator = translator
+        self._dubber = dubber
         self._tasks: dict[str, asyncio.Task[None]] = {}
 
     async def _send(self, message: str) -> None:
@@ -233,7 +247,12 @@ class Captioner:
 
     def _requested_targets(self) -> list[str]:
         """Languages at least one viewer asked for; translating unused languages costs money."""
-        if self._translation is None or not self._translation.enabled or self._translator is None:
+        if (
+            self._translation is None
+            or not self._translation.captions
+            or not self._translation.enabled
+            or self._translator is None
+        ):
             return []
         requested: set[str] = set()
         for participant in self._room.remote_participants.values():
@@ -268,6 +287,11 @@ class Captioner:
             )
             self._tasks[f"translate-{id(task)}"] = task
             task.add_done_callback(lambda t: self._tasks.pop(f"translate-{id(t)}", None))
+        if self._dubber is not None and self._translation is not None and self._translation.dubbing:
+            for target in self._dubber.requested_languages():
+                task = asyncio.create_task(self._dubber.say(identity, text, target))
+                self._tasks[f"dub-{id(task)}"] = task
+                task.add_done_callback(lambda t: self._tasks.pop(f"dub-{id(t)}", None))
 
     async def _translate_and_publish(
         self, identity: str, name: str, text: str, target: str, segment: str
@@ -360,6 +384,8 @@ class Captioner:
         for task in list(self._tasks.values()):
             task.cancel()
         self._tasks.clear()
+        if self._dubber is not None:
+            await self._dubber.close()
 
 
 async def run_captions(ctx: JobContext, settings: Settings) -> None:
@@ -396,12 +422,36 @@ async def run_captions(ctx: JobContext, settings: Settings) -> None:
             max_tokens=profile.llm_max_tokens,
             timeout_s=profile.llm_timeout_s,
         )
+    dubber = None
+    if (
+        translation is not None
+        and translation.dubbing
+        and translation.engine == "fish"
+        and translator is not None
+    ):
+        if profile.tts_provider != "fish":
+            logger.warning("dubbing needs a Fish TTS agent")
+        else:
+            dubber = Dubber(
+                ctx.room,
+                translate=translator.translate,
+                languages=translation.languages,
+                voices=translation.voices,
+                fallback_voices=profile.voices,
+                fallback_voice=profile.voice_id,
+                tts_provider=profile.tts_provider,
+                tts_model=profile.tts_model,
+                tts_api_key=profile.tts_api_key or "",
+                tts_latency=profile.tts_latency,
+            )
+            await dubber.start()
     captioner = Captioner(
         ctx.room,
         stt,
         transcript,
         translation=translation,
         translator=translator,
+        dubber=dubber,
     )
     captioner.attach()
 

@@ -149,6 +149,8 @@ const EN: Record<string, string> = {
   'Senha da sala incorreta': 'Wrong room password',
   'Senha muito longa': 'Password too long',
   'Só administradores configuram agentes de IA': 'Only admins configure AI agents',
+  'Só quem configura agentes de IA edita as vozes da tradução':
+    'Only people who configure AI agents can edit translation voices',
   'Só administradores gerenciam integrações': 'Only admins manage integrations',
   'Só administradores podem fazer isso': 'Only admins can do this',
   'Só administradores podem gerenciar domínios': 'Only admins can manage domains',
@@ -556,6 +558,8 @@ const ES: Record<string, string> = {
   'Senha da sala incorreta': 'Contraseña de la sala incorrecta',
   'Senha muito longa': 'Contraseña demasiado larga',
   'Só administradores configuram agentes de IA': 'Solo los administradores configuran agentes de IA',
+  'Só quem configura agentes de IA edita as vozes da tradução':
+    'Solo quien configura agentes de IA edita las voces de la traducción',
   'Só administradores gerenciam integrações': 'Solo los administradores gestionan integraciones',
   'Só administradores podem fazer isso': 'Solo los administradores pueden hacer esto',
   'Só administradores podem gerenciar domínios': 'Solo los administradores pueden gestionar dominios',

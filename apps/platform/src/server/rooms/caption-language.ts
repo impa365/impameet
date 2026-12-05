@@ -1,4 +1,5 @@
 import { CAPTION_LANGUAGE_ATTRIBUTE } from '@/lib/captions';
+import { DUB_LANGUAGE_ATTRIBUTE } from '@/lib/translation';
 import type { Config } from '../config';
 import { forbidden } from '../errors';
 import type { LiveKitAdmin } from '../livekit-admin';
@@ -31,6 +32,7 @@ export async function setCaptionLanguage(
   }
   await lk.setAttributes(claims.room, claims.identity, {
     [CAPTION_LANGUAGE_ATTRIBUTE]: language === 'original' ? '' : language,
+    [DUB_LANGUAGE_ATTRIBUTE]: language === 'original' ? '' : language,
   });
   return { language };
 }

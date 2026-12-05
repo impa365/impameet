@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CHAT_POLICIES, PUBLISH_POLICIES, QA_POLICIES } from '@/lib/audience';
 import { VOICE_LANGUAGES } from '@/lib/providers';
 import { TRANSLATION_ENGINES, TRANSLATION_MODES } from '@/lib/translation';
+import { MAX_TRANSLATION_VOICES, VOICE_ID_PATTERN } from '@/lib/translation';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './security/password';
 
 export const RESERVED_SLUGS = new Set([
@@ -785,6 +786,21 @@ export const handInput = z.object({
 export const captionLanguageInput = z.object({
   token: z.string().min(20).max(4096),
   language: z.union([z.literal('original'), z.enum(VOICE_LANGUAGES)]),
+});
+
+/** One optional Fish voice in the dubbing catalogue. */
+export const translationVoiceInput = z.object({
+  name: z.string().trim().min(1, 'Dê um nome à voz').max(60),
+  voiceId: z.string().trim().regex(VOICE_ID_PATTERN, 'ID de voz inválido'),
+  languages: z
+    .array(z.enum(VOICE_LANGUAGES))
+    .min(1, 'Escolha pelo menos um idioma para a voz')
+    .max(VOICE_LANGUAGES.length),
+  isDefault: z.boolean().default(false),
+});
+
+export const translationVoicesInput = z.object({
+  voices: z.array(translationVoiceInput).max(MAX_TRANSLATION_VOICES),
 });
 
 export const TOOL_KINDS = ['http', 'mcp'] as const;

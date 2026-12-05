@@ -207,7 +207,7 @@ export default defineMessages(
       translationLanguages: 'Idiomas oferecidos',
       translationLanguagesSaved: 'Idiomas da tradução atualizados.',
       translationNote:
-        'Cada participante escolhe o idioma da legenda. A dublagem de áudio e o catálogo de vozes chegam na próxima etapa.',
+        'Cada participante escolhe o idioma da legenda e do áudio. O catálogo de vozes é opcional e fica em Administração › Tradução.',
       translationNeedsLanguage: 'Escolha pelo menos um idioma para a tradução.',
       translationOnStatus: 'Tradução ligada nesta sala.',
       translationOffStatus: 'Tradução desligada nesta sala.',
@@ -517,7 +517,7 @@ export default defineMessages(
         translationLanguages: 'Languages offered',
         translationLanguagesSaved: 'Translation languages updated.',
         translationNote:
-          'Each participant chooses the caption language. Audio dubbing and the voice catalogue come in the next step.',
+          'Each participant chooses the caption and audio language. The voice catalogue is optional and lives in Administration › Translation.',
         translationNeedsLanguage: 'Choose at least one language for translation.',
         translationOnStatus: 'Translation turned on for this room.',
         translationOffStatus: 'Translation turned off for this room.',
@@ -826,7 +826,7 @@ export default defineMessages(
         translationLanguages: 'Idiomas ofrecidos',
         translationLanguagesSaved: 'Idiomas de traducción actualizados.',
         translationNote:
-          'Cada participante elige el idioma de los subtítulos. El doblaje de audio y el catálogo de voces llegan en la próxima etapa.',
+          'Cada participante elige el idioma de los subtítulos y del audio. El catálogo de voces es opcional y está en Administración › Traducción.',
         translationNeedsLanguage: 'Elige al menos un idioma para la traducción.',
         translationOnStatus: 'Traducción activada en esta sala.',
         translationOffStatus: 'Traducción desactivada en esta sala.',

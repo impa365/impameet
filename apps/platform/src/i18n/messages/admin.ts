@@ -7,6 +7,27 @@ export default defineMessages(
     couldNotDelete: 'Não foi possível apagar',
     reactivate: 'Reativar',
     status: 'Situação',
+    translation: {
+      title: 'Vozes da tradução ao vivo',
+      intro:
+        'Catálogo opcional de vozes Fish Audio para a dublagem. Se ficar vazio, usamos as vozes que o agente já tem por idioma.',
+      optional:
+        'Recomendamos de 10 a 15 vozes para dar variedade, mas você pode usar quantas quiser — inclusive nenhuma.',
+      fishLink: 'Ouvir vozes no Fish Audio',
+      empty: 'Nenhuma voz no catálogo. A dublagem usará as vozes padrão do agente.',
+      newVoice: 'Nova voz',
+      name: 'Nome',
+      namePlaceholder: 'Ex.: Ana',
+      voiceId: 'ID da voz no Fish Audio',
+      voiceIdPlaceholder: 'Ex.: 7f3c1a2b9d',
+      languages: 'Idiomas',
+      default: 'Voz padrão',
+      defaultHelp: 'Preferida quando o participante não escolheu uma voz.',
+      loadFailed: 'Não foi possível carregar o catálogo.',
+      saveFailed: 'Não foi possível salvar o catálogo.',
+      saved: 'Catálogo salvo.',
+      limit: 'Até {max} vozes por organização.',
+    },
     examples: {
       legend: 'Respostas aprovadas (treinamento)',
       intro:
@@ -613,6 +634,27 @@ export default defineMessages(
       couldNotDelete: 'Could not delete',
       reactivate: 'Reactivate',
       status: 'Status',
+      translation: {
+        title: 'Live translation voices',
+        intro:
+          'Optional Fish Audio voice catalogue for dubbing. When empty, the agent voices already configured per language are used.',
+        optional:
+          'We recommend 10 to 15 voices for variety, but you can use any number — including none.',
+        fishLink: 'Listen to voices on Fish Audio',
+        empty: 'No voices in the catalogue. Dubbing will use the agent default voices.',
+        newVoice: 'New voice',
+        name: 'Name',
+        namePlaceholder: 'E.g. Ana',
+        voiceId: 'Fish Audio voice ID',
+        voiceIdPlaceholder: 'E.g. 7f3c1a2b9d',
+        languages: 'Languages',
+        default: 'Default voice',
+        defaultHelp: 'Preferred when the participant has not chosen a voice.',
+        loadFailed: 'Could not load the catalogue.',
+        saveFailed: 'Could not save the catalogue.',
+        saved: 'Catalogue saved.',
+        limit: 'Up to {max} voices per organization.',
+      },
       examples: {
         legend: 'Approved answers (training)',
         intro:
@@ -1216,6 +1258,27 @@ export default defineMessages(
       couldNotDelete: 'No se pudo eliminar',
       reactivate: 'Reactivar',
       status: 'Estado',
+      translation: {
+        title: 'Voces de la traducción en vivo',
+        intro:
+          'Catálogo opcional de voces Fish Audio para el doblaje. Si queda vacío, usamos las voces que el agente ya tiene por idioma.',
+        optional:
+          'Recomendamos de 10 a 15 voces para dar variedad, pero puedes usar cualquier número, incluso ninguna.',
+        fishLink: 'Escuchar voces en Fish Audio',
+        empty: 'No hay voces en el catálogo. El doblaje usará las voces predeterminadas del agente.',
+        newVoice: 'Nueva voz',
+        name: 'Nombre',
+        namePlaceholder: 'Ej.: Ana',
+        voiceId: 'ID de la voz en Fish Audio',
+        voiceIdPlaceholder: 'Ej.: 7f3c1a2b9d',
+        languages: 'Idiomas',
+        default: 'Voz predeterminada',
+        defaultHelp: 'Preferida cuando el participante no eligió una voz.',
+        loadFailed: 'No se pudo cargar el catálogo.',
+        saveFailed: 'No se pudo guardar el catálogo.',
+        saved: 'Catálogo guardado.',
+        limit: 'Hasta {max} voces por organización.',
+      },
       examples: {
         legend: 'Respuestas aprobadas (entrenamiento)',
         intro:

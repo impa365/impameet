@@ -11,6 +11,24 @@ export type TranslationEngine = (typeof TRANSLATION_ENGINES)[number];
 export const TRANSLATION_LANGUAGES = VOICE_LANGUAGES;
 export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
 
+/** LiveKit participant attributes used by the captions/dubbing worker and the browser. */
+export const CAPTION_LANGUAGE_ATTRIBUTE = 'impa.captionLang';
+export const DUB_LANGUAGE_ATTRIBUTE = 'impa.dubLang';
+
+/** A sane technical ceiling, not a product rule: the catalogue itself is optional. */
+export const MAX_TRANSLATION_VOICES = 50;
+export const VOICE_ID_PATTERN = /^[A-Za-z0-9_-]{4,64}$/;
+
+/** One entry of the organization's optional Fish voice catalogue. */
+export interface TranslationVoice {
+  id?: string;
+  name: string;
+  voiceId: string;
+  languages: TranslationLanguage[];
+  isDefault: boolean;
+  position?: number;
+}
+
 /** Language names as people see them in the picker. */
 export const TRANSLATION_LANGUAGE_LABEL: Record<TranslationLanguage, string> = {
   pt: 'Português',

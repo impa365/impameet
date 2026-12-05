@@ -23,7 +23,12 @@ import {
 } from '@/lib/audience';
 import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
 import type { CaptionLanguage } from '@/lib/captions';
-import { TRANSLATION_LANGUAGE_LABEL, type RoomTranslation, translatedCaptions } from '@/lib/translation';
+import {
+  TRANSLATION_LANGUAGE_LABEL,
+  type RoomTranslation,
+  translatedAudio,
+  translatedCaptions,
+} from '@/lib/translation';
 import { BackgroundPanel, useBackground } from '../BackgroundMenu';
 import { BreakoutsView, useBreakouts } from '../Breakouts';
 import { CaptionsOverlay, captionerPresent, useCaptions } from '../Captions';
@@ -39,6 +44,7 @@ import { api } from '../api';
 import { StudioMain, StudioPanel, useStudioControl } from '../studio/StudioRoom';
 import { LivePanel, useLive } from './LivePanel';
 import { useVoiceCommands } from './useVoiceCommands';
+import { useDubAudio } from './useDubAudio';
 import { Icon } from '../ui/Icon';
 import {
   A11yView,
@@ -255,6 +261,7 @@ export function MeetRoom(props: {
     captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
   const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
   const captions = useCaptions(room, effectiveCaptionLanguage);
+  useDubAudio(translatedAudio(props.translation.mode), effectiveCaptionLanguage);
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
   const background = useBackground(room);

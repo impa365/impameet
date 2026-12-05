@@ -17,6 +17,7 @@ import {
   transcriptText,
 } from '@/server/transcripts/service';
 import { agentInput, createRoomInput } from '@/server/validation';
+import { replaceTranslationVoices } from '@/server/translation/voices';
 import { type TestSql, freshDatabase } from './db';
 import { agentChoices } from './ready-agent';
 
@@ -158,6 +159,40 @@ describe('live captions', () => {
     expect(lk.calls[0]).toBe(
       `dispatch ${tenant.id}.${room.slug} kaiser {"mode":"captions","agentId":"${agentId}","translation":{"mode":"captions","engine":"fish","languages":["en","es"]}}`,
     );
+  });
+
+  it('sends the optional voice catalogue when dubbing is on', async () => {
+    const { tenant, admin, member, room, lk } = await setup();
+    await replaceTranslationVoices(
+      db(),
+      admin,
+      [
+        { name: 'Ana', voiceId: 'voz-ana-01', languages: ['pt', 'en'], isDefault: true },
+        { name: 'Bia', voiceId: 'voz-bia-01', languages: ['en'], isDefault: false },
+      ],
+      null,
+    );
+    const translated = await updateRoom(
+      db(),
+      member,
+      room.slug,
+      {
+        translationMode: 'both',
+        translationEngine: 'fish',
+        translationLanguages: ['pt', 'en'],
+      },
+      null,
+    );
+    await startCaptions(db(), lk, 'kaiser', translated, admin, null);
+    const call = lk.calls.find((entry) => entry.startsWith('dispatch '));
+    expect(call).toBeDefined();
+    const metadata = JSON.parse(call!.slice(call!.indexOf('{'))) as {
+      translation?: { voices?: { voiceId: string }[] };
+    };
+    expect(metadata.translation?.voices?.map((voice) => voice.voiceId)).toEqual([
+      'voz-ana-01',
+      'voz-bia-01',
+    ]);
   });
 
   it('needs a configured agent in the room (no server Fish account)', async () => {
