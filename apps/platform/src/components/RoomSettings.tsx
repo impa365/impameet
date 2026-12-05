@@ -12,6 +12,15 @@ import {
   type QaPolicy,
 } from '@/lib/audience';
 import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL } from '@/lib/audience-labels';
+import {
+  TRANSLATION_ENGINES,
+  TRANSLATION_LANGUAGE_LABEL,
+  TRANSLATION_LANGUAGES,
+  type TranslationEngine,
+  type TranslationLanguage,
+  type TranslationMode,
+  engineAvailable,
+} from '@/lib/translation';
 import { ApiError, api } from './api';
 
 export type RoomAccess = 'open' | 'trusted' | 'restricted';
@@ -58,6 +67,9 @@ interface Settings {
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
+  translationMode: TranslationMode;
+  translationEngine: TranslationEngine;
+  translationLanguages: TranslationLanguage[];
   studio: boolean;
   invites: string[];
   agentsAllowed: boolean;
@@ -144,6 +156,41 @@ export function RoomSettingsEditor(props: {
   }
 
   if (!settings) return <p className="muted">{t('dashboard.roomSettings.loading')}</p>;
+
+  const setTranslationMode = (mode: TranslationMode) => {
+    const change: Partial<Settings> = { translationMode: mode };
+    if (mode !== 'off' && settings.translationLanguages.length === 0) {
+      change.translationLanguages = [...TRANSLATION_LANGUAGES];
+    }
+    void patch(
+      change,
+      t(
+        mode === 'off'
+          ? 'dashboard.roomSettings.translationOffStatus'
+          : 'dashboard.roomSettings.translationOnStatus',
+      ),
+    );
+  };
+
+  const setTranslationLanguage = (language: TranslationLanguage, on: boolean) => {
+    const languages = on
+      ? [...settings.translationLanguages, language]
+      : settings.translationLanguages.filter((l) => l !== language);
+    if (settings.translationMode !== 'off' && languages.length === 0) {
+      setError(t('dashboard.roomSettings.translationNeedsLanguage'));
+      return;
+    }
+    void patch(
+      { translationLanguages: languages },
+      t('dashboard.roomSettings.translationLanguagesSaved'),
+    );
+  };
+
+  const engineLabel: Record<TranslationEngine, MessageKey> = {
+    fish: 'dashboard.roomSettings.translationEngineFish',
+    google: 'dashboard.roomSettings.translationEngineGoogle',
+    azure: 'dashboard.roomSettings.translationEngineAzure',
+  };
 
   return (
     <div className="room-settings">
@@ -348,6 +395,61 @@ export function RoomSettingsEditor(props: {
               <small>{t('dashboard.roomSettings.autoTranscriptHint')}</small>
             </span>
           </label>
+          <div className="group-sub">
+            <strong>{t('dashboard.roomSettings.translationLegend')}</strong>
+            <p className="muted small-print">{t('dashboard.roomSettings.translationHint')}</p>
+            <label className="field-row">
+              <span>{t('dashboard.roomSettings.translationMode')}</span>
+              <select
+                value={settings.translationMode}
+                onChange={(e) => setTranslationMode(e.target.value as TranslationMode)}
+              >
+                <option value="off">{t('dashboard.roomSettings.translationModeOff')}</option>
+                <option value="captions">{t('dashboard.roomSettings.translationModeCaptions')}</option>
+                <option value="dubbing" disabled>
+                  {t('dashboard.roomSettings.translationModeDubbing')}
+                </option>
+                <option value="both" disabled>
+                  {t('dashboard.roomSettings.translationModeBoth')}
+                </option>
+              </select>
+            </label>
+            <label className="field-row">
+              <span>{t('dashboard.roomSettings.translationEngine')}</span>
+              <select
+                value={settings.translationEngine}
+                onChange={(e) =>
+                  void patch(
+                    { translationEngine: e.target.value as TranslationEngine },
+                    t('dashboard.roomSettings.translationEngineSaved'),
+                  )
+                }
+              >
+                {TRANSLATION_ENGINES.map((engine) => (
+                  <option key={engine} value={engine} disabled={!engineAvailable(engine)}>
+                    {t(engineLabel[engine])}
+                    {!engineAvailable(engine) ? ` (${t('dashboard.roomSettings.soon')})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="field-row">
+              <span>{t('dashboard.roomSettings.translationLanguages')}</span>
+              <div className="translation-languages">
+                {TRANSLATION_LANGUAGES.map((language) => (
+                  <label key={language} className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={settings.translationLanguages.includes(language)}
+                      onChange={(e) => setTranslationLanguage(language, e.target.checked)}
+                    />
+                    <span>{TRANSLATION_LANGUAGE_LABEL[language]}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <p className="muted small-print">{t('dashboard.roomSettings.translationNote')}</p>
+          </div>
         </fieldset>
       )}
       {!props.showAgent && (

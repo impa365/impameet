@@ -15,16 +15,22 @@ from pydantic import SecretStr
 
 from meet_impar_agent import captions, main
 from meet_impar_agent.captions import (
+    CAPTION_LANGUAGE_ATTRIBUTE,
     CAPTIONS_TOPIC,
     MAX_LINES,
+    TRANSLATION_TOPIC,
     Captioner,
     Transcript,
+    TranslationConfig,
     caption_message,
     save_transcript,
     transcribe_track,
+    translation_from_metadata,
+    translation_from_payload,
 )
 from meet_impar_agent.config import PlatformSettings, load_settings
 from meet_impar_agent.profile import job_mode
+from meet_impar_agent.translation import Translator
 
 AGENT = rtc.ParticipantKind.PARTICIPANT_KIND_AGENT
 STANDARD = rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
@@ -133,7 +139,15 @@ def test_transcript_and_messages() -> None:
     t.add("u-1", "Ana", "demais")
     assert len(t.lines) == MAX_LINES
     msg = json.loads(caption_message("u-1", "Ana", "ação", final=True, segment="s1"))
-    assert msg == {"identity": "u-1", "name": "Ana", "text": "ação", "final": True, "id": "s1"}
+    assert msg == {
+        "identity": "u-1",
+        "name": "Ana",
+        "text": "ação",
+        "final": True,
+        "id": "s1",
+        "lang": "und",
+        "translated": False,
+    }
 
 
 async def test_transcribe_track_publishes_interim_and_final(
@@ -162,6 +176,7 @@ async def test_transcribe_track_publishes_interim_and_final(
         ("u-1", "tudo bem?", True),
     ]
     assert published[0][4] == published[1][4] != published[2][4]
+    assert [p[5] for p in published] == ["pt", "pt", "pt"]
     assert engine.streams[0].closed
 
 
@@ -172,7 +187,7 @@ async def test_captioner_follows_microphones_and_relays_the_agent(
 
     async def fake_transcribe(engine: Any, p: Any, t: Any, publish: Any) -> None:
         started.append(t.sid)
-        await publish(p.identity, p.name or p.identity, "oi", True, "s")
+        await publish(p.identity, p.name or p.identity, "oi", True, "s", "pt")
         await asyncio.sleep(10)
 
     monkeypatch.setattr(captions, "transcribe_track", fake_transcribe)
@@ -220,6 +235,132 @@ async def test_captioner_follows_microphones_and_relays_the_agent(
     assert [line["text"] for line in transcript.lines] == ["oi", "oi", "Sou o Kaiser."]
     assert transcript.lines[-1]["name"] == "Kaiser"
     await captioner.close()
+
+
+async def test_captioner_translates_only_the_languages_viewers_asked_for() -> None:
+    room = FakeRoom()
+    viewer = participant("u-viewer")
+    viewer.attributes = {CAPTION_LANGUAGE_ATTRIBUTE: "en"}
+    room.remote_participants = {"u-viewer": viewer}
+    translator = MagicMock()
+    translator.translate = AsyncMock(return_value="Good morning")
+    captioner = Captioner(
+        room,
+        FakeEngine([]),
+        Transcript(),
+        translation=TranslationConfig(mode="captions", engine="fish", languages=("pt", "en")),
+        translator=translator,
+    )
+
+    await captioner.publish("u-ana", "Ana", "bom dia", True, "s", "pt")
+    await asyncio.sleep(0.01)
+
+    messages = [json.loads(text) for topic, text in room.sent if topic == CAPTIONS_TOPIC]
+    assert [(m["lang"], m["translated"], m["text"]) for m in messages] == [
+        ("pt", False, "bom dia"),
+        ("en", True, "Good morning"),
+    ]
+    translator.translate.assert_awaited_once_with("bom dia", "en")
+
+
+async def test_captioner_does_not_translate_without_a_viewer_asking() -> None:
+    room = FakeRoom()
+    translator = MagicMock()
+    translator.translate = AsyncMock(return_value="Good morning")
+    captioner = Captioner(
+        room,
+        FakeEngine([]),
+        Transcript(),
+        translation=TranslationConfig(mode="captions", engine="fish", languages=("en",)),
+        translator=translator,
+    )
+
+    await captioner.publish("u-ana", "Ana", "bom dia", True, "s", "pt")
+    await asyncio.sleep(0.01)
+
+    assert len([topic for topic, _ in room.sent if topic == CAPTIONS_TOPIC]) == 1
+    translator.translate.assert_not_awaited()
+
+
+def test_translation_settings_are_parsed() -> None:
+    metadata = json.dumps(
+        {
+            "mode": "captions",
+            "translation": {
+                "mode": "captions",
+                "engine": "fish",
+                "languages": ["en", "xx"],
+            },
+        }
+    )
+    assert translation_from_metadata(metadata) == TranslationConfig(
+        mode="captions", engine="fish", languages=("en",)
+    )
+    assert translation_from_metadata(None) is None
+    assert translation_from_metadata("not json") is None
+    assert translation_from_payload(b"not json") is None
+    assert translation_from_payload(b'{"translation": null}') is None
+
+
+def test_captioner_applies_live_translation_settings() -> None:
+    captioner = Captioner(FakeRoom(), FakeEngine([]), Transcript())  # type: ignore[arg-type]
+    packet = SimpleNamespace(
+        topic=TRANSLATION_TOPIC,
+        participant=None,
+        data=b'{"translation":{"mode":"captions","engine":"fish","languages":["es"]}}',
+    )
+    captioner.on_translation_settings(packet)
+    assert captioner._translation == TranslationConfig("captions", "fish", ("es",))
+
+    captioner.on_translation_settings(SimpleNamespace(topic="other", participant=None, data=b"{}"))
+    captioner.on_translation_settings(
+        SimpleNamespace(topic=TRANSLATION_TOPIC, participant=object(), data=b"{}")
+    )
+    captioner.on_translation_settings(
+        SimpleNamespace(topic=TRANSLATION_TOPIC, participant=None, data=b"x")
+    )
+    captioner.on_translation_settings(
+        SimpleNamespace(topic=TRANSLATION_TOPIC, participant=None, data=b'{"translation":null}')
+    )
+    assert captioner._translation is None
+
+
+async def test_translator_uses_the_room_llm_and_caches() -> None:
+    requests: list[httpx.Request] = []
+
+    def ok(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": '"Good morning"'}}]})
+
+    translator = Translator(
+        base_url="http://llm/v1/",
+        api_key="key",
+        model="model",
+        max_tokens=300,
+        transport=httpx.MockTransport(ok),
+    )
+    assert await translator.translate("bom dia", "en") == "Good morning"
+    assert await translator.translate("bom dia", "en") == "Good morning"  # cached
+    assert len(requests) == 1
+    body = json.loads(requests[0].content)
+    assert body["model"] == "model"
+    assert requests[0].headers["authorization"] == "Bearer key"
+    assert "English" in body["messages"][0]["content"]
+    assert await translator.translate("", "en") is None
+    assert await translator.translate("oi", "de") is None
+    await translator.aclose()
+
+
+async def test_translator_fails_quietly() -> None:
+    translator = Translator(
+        base_url="http://llm/v1",
+        api_key="key",
+        model="model",
+        max_tokens=300,
+        transport=httpx.MockTransport(lambda _: httpx.Response(500)),
+    )
+    assert await translator.translate("bom dia", "en") is None
+    await translator.aclose()
 
 
 async def test_save_transcript() -> None:

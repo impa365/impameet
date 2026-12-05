@@ -78,6 +78,8 @@ export default defineMessages(
       off: 'Ocultar as legendas',
       on: 'Mostrar as legendas',
       start: 'Mostrar as legendas',
+      language: 'Idioma das legendas',
+      original: 'Original',
       unavailable:
         'Legendas indisponíveis: a transcrição automática precisa estar ligada nas configurações da sala',
     },
@@ -570,6 +572,8 @@ export default defineMessages(
         off: 'Hide captions',
         on: 'Show captions',
         start: 'Show captions',
+        language: 'Caption language',
+        original: 'Original',
         unavailable: 'Captions unavailable: automatic transcription must be on in the room settings',
       },
       more: {
@@ -1060,6 +1064,8 @@ export default defineMessages(
         off: 'Ocultar los subtítulos',
         on: 'Mostrar los subtítulos',
         start: 'Mostrar los subtítulos',
+        language: 'Idioma de los subtítulos',
+        original: 'Original',
         unavailable:
           'Subtítulos no disponibles: la transcripción automática debe estar activada en la configuración de la sala',
       },

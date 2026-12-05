@@ -8,6 +8,7 @@ import {
   type PublishPolicy,
   type QaPolicy,
 } from '@/lib/audience';
+import type { RoomTranslation } from '@/lib/translation';
 import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
 import type { Sql } from '../db';
@@ -31,6 +32,8 @@ export interface JoinGrant {
   qaEnabled: boolean;
   roomName: string;
   policies: RoomPolicies;
+  /** The room's live translation: engine and the languages viewers may choose. */
+  translation: RoomTranslation;
   /** A live-show studio (stage, backstage, producer) rather than a meeting. */
   studio: boolean;
 }
@@ -117,6 +120,11 @@ export async function grantJoin(
     qaEnabled: room.qaPolicy !== 'off',
     roomName: room.name,
     policies: roomPolicies(room),
+    translation: {
+      mode: room.translationMode,
+      engine: room.translationEngine,
+      languages: room.translationLanguages,
+    },
     studio: room.studio === true,
   };
 }

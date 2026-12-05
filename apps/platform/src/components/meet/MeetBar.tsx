@@ -4,6 +4,7 @@ import { useLocalParticipantPermissions, useTrackToggle } from '@livekit/compone
 import { Track } from 'livekit-client';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import type { CaptionLanguage } from '@/lib/captions';
 import { REACTIONS, type Reaction } from '@/lib/reactions';
 import { Icon, type IconName } from '../ui/Icon';
 import { useDismiss } from '../ui/useDismiss';
@@ -109,7 +110,15 @@ export function MeetBar(props: {
   unreadChat: number;
   qaEnabled: boolean;
   activitiesDot: boolean;
-  captions: { available: boolean; on: boolean; toggle: () => void; label: string };
+  captions: {
+    available: boolean;
+    on: boolean;
+    toggle: () => void;
+    label: string;
+    language: CaptionLanguage;
+    languages: { value: CaptionLanguage; label: string }[];
+    onLanguage: (value: CaptionLanguage) => void;
+  };
   handUp: boolean;
   onHand: () => void;
   onReact: (emoji: Reaction) => void;
@@ -171,6 +180,21 @@ export function MeetBar(props: {
           disabled={!props.captions.available}
           onClick={props.captions.toggle}
         />
+        {props.captions.available && props.captions.languages.length > 0 && (
+          <select
+            className="caption-language"
+            aria-label={t('room.captions.language')}
+            value={props.captions.language}
+            onChange={(e) => props.captions.onLanguage(e.target.value as CaptionLanguage)}
+          >
+            <option value="original">{t('room.captions.original')}</option>
+            {props.captions.languages.map((language) => (
+              <option key={language.value} value={language.value}>
+                {language.label}
+              </option>
+            ))}
+          </select>
+        )}
         {canSendData && (
           <Popover
             className="menu up reactions-pop"

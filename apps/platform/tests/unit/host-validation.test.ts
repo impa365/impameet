@@ -93,6 +93,9 @@ describe('validation', () => {
       thinkingSound: true,
       agentActions: true,
       autoTranscript: false,
+      translationMode: 'off',
+      translationEngine: 'fish',
+      translationLanguages: [],
       agentEnabled: false,
       studio: false,
     });

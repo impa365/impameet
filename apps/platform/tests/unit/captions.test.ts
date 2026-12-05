@@ -4,6 +4,7 @@ import {
   type Caption,
   MAX_CAPTIONS,
   addCaption,
+  captionMatches,
   parseCaption,
   visibleCaptions,
 } from '@/lib/captions';
@@ -19,9 +20,25 @@ describe('captions', () => {
       name: 'Ana',
       text: 'bom dia',
       final: false,
+      lang: 'und',
+      translated: false,
       at: 5,
     });
     expect(parseCaption(msg({ name: 'x'.repeat(200) }), 0)?.name).toHaveLength(80);
+    expect(parseCaption(msg({ lang: 'en', translated: true }), 0)).toMatchObject({
+      lang: 'en',
+      translated: true,
+    });
+  });
+
+  it('shows the original or the language the viewer chose', () => {
+    const original = parseCaption(msg({ lang: 'pt' }), 0)!;
+    const translated = parseCaption(msg({ id: 's2', lang: 'en', translated: true }), 0)!;
+    expect(captionMatches(original, 'original')).toBe(true);
+    expect(captionMatches(original, 'pt')).toBe(true);
+    expect(captionMatches(original, 'en')).toBe(false);
+    expect(captionMatches(translated, 'original')).toBe(false);
+    expect(captionMatches(translated, 'en')).toBe(true);
   });
 
   it.each([

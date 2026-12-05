@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CHAT_POLICIES, PUBLISH_POLICIES, QA_POLICIES } from '@/lib/audience';
 import { VOICE_LANGUAGES } from '@/lib/providers';
+import { TRANSLATION_ENGINES, TRANSLATION_MODES } from '@/lib/translation';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './security/password';
 
 export const RESERVED_SLUGS = new Set([
@@ -195,6 +196,10 @@ export const createRoomInput = z.object({
   agentActions: z.boolean().default(true),
   /** Transcribe the whole meeting; live captions stay optional per viewer. */
   autoTranscript: z.boolean().default(false),
+  /** Live translation: one engine per room, languages offered to viewers. */
+  translationMode: z.enum(TRANSLATION_MODES).default('off'),
+  translationEngine: z.enum(TRANSLATION_ENGINES).default('fish'),
+  translationLanguages: z.array(z.enum(VOICE_LANGUAGES)).max(VOICE_LANGUAGES.length).default([]),
   agentEnabled: z.boolean().default(false),
   agentId: z.string().uuid().nullable().optional(),
   agentIds: roomAgentIds.optional(),
@@ -217,6 +222,9 @@ export const updateRoomInput = z
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
+    translationMode: z.enum(TRANSLATION_MODES),
+    translationEngine: z.enum(TRANSLATION_ENGINES),
+    translationLanguages: z.array(z.enum(VOICE_LANGUAGES)).max(VOICE_LANGUAGES.length),
     agentEnabled: z.boolean(),
     agentId: z.string().uuid().nullable(),
     agentIds: roomAgentIds,

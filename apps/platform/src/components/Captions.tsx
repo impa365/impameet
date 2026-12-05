@@ -7,7 +7,9 @@ import {
   CAPTIONER_ATTRIBUTE,
   CAPTIONS_TOPIC,
   type Caption,
+  type CaptionLanguage,
   addCaption,
+  captionMatches,
   parseCaption,
   visibleCaptions,
 } from '@/lib/captions';
@@ -16,7 +18,7 @@ import { ApiError, api } from './api';
 const TICK_MS = 1000;
 
 /** Collects captions for the whole meeting (shown only when the user turns them on). */
-export function useCaptions(room: Room) {
+export function useCaptions(room: Room, language: CaptionLanguage = 'original') {
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
@@ -32,7 +34,7 @@ export function useCaptions(room: Room) {
     };
   }, [room]);
 
-  return visibleCaptions(captions, now);
+  return visibleCaptions(captions, now).filter((caption) => captionMatches(caption, language));
 }
 
 export function captionerPresent(participants: Participant[]): boolean {

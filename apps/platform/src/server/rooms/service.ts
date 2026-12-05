@@ -7,11 +7,12 @@ import {
   type PublishPolicy,
   type QaPolicy,
 } from '@/lib/audience';
+import type { TranslationEngine, TranslationLanguage, TranslationMode } from '@/lib/translation';
 import { findTenantAgent } from '../agents/service';
 import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
 import type { Sql } from '../db';
-import { AppError, conflict, forbidden, notFound, unauthorized } from '../errors';
+import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../errors';
 import type { ParticipantRole } from '../livekit';
 import { tenantLimits } from '../plans';
 import { hashPassword, verifyPassword } from '../security/password';
@@ -49,6 +50,12 @@ export interface Room {
   agentActions: boolean;
   /** The meeting is transcribed end-to-end; viewers still choose whether to see live captions. */
   autoTranscript: boolean;
+  /** Live translation mode: off, captions, dubbing or both. */
+  translationMode: TranslationMode;
+  /** One engine per room; each viewer picks the language, not the engine or voice. */
+  translationEngine: TranslationEngine;
+  /** Languages offered to viewers. Empty when translation is off. */
+  translationLanguages: TranslationLanguage[];
   /** True when at least one agent is in `agentIds`. */
   agentEnabled: boolean;
   /** The first of `agentIds` (kept for single-agent callers). */
@@ -71,6 +78,8 @@ const ROOM_COLUMNS = (sql: Sql) => sql`
   chat_policy as "chatPolicy", publish_policy as "publishPolicy", qa_policy as "qaPolicy",
   thinking_sound as "thinkingSound", agent_actions as "agentActions",
   auto_transcript as "autoTranscript",
+  translation_mode as "translationMode", translation_engine as "translationEngine",
+  translation_languages as "translationLanguages",
   array(select ra.agent_id::text from room_agents ra where ra.room_id = rooms.id
         order by ra.added_at, ra.agent_id) as "agentIds",
   max_participants as "maxParticipants", studio, created_at as "createdAt"`;
@@ -140,6 +149,18 @@ const UNIQUE_VIOLATION = '23505';
 const isUniqueViolation = (err: unknown) =>
   typeof err === 'object' && err !== null && (err as { code?: string }).code === UNIQUE_VIOLATION;
 
+/** Duplicated languages only cost duplicate translations; keep the first of each. */
+function uniqueLanguages(languages: readonly TranslationLanguage[]): TranslationLanguage[] {
+  return [...new Set(languages)];
+}
+
+/** A translation room must offer at least one language; off rooms may keep an empty list. */
+function assertTranslation(mode: TranslationMode, languages: readonly TranslationLanguage[]): void {
+  if (mode !== 'off' && languages.length === 0) {
+    throw badRequest('Escolha pelo menos um idioma para a tradução');
+  }
+}
+
 async function assertTenantAgent(sql: Sql, tenantId: string, agentId: string | null | undefined) {
   if (!agentId) return;
   if (!(await findTenantAgent(sql, tenantId, agentId))) throw notFound('Agente de IA não encontrado');
@@ -167,6 +188,8 @@ export async function createRoom(
   }
   await assertTenantAgent(sql, user.tenantId, input.agentId);
   const agentIds = (await resolveAgentIds(sql, user.tenantId, [], input)) ?? [];
+  const translationLanguages = uniqueLanguages(input.translationLanguages);
+  assertTranslation(input.translationMode, translationLanguages);
   const passwordHash = input.password ? await hashPassword(input.password) : null;
   const base = input.slug ?? (slugify(input.name) || 'sala');
   const explicit = input.slug !== undefined;
@@ -178,11 +201,13 @@ export async function createRoom(
         insert into rooms (tenant_id, owner_id, slug, name, password_hash, allow_guests,
                            access, board_policy, polls_policy, chat_policy, publish_policy,
                            qa_policy, thinking_sound, agent_actions, auto_transcript,
+                           translation_mode, translation_engine, translation_languages,
                            max_participants, studio)
         values (${user.tenantId}, ${user.id}, ${slug}, ${input.name}, ${passwordHash},
                 ${input.allowGuests}, ${input.access}, ${input.boardPolicy}, ${input.pollsPolicy},
                 ${input.chatPolicy}, ${input.publishPolicy}, ${input.qaPolicy},
                 ${input.thinkingSound}, ${input.agentActions}, ${input.autoTranscript},
+                ${input.translationMode}, ${input.translationEngine}, ${translationLanguages},
                 ${input.maxParticipants ?? null}, ${input.studio})
         returning id`;
       if (agentIds.length > 0)
@@ -243,6 +268,12 @@ export async function updateRoom(
         ? null
         : await hashPassword(patch.password);
 
+  const translationMode = patch.translationMode ?? room.translationMode;
+  const translationLanguages = patch.translationLanguages
+    ? uniqueLanguages(patch.translationLanguages)
+    : room.translationLanguages;
+  assertTranslation(translationMode, translationLanguages);
+
   await sql`
     update rooms set
       name = coalesce(${patch.name ?? null}::text, name),
@@ -256,6 +287,11 @@ export async function updateRoom(
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript),
+      translation_mode = coalesce(${patch.translationMode ?? null}::text, translation_mode),
+      translation_engine = coalesce(${patch.translationEngine ?? null}::text, translation_engine),
+      translation_languages = case when ${patch.translationLanguages !== undefined}::boolean
+                                  then ${translationLanguages}::text[]
+                                  else translation_languages end,
       studio = coalesce(${patch.studio ?? null}::boolean, studio),
       max_participants = case when ${patch.maxParticipants !== undefined}::boolean
                               then ${patch.maxParticipants ?? null}::int else max_participants end,

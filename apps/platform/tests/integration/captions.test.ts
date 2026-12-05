@@ -130,7 +130,7 @@ describe('live captions', () => {
     await startCaptions(db(), lk, 'kaiser', room, member, null);
     const agentId = await defaultAgentId(db(), tenant.id);
     expect(lk.calls[0]).toBe(
-      `dispatch ${tenant.id}.${room.slug} kaiser {"mode":"captions","agentId":"${agentId}"}`,
+      `dispatch ${tenant.id}.${room.slug} kaiser {"mode":"captions","agentId":"${agentId}","translation":null}`,
     );
     expect(await captionsOn(lk, room)).toBe(true);
     await expectAppError(startCaptions(db(), lk, 'kaiser', room, member, null), 409);
@@ -138,6 +138,26 @@ describe('live captions', () => {
     await stopCaptions(db(), lk, room, member, null);
     expect(lk.calls[1]).toBe(`remove ${tenant.id}.${room.slug} agent-cc`);
     await expectAppError(stopCaptions(db(), lk, room, member, null), 404);
+  });
+
+  it('tells the captions worker which languages the room translates', async () => {
+    const { tenant, member, room, lk } = await setup();
+    const translated = await updateRoom(
+      db(),
+      member,
+      room.slug,
+      {
+        translationMode: 'captions',
+        translationEngine: 'fish',
+        translationLanguages: ['en', 'es'],
+      },
+      null,
+    );
+    await startCaptions(db(), lk, 'kaiser', translated, member, null);
+    const agentId = await defaultAgentId(db(), tenant.id);
+    expect(lk.calls[0]).toBe(
+      `dispatch ${tenant.id}.${room.slug} kaiser {"mode":"captions","agentId":"${agentId}","translation":{"mode":"captions","engine":"fish","languages":["en","es"]}}`,
+    );
   });
 
   it('needs a configured agent in the room (no server Fish account)', async () => {

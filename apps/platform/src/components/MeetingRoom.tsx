@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import type { ParticipantTier } from '@/lib/audience';
 import { SPEECH_LANG } from '@/lib/assisted-join';
+import type { RoomTranslation } from '@/lib/translation';
 import { ApiError, api } from './api';
 import { MeetPrejoin } from './meet/MeetPrejoin';
 import { MeetRoom, type RoomPolicies } from './meet/MeetRoom';
@@ -27,6 +28,7 @@ interface JoinResponse {
   qaEnabled: boolean;
   roomName: string;
   policies: RoomPolicies;
+  translation: RoomTranslation;
   studio?: boolean;
 }
 
@@ -264,6 +266,13 @@ export function MeetingRoom(props: {
           }
         }
         studio={session.studio === true}
+        translation={
+          session.translation ?? {
+            mode: 'off',
+            engine: 'fish',
+            languages: [],
+          }
+        }
         onSwitchRoom={switchRoom}
       />
     </LiveKitRoom>

@@ -1,4 +1,4 @@
-import { ensureAutoCaptions } from '@/server/captions/service';
+import { ensureCaptions } from '@/server/captions/service';
 import { config } from '@/server/config';
 import { db } from '@/server/db';
 import { notFound, tooManyRequests } from '@/server/errors';
@@ -42,12 +42,11 @@ export async function POST(
       return json({ lobby: ticket }, 202);
     }
     const grant = await grantJoin(db(), config(), room, { ...decision, displayName });
-    // Room policy: start the captions worker so the meeting is saved even if nobody watches live captions.
-    if (room.autoTranscript) {
-      void ensureAutoCaptions(db(), lk(), config().agentName, room, user?.id ?? null, clientIp(req)).catch(
-        () => undefined,
-      );
-    }
+    // Room policy: start the captions worker so the meeting is saved and translated even if
+    // nobody opened the live captions.
+    void ensureCaptions(db(), lk(), config().agentName, room, user?.id ?? null, clientIp(req)).catch(
+      () => undefined,
+    );
     return json(grant);
   });
 }

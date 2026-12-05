@@ -1,5 +1,5 @@
 import { syncLiveAgents } from '@/server/agents/live';
-import { syncAutoTranscript } from '@/server/captions/service';
+import { syncCaptions } from '@/server/captions/service';
 import { config } from '@/server/config';
 import { db } from '@/server/db';
 import { lk } from '@/server/livekit-client';
@@ -59,8 +59,13 @@ export async function PATCH(
           .sendData(name, JSON.stringify(settings), AGENT_SETTINGS_TOPIC)
           .catch(() => undefined);
     }
-    if (patch.autoTranscript !== undefined) {
-      void syncAutoTranscript(db(), lk(), config().agentName, room, user, clientIp(req)).catch(
+    if (
+      patch.autoTranscript !== undefined ||
+      patch.translationMode !== undefined ||
+      patch.translationEngine !== undefined ||
+      patch.translationLanguages !== undefined
+    ) {
+      void syncCaptions(db(), lk(), config().agentName, room, user, clientIp(req)).catch(
         () => undefined,
       );
     }

@@ -22,6 +22,12 @@ import {
   tierOf,
 } from '@/lib/audience';
 import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
+import { CAPTION_LANGUAGE_ATTRIBUTE, type CaptionLanguage } from '@/lib/captions';
+import {
+  TRANSLATION_LANGUAGE_LABEL,
+  type RoomTranslation,
+  translatedCaptions,
+} from '@/lib/translation';
 import { BackgroundPanel, useBackground } from '../BackgroundMenu';
 import { BreakoutsView, useBreakouts } from '../Breakouts';
 import { CaptionsOverlay, captionerPresent, useCaptions } from '../Captions';
@@ -114,6 +120,8 @@ export function MeetRoom(props: {
   breakout: number;
   error: string;
   policies: RoomPolicies;
+  /** The room's live translation: mode, engine and the languages viewers may choose. */
+  translation: RoomTranslation;
   /** A live-show studio: the stage is what the producer puts on it, not everyone. */
   studio?: boolean;
   onSwitchRoom: (target: number) => void;
@@ -129,6 +137,11 @@ export function MeetRoom(props: {
   const { localParticipant } = useLocalParticipant();
   const { prefs, update: updatePrefs } = useA11yPrefs();
   const surface = resolvePanelTheme(prefs.panelTheme, useSystemDark());
+  const [captionLanguage, setCaptionLanguage] = useState<CaptionLanguage>(() => {
+    if (typeof window === 'undefined') return 'original';
+    const saved = window.localStorage.getItem('impa.captionLang');
+    return saved === 'pt' || saved === 'en' || saved === 'es' ? saved : 'original';
+  });
   const { polite, urgent, announce } = useAnnouncer();
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -241,7 +254,16 @@ export function MeetRoom(props: {
   );
   const board = useWhiteboard(room, mayDraw, onBoardChange);
   const insights = useInsights(room, participants);
-  const captions = useCaptions(room);
+  const captionLanguages = translatedCaptions(props.translation.mode)
+    ? props.translation.languages
+    : [];
+  const captionLanguageOffered =
+    captionLanguage === 'original' ||
+    (captionLanguages as readonly string[]).includes(captionLanguage);
+  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered
+    ? captionLanguage
+    : 'original';
+  const captions = useCaptions(room, effectiveCaptionLanguage);
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
   const background = useBackground(room);
@@ -250,6 +272,19 @@ export function MeetRoom(props: {
   const live = useLive(props.slug, props.signedIn, notify);
   const voice = useVoiceCommands(prefs.voiceCommands, prefs.wakeWord, announce);
   const captionerRunning = captionerPresent(participants);
+
+  // The captions worker sees this attribute and translates only the languages viewers asked for.
+  useEffect(() => {
+    const value = effectiveCaptionLanguage === 'original' ? '' : effectiveCaptionLanguage;
+    void localParticipant
+      .setAttributes({ [CAPTION_LANGUAGE_ATTRIBUTE]: value })
+      .catch(() => undefined);
+    try {
+      window.localStorage.setItem('impa.captionLang', effectiveCaptionLanguage);
+    } catch {
+      // Private mode or a full quota: the choice just will not persist.
+    }
+  }, [effectiveCaptionLanguage, localParticipant]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
   const workspace = useWorkspace(room);
@@ -600,6 +635,12 @@ export function MeetRoom(props: {
     toggle: () => {
       if (captionerRunning) setCaptionsShown(!captionsShown);
     },
+    language: effectiveCaptionLanguage,
+    languages: captionLanguages.map((language) => ({
+      value: language,
+      label: TRANSLATION_LANGUAGE_LABEL[language],
+    })),
+    onLanguage: setCaptionLanguage,
   };
 
   const effectsAvailable = background.supported;

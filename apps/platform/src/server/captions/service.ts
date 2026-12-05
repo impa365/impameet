@@ -1,3 +1,4 @@
+import { translatedCaptions } from '@/lib/translation';
 import { roomAgents } from '../agents/service';
 import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
@@ -10,8 +11,48 @@ import { tenantLimits } from '../plans';
 import type { Room } from '../rooms/service';
 
 export const CAPTIONS_MODE = 'captions';
+/** The platform sends the room's live translation settings on this data topic. */
+export const TRANSLATION_TOPIC = 'impa.translation';
 
 const isCaptioner = (p: LiveParticipant) => p.isAgent && p.mode === CAPTIONS_MODE;
+
+/** The captioner also transcribes when only translated captions are on (not the full transcript). */
+export function captionsRequested(room: Pick<Room, 'autoTranscript' | 'translationMode'>): boolean {
+  return room.autoTranscript || translatedCaptions(room.translationMode);
+}
+
+/** What the captions worker needs to know at dispatch: its agent and the room's translation. */
+export function captionsMetadata(
+  room: Pick<Room, 'translationMode' | 'translationEngine' | 'translationLanguages'>,
+  agentId: string,
+): string {
+  return JSON.stringify({
+    mode: CAPTIONS_MODE,
+    agentId,
+    translation: translatedCaptions(room.translationMode)
+      ? {
+          mode: room.translationMode,
+          engine: room.translationEngine,
+          languages: room.translationLanguages,
+        }
+      : null,
+  });
+}
+
+/** Live settings sent to a running captioner (the room changed during the meeting). */
+export function translationPayload(
+  room: Pick<Room, 'translationMode' | 'translationEngine' | 'translationLanguages'>,
+): string {
+  return JSON.stringify({
+    translation: translatedCaptions(room.translationMode)
+      ? {
+          mode: room.translationMode,
+          engine: room.translationEngine,
+          languages: room.translationLanguages,
+        }
+      : null,
+  });
+}
 
 async function assertModerator(sql: Sql, lk: LiveKitAdmin, room: Room, user: SessionUser | null) {
   if (!user || !(await canModerate(lk, room, user))) throw forbidden('Só moderadores ligam as legendas');
@@ -46,7 +87,7 @@ export async function startCaptions(
   await lk.dispatchAgent(
     livekitRoomName(room.tenantId, room.slug),
     agentName,
-    JSON.stringify({ mode: CAPTIONS_MODE, agentId: agent.id }),
+    captionsMetadata(room, agent.id),
   );
   await audit(sql, {
     tenantId: room.tenantId,
@@ -80,10 +121,11 @@ export async function stopCaptions(
 }
 
 /**
- * Starts the captions worker because the room's auto-transcript policy is on. Idempotent:
- * does nothing when the policy is off, the plan forbids it, there is no agent, or it already runs.
+ * Starts the captions worker because the room transcribes or translates captions. Idempotent:
+ * does nothing when neither policy is on, the plan forbids it, there is no agent, or it already
+ * runs (a running worker only receives the new translation settings).
  */
-export async function ensureAutoCaptions(
+export async function ensureCaptions(
   sql: Sql,
   lk: LiveKitAdmin,
   agentName: string,
@@ -91,9 +133,13 @@ export async function ensureAutoCaptions(
   actorId: string | null,
   ip: string | null,
 ): Promise<void> {
-  if (!room.autoTranscript) return;
+  if (!captionsRequested(room)) return;
   if (!(await tenantLimits(sql, room.tenantId)).agents) return;
-  if (await captionsOn(lk, room)) return;
+  const lkRoom = livekitRoomName(room.tenantId, room.slug);
+  if (await captionsOn(lk, room)) {
+    await lk.sendData(lkRoom, translationPayload(room), TRANSLATION_TOPIC).catch(() => undefined);
+    return;
+  }
   const [agent] = await roomAgents(sql, room);
   if (!agent) return;
   const startedBy = actorId ?? room.ownerId;
@@ -101,23 +147,19 @@ export async function ensureAutoCaptions(
   await sql`
     insert into caption_sessions (room_id, started_by) values (${room.id}, ${startedBy})
     on conflict (room_id) do update set started_by = excluded.started_by, started_at = now()`;
-  await lk.dispatchAgent(
-    livekitRoomName(room.tenantId, room.slug),
-    agentName,
-    JSON.stringify({ mode: CAPTIONS_MODE, agentId: agent.id }),
-  );
+  await lk.dispatchAgent(lkRoom, agentName, captionsMetadata(room, agent.id));
   await audit(sql, {
     tenantId: room.tenantId,
     actorId: startedBy,
     action: 'captions.started',
     target: room.slug,
-    meta: { auto: true },
+    meta: { auto: room.autoTranscript, translation: room.translationMode },
     ip,
   });
 }
 
-/** Applies the room's auto-transcript policy to the live captions worker (start or stop). */
-export async function syncAutoTranscript(
+/** Applies the room's caption policies to the live captions worker (start, update or stop). */
+export async function syncCaptions(
   sql: Sql,
   lk: LiveKitAdmin,
   agentName: string,
@@ -125,8 +167,8 @@ export async function syncAutoTranscript(
   user: SessionUser | null,
   ip: string | null,
 ): Promise<void> {
-  if (room.autoTranscript) {
-    await ensureAutoCaptions(sql, lk, agentName, room, user?.id ?? null, ip);
+  if (captionsRequested(room)) {
+    await ensureCaptions(sql, lk, agentName, room, user?.id ?? null, ip);
     return;
   }
   if (!(await captionsOn(lk, room))) return;
