@@ -24,6 +24,8 @@ export interface LiveParticipant {
   /** Camera tracks only (never a shared screen). */
   videoTrackSids?: string[];
   videoMuted?: boolean;
+  /** Whether this participant may publish at all; audience members cannot. */
+  canPublish?: boolean;
   joinedAt: number;
 }
 
@@ -82,6 +84,7 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
           audioMuted: audio.length === 0 || audio.every((t) => t.muted),
           videoTrackSids: camera.map((t) => t.sid),
           videoMuted: camera.length === 0 || camera.every((t) => t.muted),
+          canPublish: p.permission?.canPublish ?? true,
           joinedAt: Number(p.joinedAt) * 1000,
         };
       });

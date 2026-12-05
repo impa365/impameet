@@ -251,6 +251,7 @@ const EN: Record<string, string> = {
   'Você não está nesta reunião': 'You are not in this meeting',
   'Entre na reunião antes de escolher o idioma': 'Join the meeting before choosing the language',
   'Entre na reunião antes de escolher a voz': 'Join the meeting before choosing the voice',
+  'Apenas quem pode falar escolhe uma voz': 'Only people who can speak choose a voice',
   'Essa voz não está no catálogo da organização': 'That voice is not in the organization catalogue',
   'Escolha pelo menos um idioma para a tradução': 'Choose at least one language for translation',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':
@@ -664,6 +665,7 @@ const ES: Record<string, string> = {
   'Você não está nesta reunião': 'No estás en esta reunión',
   'Entre na reunião antes de escolher o idioma': 'Únete a la reunión antes de elegir el idioma',
   'Entre na reunião antes de escolher a voz': 'Únete a la reunión antes de elegir la voz',
+  'Apenas quem pode falar escolhe uma voz': 'Solo quien puede hablar elige una voz',
   'Essa voz não está no catálogo da organização': 'Esa voz no está en el catálogo de la organización',
   'Escolha pelo menos um idioma para a tradução': 'Elige al menos un idioma para la traducción',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':

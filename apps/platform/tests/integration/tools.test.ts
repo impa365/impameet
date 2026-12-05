@@ -329,6 +329,15 @@ describe('raising a hand: only the server writes attributes', () => {
       400,
       /catálogo/,
     );
+    lk.rooms.set(lkRoom, [
+      ...(lk.rooms.get(lkRoom) ?? []),
+      lk.participant('g-listener', { name: 'Ouvinte', canPublish: false }),
+    ]);
+    await expectAppError(
+      setTranslationVoice(db(), cfg, lk, room, await mint('g-listener', lkRoom), 'voz-ana-01'),
+      403,
+      /pode falar/,
+    );
     await expectAppError(
       setTranslationVoice(db(), cfg, lk, room, await mint('g-nobody', lkRoom), 'voz-ana-01'),
       403,

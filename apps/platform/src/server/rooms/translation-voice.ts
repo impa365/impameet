@@ -25,8 +25,12 @@ export async function setTranslationVoice(
     throw forbidden('Entre na reunião antes de escolher a voz');
   }
   const live = await lk.listParticipants(claims.room);
-  if (!live.some((p) => p.identity === claims.identity && !p.isAgent)) {
+  const me = live.find((p) => p.identity === claims.identity && !p.isAgent);
+  if (!me) {
     throw forbidden('Você não está nesta reunião');
+  }
+  if (me.canPublish === false) {
+    throw forbidden('Apenas quem pode falar escolhe uma voz');
   }
   if (voiceId) {
     const catalogue = await listTranslationVoices(sql, room.tenantId);
