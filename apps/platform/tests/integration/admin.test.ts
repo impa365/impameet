@@ -2,7 +2,7 @@ import { AccessToken, TokenVerifier } from 'livekit-server-sdk';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { grantJoin } from '@/server/rooms/join';
 import { answerQuestion, askQuestion, listQuestions } from '@/server/rooms/questions';
-import { listAudit, liveRooms, updateBranding } from '@/server/admin/service';
+import { listAudit, liveRooms, updateBranding, assertAdmin } from '@/server/admin/service';
 import { signup } from '@/server/auth/service';
 import { type SessionUser, createSession, findSessionUser } from '@/server/auth/session';
 import type { Sql } from '@/server/db';
@@ -27,7 +27,7 @@ import {
   setMeetingControls,
   tokenVerifier,
 } from '@/server/moderation/service';
-import { tenantLimits } from '@/server/plans';
+import { PLAN_LIMITS, capParticipants, effectiveLimits, tenantLimits } from '@/server/plans';
 import {
   type Room,
   createRoom,
@@ -37,6 +37,15 @@ import {
   updateRoom,
 } from '@/server/rooms/service';
 import { hashPassword } from '@/server/security/password';
+import {
+  assertNotPlatformPermission,
+  grantSuperadmin,
+  isPlatformSuperadmin,
+  listSuperadmins,
+  maybeBootstrapSuperadmin,
+  revokeSuperadmin,
+  searchUsersForGrant,
+} from '@/server/superadmin/grants';
 import { listTenants, updateTenant } from '@/server/superadmin/service';
 import type { Tenant } from '@/server/tenants/repo';
 import { createUser, listUsers, updateUser } from '@/server/users/service';
@@ -152,6 +161,32 @@ describe('plan limits', () => {
 
     const { user: big } = await org('big');
     expect(await tenantLimits(db(), big.tenantId)).toMatchObject({ maxRooms: null, agents: true });
+  });
+});
+
+describe('plan limit helpers', () => {
+  it('applies only valid overrides and falls back to free for unknown plans', async () => {
+    expect(effectiveLimits('pro', { maxParticipants: 40 })).toMatchObject({
+      maxRooms: 200,
+      maxParticipants: 40,
+    });
+    expect(effectiveLimits('desconhecido', null)).toEqual(PLAN_LIMITS.free);
+    expect(effectiveLimits('pro', { maxRooms: -1 })).toEqual(PLAN_LIMITS.pro);
+    expect(effectiveLimits('pro', 'nonsense')).toEqual(PLAN_LIMITS.pro);
+    expect(capParticipants(null, 25)).toBe(25);
+    expect(capParticipants(10, null)).toBe(10);
+    expect(capParticipants(10, 25)).toBe(10);
+    expect(capParticipants(null, null)).toBeNull();
+    expect(await tenantLimits(db(), '00000000-0000-4000-8000-000000000000')).toEqual(PLAN_LIMITS.free);
+  });
+
+  it('accepts admins by role or by permission and rejects everyone else', async () => {
+    const { user: admin, tenant } = await org('acme');
+    expect(() => assertAdmin(admin)).not.toThrow();
+    expect(() => assertAdmin({ ...admin, role: 'member', permissions: ['branding.manage'] })).not.toThrow();
+    expect(() => assertAdmin({ ...admin, role: 'member', permissions: [] })).toThrowError(/administradores/);
+    const manager = { ...admin, tenantId: tenant.id, role: 'manager' as const, permissions: [] };
+    expect(() => assertAdmin(manager)).toThrowError(/administradores/);
   });
 });
 
@@ -1079,6 +1114,92 @@ describe('super admin', () => {
     const [entry] =
       await sql`select tenant_id, action from audit_log where action = 'tenant.updated' limit 1`;
     expect(entry.tenant_id).toBe(client.id);
+  });
+});
+
+describe('platform super admin grants', () => {
+  it('grants, lists, searches and revokes with an audit trail', async () => {
+    const { user: root, tenant } = await org('raiz');
+    await sql`insert into platform_superadmins (user_id, granted_by) values (${root.id}, null) on conflict (user_id) do nothing`;
+    const superadmin = { ...root, isSuperadmin: true };
+    const target = await addUser(tenant, 'alvo@raiz.test', 'member');
+    const disabled = await addUser(tenant, 'off@raiz.test', 'member');
+    await sql`update users set status = 'disabled' where id = ${disabled.id}`;
+
+    expect((await searchUsersForGrant(db(), superadmin, 'ALVO')).map((u) => u.id)).toEqual([target.id]);
+    await expectAppError(searchUsersForGrant(db(), superadmin, ' a '), 400);
+    await expectAppError(searchUsersForGrant(db(), null, 'alvo'), 403);
+
+    await grantSuperadmin(db(), superadmin, target.id, '203.0.113.9');
+    expect(await isPlatformSuperadmin(db(), target.id)).toBe(true);
+    expect(await isPlatformSuperadmin(db(), disabled.id)).toBe(false);
+    // A granted user no longer appears in the search to grant again.
+    expect(await searchUsersForGrant(db(), superadmin, 'alvo')).toEqual([]);
+
+    const rows = await listSuperadmins(db(), superadmin);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: target.id, email: target.email, grantedByEmail: root.email }),
+        expect.objectContaining({ userId: root.id }),
+      ]),
+    );
+    await expectAppError(listSuperadmins(db(), target), 403);
+
+    await expectAppError(grantSuperadmin(db(), superadmin, disabled.id, null), 404);
+    await expectAppError(
+      grantSuperadmin(db(), superadmin, '00000000-0000-4000-8000-000000000000', null),
+      404,
+    );
+    await expectAppError(grantSuperadmin(db(), null, target.id, null), 403);
+
+    const [granted] =
+      await sql`select tenant_id, action, target from audit_log where action = 'platform.superadmin.granted' and target = ${target.email}`;
+    expect(granted).toMatchObject({
+      tenant_id: tenant.id,
+      action: 'platform.superadmin.granted',
+      target: target.email,
+    });
+
+    await revokeSuperadmin(db(), superadmin, target.id, null);
+    expect(await isPlatformSuperadmin(db(), target.id)).toBe(false);
+    // With another super admin present, revoking someone who is not one is a 404,
+    // not the last-admin guard.
+    const spare = await addUser(tenant, 'spare@raiz.test', 'member');
+    await grantSuperadmin(db(), superadmin, spare.id, null);
+    await expectAppError(revokeSuperadmin(db(), superadmin, target.id, null), 404);
+    await revokeSuperadmin(db(), superadmin, spare.id, null);
+    await expectAppError(revokeSuperadmin(db(), superadmin, superadmin.id, null), 400);
+
+    const [revoked] =
+      await sql`select action, target from audit_log where action = 'platform.superadmin.revoked' and target = ${target.email}`;
+    expect(revoked).toMatchObject({
+      action: 'platform.superadmin.revoked',
+      target: target.email,
+    });
+  });
+
+  it('keeps at least one super admin and bootstraps only the first one', async () => {
+    const { user: root, tenant } = await org('raiz');
+    await sql`delete from platform_superadmins`;
+    const [first] = await sql<{ id: string }[]>`
+      insert into users (tenant_id, email, name, password_hash, role)
+      values (${tenant.id}, 'first@raiz.test', 'First', ${await hashPassword(PASSWORD)}, 'admin')
+      returning id`;
+
+    expect(await maybeBootstrapSuperadmin(db(), first.id)).toBe(true);
+    expect(await isPlatformSuperadmin(db(), first.id)).toBe(true);
+    expect(await maybeBootstrapSuperadmin(db(), root.id)).toBe(false);
+    expect(await isPlatformSuperadmin(db(), root.id)).toBe(false);
+
+    // A stale flag may still let someone in; the table still protects the last row.
+    const stale = { ...root, isSuperadmin: true };
+    await expectAppError(revokeSuperadmin(db(), stale, first.id, null), 400);
+    expect(await isPlatformSuperadmin(db(), first.id)).toBe(true);
+  });
+
+  it('never accepts a platform permission inside an organization role', () => {
+    expect(() => assertNotPlatformPermission('platform.tenants')).toThrowError(/super admin/);
+    expect(() => assertNotPlatformPermission('rooms.manage')).not.toThrow();
   });
 });
 
