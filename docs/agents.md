@@ -38,6 +38,9 @@ Liga-se por agente em **Administração → Agentes**:
 A **transcrição completa** da reunião (independente de alguém olhar as legendas) liga-se na **sala**:
 **Configurações → Transcrever a reunião automaticamente**. O botão de legendas na call só mostra ou oculta o texto ao vivo.
 
+A **tradução ao vivo** (legendas traduzidas e dublagem por idioma) tem configuração própria na sala e
+no catálogo da organização; veja [live-translation.md](live-translation.md).
+
 ## O que a IA pode ver
 
 Liga-se por agente: **quadro branco**, **enquetes** e **telas compartilhadas**.
