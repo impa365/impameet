@@ -357,9 +357,31 @@ async def test_translator_fails_quietly() -> None:
         api_key="key",
         model="model",
         max_tokens=300,
-        transport=httpx.MockTransport(lambda _: httpx.Response(500)),
+        transport=httpx.MockTransport(lambda _: httpx.Response(400)),
     )
     assert await translator.translate("bom dia", "en") is None
+    await translator.aclose()
+
+
+async def test_translator_retries_a_transient_error() -> None:
+    calls = 0
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Good morning"}}]})
+
+    translator = Translator(
+        base_url="http://llm/v1",
+        api_key="key",
+        model="model",
+        max_tokens=300,
+        transport=httpx.MockTransport(flaky),
+    )
+    assert await translator.translate("bom dia", "en") == "Good morning"
+    assert calls == 2
     await translator.aclose()
 
 

@@ -19,9 +19,12 @@ logger = logging.getLogger("meet_impar_agent.translation")
 
 LANGUAGE_NAMES = {"pt": "Brazilian Portuguese", "en": "English", "es": "Spanish"}
 MAX_CACHE_ENTRIES = 512
+MIN_OUTPUT_TOKENS = 512
 MAX_OUTPUT_TOKENS = 2048
 MIN_QUOTED_LENGTH = 2
 REQUEST_TIMEOUT_S = 15.0
+RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+RETRY_DELAYS_S = (0.5, 1.5)
 
 SYSTEM_PROMPT = (
     "You are a simultaneous interpreter in a live meeting. Translate the user's utterance "
@@ -50,12 +53,12 @@ class Translator:
         max_tokens: int,
         timeout_s: float = REQUEST_TIMEOUT_S,
         transport: httpx.AsyncBaseTransport | None = None,
-        concurrency: int = 3,
+        concurrency: int = 2,
     ) -> None:
         self._url = f"{base_url.rstrip('/')}/chat/completions"
         self._api_key = api_key
         self._model = model
-        self._max_tokens = max(64, min(max_tokens, MAX_OUTPUT_TOKENS))
+        self._max_tokens = max(MIN_OUTPUT_TOKENS, min(max_tokens, MAX_OUTPUT_TOKENS))
         self._timeout = timeout_s
         self._client = httpx.AsyncClient(timeout=timeout_s, transport=transport)
         self._slots = asyncio.Semaphore(concurrency)
@@ -81,18 +84,32 @@ class Translator:
             "max_tokens": self._max_tokens,
         }
         async with self._slots:
-            try:
-                res = await self._client.post(
-                    self._url,
-                    json=payload,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                )
-                res.raise_for_status()
-                body = res.json()
-                translated = _clean(body["choices"][0]["message"]["content"] or "")
-            except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
-                logger.warning("translation failed", extra={"error": type(exc).__name__})
-                return None
+            translated: str | None = None
+            for attempt in range(len(RETRY_DELAYS_S) + 1):
+                if attempt:
+                    await asyncio.sleep(RETRY_DELAYS_S[attempt - 1])
+                try:
+                    res = await self._client.post(
+                        self._url,
+                        json=payload,
+                        headers={"Authorization": f"Bearer {self._api_key}"},
+                    )
+                    res.raise_for_status()
+                    body = res.json()
+                    translated = _clean(body["choices"][0]["message"]["content"] or "")
+                    break
+                except httpx.HTTPStatusError as exc:
+                    status = exc.response.status_code
+                    if status in RETRY_STATUSES and attempt < len(RETRY_DELAYS_S):
+                        logger.warning("translation retrying", extra={"status": status})
+                        continue
+                    logger.warning(
+                        "translation failed", extra={"error": "HTTPStatusError", "status": status}
+                    )
+                    return None
+                except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+                    logger.warning("translation failed", extra={"error": type(exc).__name__})
+                    return None
 
         if not translated:
             return None
