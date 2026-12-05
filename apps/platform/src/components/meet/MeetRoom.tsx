@@ -23,11 +23,7 @@ import {
 } from '@/lib/audience';
 import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
 import type { CaptionLanguage } from '@/lib/captions';
-import {
-  TRANSLATION_LANGUAGE_LABEL,
-  type RoomTranslation,
-  translatedCaptions,
-} from '@/lib/translation';
+import { TRANSLATION_LANGUAGE_LABEL, type RoomTranslation, translatedCaptions } from '@/lib/translation';
 import { BackgroundPanel, useBackground } from '../BackgroundMenu';
 import { BreakoutsView, useBreakouts } from '../Breakouts';
 import { CaptionsOverlay, captionerPresent, useCaptions } from '../Captions';
@@ -254,15 +250,10 @@ export function MeetRoom(props: {
   );
   const board = useWhiteboard(room, mayDraw, onBoardChange);
   const insights = useInsights(room, participants);
-  const captionLanguages = translatedCaptions(props.translation.mode)
-    ? props.translation.languages
-    : [];
+  const captionLanguages = translatedCaptions(props.translation.mode) ? props.translation.languages : [];
   const captionLanguageOffered =
-    captionLanguage === 'original' ||
-    (captionLanguages as readonly string[]).includes(captionLanguage);
-  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered
-    ? captionLanguage
-    : 'original';
+    captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
+  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
   const captions = useCaptions(room, effectiveCaptionLanguage);
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
@@ -286,12 +277,7 @@ export function MeetRoom(props: {
     } catch {
       // Private mode or a full quota: the choice just will not persist.
     }
-  }, [
-    captionLanguages.length,
-    effectiveCaptionLanguage,
-    props.slug,
-    props.token,
-  ]);
+  }, [captionLanguages.length, effectiveCaptionLanguage, props.slug, props.token]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
   const workspace = useWorkspace(room);

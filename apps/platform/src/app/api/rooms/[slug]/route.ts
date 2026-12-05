@@ -65,9 +65,7 @@ export async function PATCH(
       patch.translationEngine !== undefined ||
       patch.translationLanguages !== undefined
     ) {
-      void syncCaptions(db(), lk(), config().agentName, room, user, clientIp(req)).catch(
-        () => undefined,
-      );
+      void syncCaptions(db(), lk(), config().agentName, room, user, clientIp(req)).catch(() => undefined);
     }
     return json({ room, live });
   });

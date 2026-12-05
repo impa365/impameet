@@ -180,10 +180,7 @@ export function RoomSettingsEditor(props: {
       setError(t('dashboard.roomSettings.translationNeedsLanguage'));
       return;
     }
-    void patch(
-      { translationLanguages: languages },
-      t('dashboard.roomSettings.translationLanguagesSaved'),
-    );
+    void patch({ translationLanguages: languages }, t('dashboard.roomSettings.translationLanguagesSaved'));
   };
 
   const engineLabel: Record<TranslationEngine, MessageKey> = {

@@ -247,10 +247,8 @@ const EN: Record<string, string> = {
     'To transcribe, the room needs a fully configured AI assistant',
   'Entre na reunião antes de levantar a mão': 'Join the meeting before raising your hand',
   'Você não está nesta reunião': 'You are not in this meeting',
-  'Entre na reunião antes de escolher o idioma':
-    'Join the meeting before choosing the language',
-  'Escolha pelo menos um idioma para a tradução':
-    'Choose at least one language for translation',
+  'Entre na reunião antes de escolher o idioma': 'Join the meeting before choosing the language',
+  'Escolha pelo menos um idioma para a tradução': 'Choose at least one language for translation',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':
     'Tool name: lowercase letters, numbers and _ (up to {n})',
   'Nome de parâmetro inválido': 'Invalid parameter name',
@@ -658,10 +656,8 @@ const ES: Record<string, string> = {
     'Para transcribir, la sala necesita un asistente de IA configurado',
   'Entre na reunião antes de levantar a mão': 'Únete a la reunión antes de levantar la mano',
   'Você não está nesta reunião': 'No estás en esta reunión',
-  'Entre na reunião antes de escolher o idioma':
-    'Únete a la reunión antes de elegir el idioma',
-  'Escolha pelo menos um idioma para a tradução':
-    'Elige al menos un idioma para la traducción',
+  'Entre na reunião antes de escolher o idioma': 'Únete a la reunión antes de elegir el idioma',
+  'Escolha pelo menos um idioma para a tradução': 'Elige al menos un idioma para la traducción',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':
     'Nombre de la herramienta: minúsculas, números y _ (hasta {n})',
   'Nome de parâmetro inválido': 'Nombre de parámetro no válido',
