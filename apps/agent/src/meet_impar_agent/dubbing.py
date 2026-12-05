@@ -24,6 +24,7 @@ from livekit.agents import tts
 from .languages import LANGUAGES, base_language
 from .pipeline import build_tts
 from .profile import TtsLatency
+from .providers import SpeechProvider
 
 logger = logging.getLogger("meet_impar_agent.dubbing")
 
@@ -62,6 +63,7 @@ def _voices(raw: object) -> tuple[DubVoice, ...]:
             continue
         voice_id = item.get("voiceId")
         languages = item.get("languages")
+        name = item.get("name")
         if not isinstance(voice_id, str) or not voice_id:
             continue
         languages = (
@@ -75,7 +77,7 @@ def _voices(raw: object) -> tuple[DubVoice, ...]:
             DubVoice(
                 voice_id=voice_id,
                 languages=languages,
-                name=item.get("name") if isinstance(item.get("name"), str) else "",
+                name=name if isinstance(name, str) else "",
                 is_default=item.get("isDefault") is True,
             )
         )
@@ -94,7 +96,7 @@ class Dubber:
         voices: object = (),
         fallback_voices: dict[str, str] | None = None,
         fallback_voice: str | None = None,
-        tts_provider: str,
+        tts_provider: SpeechProvider,
         tts_model: str,
         tts_api_key: str,
         tts_latency: TtsLatency | None,
