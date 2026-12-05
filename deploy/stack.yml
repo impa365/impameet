@@ -96,6 +96,9 @@ services:
       # AI screen sharing (remove these two lines and the screen service to disable it)
       SCREEN_URL: http://screen:8090
       SCREEN_TOKEN_FILE: /run/secrets/meet_screen_token
+      # Optional: a dedicated model for live caption translation (falls back to the agent's
+      # own LLM model when empty).
+      TRANSLATION_MODEL: ${TRANSLATION_MODEL:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     secrets:
       - {source: meet_livekit_api_key, mode: 0400, uid: "10001"}
