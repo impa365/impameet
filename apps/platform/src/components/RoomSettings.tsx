@@ -406,9 +406,7 @@ export function RoomSettingsEditor(props: {
                 <option value="dubbing" disabled>
                   {t('dashboard.roomSettings.translationModeDubbing')}
                 </option>
-                <option value="both">
-                  {t('dashboard.roomSettings.translationModeBoth')}
-                </option>
+                <option value="both">{t('dashboard.roomSettings.translationModeBoth')}</option>
               </select>
             </label>
             <label className="field-row">

@@ -638,8 +638,7 @@ export default defineMessages(
         title: 'Live translation voices',
         intro:
           'Optional Fish Audio voice catalogue for dubbing. When empty, the agent voices already configured per language are used.',
-        optional:
-          'We recommend 10 to 15 voices for variety, but you can use any number — including none.',
+        optional: 'We recommend 10 to 15 voices for variety, but you can use any number — including none.',
         fishLink: 'Listen to voices on Fish Audio',
         empty: 'No voices in the catalogue. Dubbing will use the agent default voices.',
         newVoice: 'New voice',

@@ -32,13 +32,7 @@ function apply(room: ReturnType<typeof useRoomContext>, enabled: boolean, langua
       const track = publication.track;
       if (!track || !('setVolume' in track)) continue;
       const isDub = publication.trackName.startsWith(DUB_TRACK_PREFIX);
-      const volume = isDub
-        ? publication.trackName === target
-          ? 1
-          : 0
-        : target && hasTarget
-          ? 0
-          : 1;
+      const volume = isDub ? (publication.trackName === target ? 1 : 0) : target && hasTarget ? 0 : 1;
       (track as { setVolume: (volume: number) => void }).setVolume(volume);
     }
   }

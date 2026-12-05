@@ -189,10 +189,7 @@ describe('live captions', () => {
     const metadata = JSON.parse(call!.slice(call!.indexOf('{'))) as {
       translation?: { voices?: { voiceId: string }[] };
     };
-    expect(metadata.translation?.voices?.map((voice) => voice.voiceId)).toEqual([
-      'voz-ana-01',
-      'voz-bia-01',
-    ]);
+    expect(metadata.translation?.voices?.map((voice) => voice.voiceId)).toEqual(['voz-ana-01', 'voz-bia-01']);
   });
 
   it('needs a configured agent in the room (no server Fish account)', async () => {

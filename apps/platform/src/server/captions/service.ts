@@ -19,13 +19,9 @@ export const TRANSLATION_TOPIC = 'impa.translation';
 const isCaptioner = (p: LiveParticipant) => p.isAgent && p.mode === CAPTIONS_MODE;
 
 /** The captioner also transcribes when only translated captions are on (not the full transcript). */
-export function captionsRequested(
-  room: Pick<Room, 'autoTranscript' | 'translationMode'>,
-): boolean {
+export function captionsRequested(room: Pick<Room, 'autoTranscript' | 'translationMode'>): boolean {
   return (
-    room.autoTranscript ||
-    translatedCaptions(room.translationMode) ||
-    translatedAudio(room.translationMode)
+    room.autoTranscript || translatedCaptions(room.translationMode) || translatedAudio(room.translationMode)
   );
 }
 
@@ -160,9 +156,7 @@ export async function ensureCaptions(
   const lkRoom = livekitRoomName(room.tenantId, room.slug);
   const voices = await dubbingVoices(sql, room);
   if (await captionsOn(lk, room)) {
-    await lk.sendData(lkRoom, translationPayload(room, voices), TRANSLATION_TOPIC).catch(
-      () => undefined,
-    );
+    await lk.sendData(lkRoom, translationPayload(room, voices), TRANSLATION_TOPIC).catch(() => undefined);
     return;
   }
   const [agent] = await roomAgents(sql, room);

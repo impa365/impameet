@@ -33,12 +33,8 @@ export function TranslationTab() {
 
   useEffect(() => {
     api<{ voices: TranslationVoice[] }>('/api/admin/translation-voices')
-      .then((res) =>
-        setVoices(res.voices.map((voice) => ({ ...voice, key: crypto.randomUUID() }))),
-      )
-      .catch((err) =>
-        setError(err instanceof ApiError ? err.message : t('admin.translation.loadFailed')),
-      );
+      .then((res) => setVoices(res.voices.map((voice) => ({ ...voice, key: crypto.randomUUID() }))))
+      .catch((err) => setError(err instanceof ApiError ? err.message : t('admin.translation.loadFailed')));
   }, [t]);
 
   const change = useCallback((key: string, patch: Partial<Draft>) => {
@@ -47,9 +43,7 @@ export function TranslationTab() {
 
   const toggleLanguage = useCallback(
     (voice: Draft, language: TranslationLanguage, on: boolean) => {
-      const languages = on
-        ? [...voice.languages, language]
-        : voice.languages.filter((l) => l !== language);
+      const languages = on ? [...voice.languages, language] : voice.languages.filter((l) => l !== language);
       if (languages.length === 0) return; // a voice without a language is never picked
       change(voice.key, { languages: [...new Set(languages)] });
     },

@@ -52,10 +52,7 @@ import { EMPTY_STUDIO } from '@/lib/studio';
 import { type TestSql, freshDatabase } from './db';
 import { agentChoices } from './ready-agent';
 import { listAgents, updateAgent } from '@/server/agents/service';
-import {
-  listTranslationVoices,
-  replaceTranslationVoices,
-} from '@/server/translation/voices';
+import { listTranslationVoices, replaceTranslationVoices } from '@/server/translation/voices';
 
 let sql: TestSql;
 const db = () => sql as unknown as Sql;

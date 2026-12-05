@@ -291,15 +291,11 @@ describe('raising a hand: only the server writes attributes', () => {
     };
     const eva = await mint('g-eva', lkRoom);
     expect(await setCaptionLanguage(cfg, lk, room, eva, 'en')).toEqual({ language: 'en' });
-    expect(lk.calls[0]).toBe(
-      `${lkRoom} g-eva {"impa.captionLang":"en","impa.dubLang":"en"}`,
-    );
+    expect(lk.calls[0]).toBe(`${lkRoom} g-eva {"impa.captionLang":"en","impa.dubLang":"en"}`);
     expect(await setCaptionLanguage(cfg, lk, room, eva, 'original')).toEqual({
       language: 'original',
     });
-    expect(lk.calls[1]).toBe(
-      `${lkRoom} g-eva {"impa.captionLang":"","impa.dubLang":""}`,
-    );
+    expect(lk.calls[1]).toBe(`${lkRoom} g-eva {"impa.captionLang":"","impa.dubLang":""}`);
     await expectAppError(
       setCaptionLanguage(cfg, lk, room, await mint('g-nobody', lkRoom), 'es'),
       403,

@@ -18,10 +18,7 @@ function assertAdmin(user: SessionUser): void {
 }
 
 /** The organization's optional catalogue; an empty list means "use the agent's voices". */
-export async function listTranslationVoices(
-  sql: Sql,
-  tenantId: string,
-): Promise<TranslationVoiceRow[]> {
+export async function listTranslationVoices(sql: Sql, tenantId: string): Promise<TranslationVoiceRow[]> {
   return sql<TranslationVoiceRow[]>`
     select id, name, voice_id as "voiceId", languages,
            is_default as "isDefault", position
