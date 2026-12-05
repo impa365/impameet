@@ -132,6 +132,12 @@ class GoogleTranslator:
         cached = self._cache.get(target, source)
         if cached is not None:
             return cached
+        translated = await self._google(source, target)
+        if translated:
+            self._cache.put(target, source, translated)
+        return translated
+
+    async def _google(self, text: str, target: str) -> str | None:
         token = await self._tokens.token()
         if not token:
             return None
@@ -139,7 +145,7 @@ class GoogleTranslator:
             self._client,
             GOOGLE_TRANSLATE_URL,
             headers={"Authorization": f"Bearer {token}"},
-            json={"q": source, "target": target, "format": "text"},
+            json={"q": text, "target": target, "format": "text"},
         )
         if res is None or not res.is_success:
             if res is not None:
@@ -147,16 +153,10 @@ class GoogleTranslator:
             return None
         try:
             body = res.json()
-            translated = html.unescape(
-                str(body["data"]["translations"][0]["translatedText"]).strip()
-            )
+            return html.unescape(str(body["data"]["translations"][0]["translatedText"]).strip())
         except (KeyError, IndexError, TypeError, ValueError):
             logger.warning("google translation returned an unexpected body")
             return None
-        if not translated:
-            return None
-        self._cache.put(target, source, translated)
-        return translated
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -182,6 +182,12 @@ class AzureTranslator:
         cached = self._cache.get(target, source)
         if cached is not None:
             return cached
+        translated = await self._azure(source, target)
+        if translated:
+            self._cache.put(target, source, translated)
+        return translated
+
+    async def _azure(self, text: str, target: str) -> str | None:
         res = await _retry_post(
             self._client,
             f"{AZURE_TRANSLATE_URL}?api-version=3.0&to={target}",
@@ -189,7 +195,7 @@ class AzureTranslator:
                 "Ocp-Apim-Subscription-Key": self._key,
                 "Ocp-Apim-Subscription-Region": self._region,
             },
-            json=[{"Text": source}],
+            json=[{"Text": text}],
         )
         if res is None or not res.is_success:
             if res is not None:
@@ -197,14 +203,10 @@ class AzureTranslator:
             return None
         try:
             body = res.json()
-            translated = str(body[0]["translations"][0]["text"]).strip()
+            return str(body[0]["translations"][0]["text"]).strip()
         except (KeyError, IndexError, TypeError, ValueError):
             logger.warning("azure translation returned an unexpected body")
             return None
-        if not translated:
-            return None
-        self._cache.put(target, source, translated)
-        return translated
 
     async def aclose(self) -> None:
         await self._client.aclose()

@@ -196,10 +196,7 @@ export function PlatformTranslation() {
         </label>
         {voices(googleVoices, setGoogleVoices, DEFAULT_ENGINE_VOICES.google)}
         <div className="row">
-          <button
-            className="btn"
-            disabled={busy !== null || !google?.configured && !googleJson.trim()}
-          >
+          <button className="btn" disabled={busy !== null || (!google?.configured && !googleJson.trim())}>
             {busy?.engine === 'google' && busy.action === 'save'
               ? t('admin.platformTranslation.saving')
               : t('common.save')}
@@ -245,7 +242,9 @@ export function PlatformTranslation() {
             value={azureKey}
             onChange={(e) => setAzureKey(e.target.value)}
             placeholder={
-              azure?.configured ? t('admin.platformTranslation.keepSecret') : t('admin.platformTranslation.azureKeyPlaceholder')
+              azure?.configured
+                ? t('admin.platformTranslation.keepSecret')
+                : t('admin.platformTranslation.azureKeyPlaceholder')
             }
           />
         </label>

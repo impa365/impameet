@@ -83,10 +83,7 @@ export function translatedAudio(mode: TranslationMode): boolean {
 }
 
 /** Fish always works; Google/Azure work once the platform has their credentials. */
-export function engineAvailable(
-  engine: TranslationEngine,
-  availability?: EngineAvailability,
-): boolean {
+export function engineAvailable(engine: TranslationEngine, availability?: EngineAvailability): boolean {
   if (engine === 'fish') return true;
   return availability?.[engine] === true;
 }

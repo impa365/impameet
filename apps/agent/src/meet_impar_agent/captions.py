@@ -28,7 +28,7 @@ from .config import PlatformSettings, Settings
 from .dubbing import Dubber
 from .languages import LANGUAGES, base_language, guess_language
 from .pipeline import build_stt
-from .profile import load_profile
+from .profile import AgentProfile, load_profile
 from .translation import TextTranslator, Translator
 
 logger = logging.getLogger("meet_impar_agent.captions")
@@ -390,6 +390,121 @@ class Captioner:
             await self._dubber.close()
 
 
+@dataclass
+class _TranslationRuntime:
+    translation: TranslationConfig | None
+    translator: TextTranslator | None = None
+    dubber: Dubber | None = None
+    cloud_tts: GoogleTts | AzureTts | None = None
+    token_client: GoogleTokenClient | None = None
+
+
+def _llm_translator(
+    profile: AgentProfile, translation: TranslationConfig | None
+) -> Translator | None:
+    if translation is not None and translation.engine != "fish":
+        return None
+    if not (profile.llm_base_url and profile.llm_api_key):
+        return None
+    translation_model = os.environ.get("TRANSLATION_MODEL", "").strip() or profile.llm_model
+    return Translator(
+        base_url=profile.llm_base_url,
+        api_key=profile.llm_api_key,
+        model=translation_model,
+        max_tokens=profile.llm_max_tokens,
+        timeout_s=profile.llm_timeout_s,
+    )
+
+
+def _cloud_runtime(
+    profile: AgentProfile,
+    translation: TranslationConfig,
+    settings: Settings,
+) -> _TranslationRuntime:
+    if translation.engine == "google":
+        provider = profile.translation_google
+        if provider is None:
+            logger.warning("google translation is not configured on the platform")
+            return _TranslationRuntime(None)
+        tokens = GoogleTokenClient(settings.platform)
+        return _TranslationRuntime(
+            translation,
+            translator=GoogleTranslator(tokens),
+            cloud_tts=GoogleTts(tokens, provider.voices),
+            token_client=tokens,
+        )
+    if translation.engine == "azure":
+        provider = profile.translation_azure
+        if provider is None:
+            logger.warning("azure translation is not configured on the platform")
+            return _TranslationRuntime(None)
+        return _TranslationRuntime(
+            translation,
+            translator=AzureTranslator(provider.key, provider.region),
+            cloud_tts=AzureTts(provider.key, provider.region, provider.voices),
+        )
+    return _TranslationRuntime(None)
+
+
+async def _translation_runtime(
+    profile: AgentProfile,
+    translation: TranslationConfig | None,
+    settings: Settings,
+    room: rtc.Room,
+) -> _TranslationRuntime:
+    if translation is None or translation.engine == "fish":
+        translator = _llm_translator(profile, translation)
+        runtime = _TranslationRuntime(translation, translator=translator)
+        if (
+            translation is not None
+            and translation.dubbing
+            and translator is not None
+            and profile.tts_provider == "fish"
+        ):
+            runtime.dubber = Dubber(
+                room,
+                translate=translator.translate,
+                languages=translation.languages,
+                voices=translation.voices,
+                fallback_voices=profile.voices,
+                fallback_voice=profile.voice_id,
+                tts_provider=profile.tts_provider,
+                tts_model=profile.tts_model,
+                tts_api_key=profile.tts_api_key or "",
+                tts_latency=profile.tts_latency,
+            )
+            await runtime.dubber.start()
+        return runtime
+
+    runtime = _cloud_runtime(profile, translation, settings)
+    if (
+        runtime.translation is not None
+        and runtime.translation.dubbing
+        and runtime.translator is not None
+        and runtime.cloud_tts is not None
+    ):
+        provider = (
+            profile.translation_google
+            if translation.engine == "google"
+            else profile.translation_azure
+        )
+        runtime.dubber = Dubber(
+            room,
+            translate=runtime.translator.translate,
+            languages=translation.languages,
+            voices=(),
+            fallback_voices=provider.voices if provider is not None else {},
+            fallback_voice=None,
+            tts_provider=profile.tts_provider,
+            tts_model=profile.tts_model,
+            tts_api_key=profile.tts_api_key or "",
+            tts_latency=profile.tts_latency,
+            synthesize=runtime.cloud_tts.synthesize,
+        )
+        await runtime.dubber.start()
+    return runtime
+
+
 async def run_captions(ctx: JobContext, settings: Settings) -> None:
     # The room's agent decides which provider, account and model transcribe the meeting.
     profile = await load_profile(settings, ctx.job.metadata)
@@ -406,104 +521,25 @@ async def run_captions(ctx: JobContext, settings: Settings) -> None:
         languages=tuple(profile.voices),
     )
     translation = translation_from_metadata(ctx.job.metadata)
-    translator: TextTranslator | None = None
-    cloud_tts = None
-    token_client = None
-    # Fish/LLM is kept ready even when translation starts off: the organizer may turn it on live.
-    if (
-        translation is None
-        or translation.engine == "fish"
-    ) and (
-        isinstance(profile.llm_base_url, str)
-        and profile.llm_base_url
-        and isinstance(profile.llm_api_key, str)
-        and profile.llm_api_key
-    ):
-        # A dedicated translation model can be pinned per deployment (the agent's own model
-        # may be a router combo with different latency/limits).
-        translation_model = os.environ.get("TRANSLATION_MODEL", "").strip() or profile.llm_model
-        translator = Translator(
-            base_url=profile.llm_base_url,
-            api_key=profile.llm_api_key,
-            model=translation_model,
-            max_tokens=profile.llm_max_tokens,
-            timeout_s=profile.llm_timeout_s,
-        )
-    if translation is not None and translation.engine == "google":
-        if profile.translation_google is None:
-            logger.warning("google translation is not configured on the platform")
-            translation = None
-        else:
-            token_client = GoogleTokenClient(settings.platform)
-            translator = GoogleTranslator(token_client)
-            cloud_tts = GoogleTts(token_client, profile.translation_google.voices)
-    elif translation is not None and translation.engine == "azure":
-        if profile.translation_azure is None:
-            logger.warning("azure translation is not configured on the platform")
-            translation = None
-        else:
-            azure = profile.translation_azure
-            translator = AzureTranslator(azure.key, azure.region)
-            cloud_tts = AzureTts(azure.key, azure.region, azure.voices)
-
-    dubber = None
-    if translation is not None and translation.dubbing and translator is not None:
-        if translation.engine == "fish":
-            if profile.tts_provider != "fish":
-                logger.warning("dubbing needs a Fish TTS agent")
-            else:
-                dubber = Dubber(
-                    ctx.room,
-                    translate=translator.translate,
-                    languages=translation.languages,
-                    voices=translation.voices,
-                    fallback_voices=profile.voices,
-                    fallback_voice=profile.voice_id,
-                    tts_provider=profile.tts_provider,
-                    tts_model=profile.tts_model,
-                    tts_api_key=profile.tts_api_key or "",
-                    tts_latency=profile.tts_latency,
-                )
-                await dubber.start()
-        elif cloud_tts is not None:
-            provider = (
-                profile.translation_google
-                if translation.engine == "google"
-                else profile.translation_azure
-            )
-            voices = provider.voices if provider is not None else {}
-            dubber = Dubber(
-                ctx.room,
-                translate=translator.translate,
-                languages=translation.languages,
-                voices=(),
-                fallback_voices=voices,
-                fallback_voice=None,
-                tts_provider=profile.tts_provider,
-                tts_model=profile.tts_model,
-                tts_api_key=profile.tts_api_key or "",
-                tts_latency=profile.tts_latency,
-                synthesize=cloud_tts.synthesize,
-            )
-            await dubber.start()
+    runtime = await _translation_runtime(profile, translation, settings, ctx.room)
     captioner = Captioner(
         ctx.room,
         stt,
         transcript,
-        translation=translation,
-        translator=translator,
-        dubber=dubber,
+        translation=runtime.translation,
+        translator=runtime.translator,
+        dubber=runtime.dubber,
     )
     captioner.attach()
 
     async def finish() -> None:
         await captioner.close()
-        if translator is not None:
-            await translator.aclose()
-        if cloud_tts is not None:
-            await cloud_tts.aclose()
-        if token_client is not None:
-            await token_client.aclose()
+        if runtime.translator is not None:
+            await runtime.translator.aclose()
+        if runtime.cloud_tts is not None:
+            await runtime.cloud_tts.aclose()
+        if runtime.token_client is not None:
+            await runtime.token_client.aclose()
         await save_transcript(settings.platform, transcript, ctx.room.name)
 
     ctx.add_shutdown_callback(finish)

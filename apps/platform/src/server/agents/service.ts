@@ -7,10 +7,7 @@ import { SPEECH_CATALOG, type SpeechProvider, isSpeechProvider } from '@/lib/pro
 import { assertTenantIntegration, integrationSecret, speechIntegrationKind } from '../integrations/service';
 import { assertTenantBases, setAgentBases } from '../knowledge/service';
 import { sessionHas } from '../rbac/check';
-import {
-  type WorkerTranslationProviders,
-  workerTranslationProviders,
-} from '../translation/providers';
+import { type WorkerTranslationProviders, workerTranslationProviders } from '../translation/providers';
 import type { agentInput } from '../validation';
 
 export type AgentInput = z.infer<typeof agentInput>;

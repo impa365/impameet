@@ -82,10 +82,7 @@ function needKey(deps: Pick<ProviderDeps, 'key'>): Buffer {
   return deps.key;
 }
 
-function cleanVoices(
-  engine: ProviderEngine,
-  raw: unknown,
-): Record<TranslationLanguage, string> {
+function cleanVoices(engine: ProviderEngine, raw: unknown): Record<TranslationLanguage, string> {
   const defaults = DEFAULT_ENGINE_VOICES[engine];
   const values: Record<TranslationLanguage, string> = { ...defaults };
   if (typeof raw !== 'object' || raw === null) return values;
@@ -203,10 +200,7 @@ export async function saveTranslationProvider(
       hint = current!.hint;
       config = {
         ...configOf(current!.config),
-        voices: cleanVoices(
-          'google',
-          input.voices ?? configOf(current!.config).voices,
-        ),
+        voices: cleanVoices('google', input.voices ?? configOf(current!.config).voices),
       };
     }
     action = 'platform.translation.google_saved';
@@ -283,10 +277,7 @@ function base64url(value: string | Buffer): string {
 }
 
 /** A short-lived OAuth token for a Google service account (JWT bearer flow). */
-async function googleToken(
-  fetchImpl: typeof fetch,
-  account: GoogleServiceAccount,
-): Promise<string> {
+async function googleToken(fetchImpl: typeof fetch, account: GoogleServiceAccount): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const claims = base64url(
@@ -298,9 +289,7 @@ async function googleToken(
       exp: now + 3600,
     }),
   );
-  const signature = createSign('RSA-SHA256')
-    .update(`${header}.${claims}`)
-    .sign(account.private_key);
+  const signature = createSign('RSA-SHA256').update(`${header}.${claims}`).sign(account.private_key);
   const assertion = `${header}.${claims}.${base64url(signature)}`;
   const res = await fetchImpl(account.token_uri, {
     method: 'POST',
@@ -341,18 +330,15 @@ export async function testTranslationProvider(
   try {
     if (engine === 'google') {
       const token = await googleToken(fetchImpl, googleAccount(secret));
-      const res = await fetchImpl(
-        'https://translation.googleapis.com/language/translate/v2',
-        {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${token}`,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({ q: 'olá', target: 'en', format: 'text' }),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+      const res = await fetchImpl('https://translation.googleapis.com/language/translate/v2', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
         },
-      );
+        body: JSON.stringify({ q: 'olá', target: 'en', format: 'text' }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
       if (!res.ok) throw new Error(providerError(res.status));
       const body = (await res.json().catch(() => null)) as {
         data?: { translations?: { translatedText?: string }[] };
@@ -376,9 +362,7 @@ export async function testTranslationProvider(
         },
       );
       if (!res.ok) throw new Error(providerError(res.status));
-      const body = (await res.json().catch(() => null)) as
-        | { translations?: { text?: string }[] }[]
-        | null;
+      const body = (await res.json().catch(() => null)) as { translations?: { text?: string }[] }[] | null;
       ok = Boolean(body?.[0]?.translations?.[0]?.text);
       if (!ok) error = 'O Azure respondeu sem tradução';
     }

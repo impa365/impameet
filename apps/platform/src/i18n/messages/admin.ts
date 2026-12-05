@@ -43,8 +43,7 @@ export default defineMessages(
       serviceAccount: 'JSON da service account',
       keepSecret: 'Deixe vazio para manter o JSON atual',
       azure: 'Azure',
-      azureHelp:
-        'Chave e região do Azure Translator/Speech. A mesma chave cobre tradução e vozes.',
+      azureHelp: 'Chave e região do Azure Translator/Speech. A mesma chave cobre tradução e vozes.',
       azureKey: 'Chave do Azure',
       azureKeyPlaceholder: 'Chave da assinatura',
       region: 'Região',
@@ -703,8 +702,7 @@ export default defineMessages(
         serviceAccount: 'Service account JSON',
         keepSecret: 'Leave blank to keep the current JSON',
         azure: 'Azure',
-        azureHelp:
-          'Azure Translator/Speech key and region. The same key covers translation and voices.',
+        azureHelp: 'Azure Translator/Speech key and region. The same key covers translation and voices.',
         azureKey: 'Azure key',
         azureKeyPlaceholder: 'Subscription key',
         region: 'Region',
@@ -1362,8 +1360,7 @@ export default defineMessages(
         serviceAccount: 'JSON de la service account',
         keepSecret: 'Deja vacío para mantener el JSON actual',
         azure: 'Azure',
-        azureHelp:
-          'Clave y región de Azure Translator/Speech. La misma clave cubre traducción y voces.',
+        azureHelp: 'Clave y región de Azure Translator/Speech. La misma clave cubre traducción y voces.',
         azureKey: 'Clave de Azure',
         azureKeyPlaceholder: 'Clave de la suscripción',
         region: 'Región',
