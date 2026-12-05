@@ -76,6 +76,23 @@ def test_requested_languages_follow_the_viewers() -> None:
     assert dubber.requested_languages() == ["pt", "en"]
 
 
+async def test_an_external_synthesizer_replaces_the_fish_voice() -> None:
+    async def synth(text: str, language: str) -> Any:
+        assert (text, language) == ("Hello", "en")
+        yield rtc.AudioFrame(
+            data=b"\x00\x00" * 480,
+            sample_rate=24_000,
+            num_channels=1,
+            samples_per_channel=480,
+        )
+
+    dubber = make_dubber(fake_room(), synthesize=synth, voices=(), fallback_voices={"en": "v"})
+    frames = [frame async for frame in dubber._frames("Hello", "en", "v")]
+    assert len(frames) == 1
+    assert frames[0].sample_rate == 24_000
+    await dubber.close()
+
+
 def test_without_a_catalogue_the_agent_voice_is_the_fallback() -> None:
     ana = participant("u-ana")
     dubber = make_dubber(

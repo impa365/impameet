@@ -1,8 +1,8 @@
 # Tradução ao vivo: legendas e dublagem por idioma
 
 A sala pode traduzir a fala de todo mundo em tempo real. Cada pessoa escolhe **só o idioma** em
-que quer ler e ouvir; a voz usada na dublagem continua sendo uma decisão do falante (quando há
-catálogo) e da organização.
+que quer ler e ouvir. No motor **Fish Audio**, a voz da dublagem é uma decisão do falante (quando
+há catálogo); nos motores **Google** e **Azure**, a organização define uma voz por idioma.
 
 ## O que liga o quê
 
@@ -11,8 +11,12 @@ Em **Configurações da sala → Tradução ao vivo**:
 | Ajuste | O que faz |
 | --- | --- |
 | **Modo** | Desligado, só legendas traduzidas, ou legendas + dublagem. |
-| **Motor** | Um por sala. Hoje: **Fish Audio** (vozes e dublagem). |
+| **Motor** | Um por sala: **Fish Audio**, **Google Cloud** ou **Azure**. |
 | **Idiomas** | Quais idiomas os participantes podem escolher (português, inglês e espanhol). |
+
+Google e Azure só aparecem habilitados depois que um **super admin** salva as credenciais da
+plataforma em **Plataforma → Tradutores (Google e Azure)**. Sem credenciais, a opção fica como
+“configurar na plataforma”.
 
 A tradução vale para a **sala principal e as salas paralelas**. O organizador pode mudar o modo
 durante a reunião; os participantes não precisam sair.
@@ -27,11 +31,28 @@ Ao escolher um idioma:
   áudio original;
 - o áudio original só é silenciado quando existe uma faixa traduzida para o idioma escolhido.
 
-**Quem pode falar** vê também o seletor **Minha voz na tradução**, com a opção **Automática**.
-Quem só assiste não vê esse seletor, e a API também recusa a escolha: a voz é do falante, não de
-quem escuta.
+**Quem pode falar** vê também o seletor **Minha voz na tradução**, com a opção **Automática** —
+mas só no motor **Fish Audio**. Quem só assiste não vê esse seletor, e a API também recusa a
+escolha: a voz é do falante, não de quem escuta. Google e Azure usam a voz definida pela
+organização para cada idioma.
 
-## Catálogo de vozes (opcional)
+## Google Cloud e Azure
+
+O super admin configura uma vez, em **Plataforma → Tradutores (Google e Azure)**:
+
+- **Google:** o JSON de uma **service account** com **Cloud Translation** e **Cloud
+  Text-to-Speech** habilitados no projeto, com billing ativo. A service account fica criptografada
+  na plataforma; o worker recebe apenas um token de curta duração.
+- **Azure:** a **chave** e a **região** do recurso de Translator/Speech. A mesma chave cobre a
+  tradução de texto e as vozes.
+
+Em cada motor, o painel mostra uma **voz por idioma**. Os campos já vêm com uma sugestão
+(`pt-BR-Wavenet-A`, `en-US-AriaNeural`, etc.) e podem ser trocados por qualquer voz do provedor.
+O botão **Testar conexão** faz uma tradução curta e confirma a credencial.
+
+O catálogo de vozes descrito abaixo é **exclusivo do Fish Audio**.
+
+## Catálogo de vozes Fish (opcional)
 
 Em **Administração → Tradução ao vivo**, o administrador monta um catálogo de vozes Fish Audio.
 O catálogo é **opcional**:
@@ -58,14 +79,19 @@ variedade.
 
 ## Limitações desta versão
 
-- **Google e Azure** aparecem como “em breve”; precisam das credenciais e da integração de cada
-  provedor.
+- Google e Azure só funcionam depois que o super admin salva credenciais válidas; sem isso, a
+  sala não consegue selecionar o motor.
 - O modo **só dublagem** (sem legendas) ainda não está liberado na interface.
-- O catálogo de vozes é exclusivo do motor Fish Audio; Google e Azure não usarão esse catálogo.
+- O catálogo de vozes e a escolha de voz pelo falante são exclusivos do motor Fish Audio.
+- Mudar o motor com a tradução já ligada exige desligar e ligar as legendas de novo; a troca
+  não reconstrói os clientes do worker em tempo real.
 
 ## Para quem administra o servidor
 
-- A tradução de texto usa o modelo do agente; `TRANSLATION_MODEL` pode fixar um modelo dedicado.
+- No Fish, a tradução de texto usa o modelo do agente; `TRANSLATION_MODEL` pode fixar um modelo
+  dedicado. Google e Azure usam a tradução do próprio provedor.
 - A dublagem publica uma faixa `impa.dub.<idioma>` por idioma configurado.
 - O worker lê `impa.captionLang`, `impa.dubLang` e, opcionalmente, `impa.voice` (escritos pelo
   servidor, nunca pelo navegador).
+- A service account do Google fica criptografada na plataforma; o worker pede um token de curta
+  duração pela API interna. A chave do Azure chega ao worker pela mesma API interna.
