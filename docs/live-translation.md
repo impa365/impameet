@@ -48,7 +48,8 @@ O super admin configura uma vez, em **Plataforma → Tradutores (Google e Azure)
 
 Em cada motor, o painel mostra uma **voz por idioma**. Os campos já vêm com uma sugestão
 (`pt-BR-Wavenet-A`, `en-US-AriaNeural`, etc.) e podem ser trocados por qualquer voz do provedor.
-O botão **Testar conexão** faz uma tradução curta e confirma a credencial.
+O botão **Testar conexão** faz uma tradução curta **e sintetiza uma amostra de voz**, confirmando
+as duas permissões do provedor.
 
 O catálogo de vozes descrito abaixo é **exclusivo do Fish Audio**.
 
