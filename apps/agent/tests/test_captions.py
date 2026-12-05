@@ -29,8 +29,10 @@ from meet_impar_agent.captions import (
     translation_from_payload,
 )
 from meet_impar_agent.config import PlatformSettings, load_settings
-from meet_impar_agent.profile import job_mode
+from meet_impar_agent.profile import job_mode, profile_from_platform
 from meet_impar_agent.translation import Translator
+from meet_impar_agent.cloud_translation import AzureTranslator, GoogleTranslator
+from meet_impar_agent.cloud_tts import AzureTts, GoogleTts
 
 AGENT = rtc.ParticipantKind.PARTICIPANT_KIND_AGENT
 STANDARD = rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
@@ -455,3 +457,75 @@ async def test_entrypoint_runs_captions_for_caption_dispatches(
     run.assert_awaited_once()
     session.assert_not_called()
     assert ctx.log_context_fields["agent"] == "captions"
+
+
+def cloud_profile(translation_providers: dict[str, Any]) -> Any:
+    return profile_from_platform(
+        {
+            "name": "Ana",
+            "instructions": "Você é a Ana.",
+            "llmModel": "qwen",
+            "ttsModel": "drama-3",
+            "sttModel": "transcribe-stream-1",
+            "voices": {"pt": "voz-ana"},
+            "llm": {"baseUrl": "https://llm.example/v1", "apiKey": "sk-0123456789"},
+            "tts": {"provider": "fish", "apiKey": "fish-0123456789"},
+            "stt": {"provider": "fish", "apiKey": "fish-0123456789"},
+            "llmTemperature": 0.6,
+            "llmMaxTokens": 400,
+            "llmTimeoutS": 15,
+            "thinkingVolume": 0.5,
+            "ttsLatency": "balanced",
+            "translationProviders": translation_providers,
+        }
+    )
+
+
+async def test_cloud_runtime_builds_google_and_azure_clients() -> None:
+    settings = MagicMock(platform=PLATFORM)
+    google = cloud_profile({"google": {"voices": {"en": "en-US-Wavenet-D"}}})
+    runtime = captions._cloud_runtime(
+        google, TranslationConfig("captions", "google", ("en",)), settings
+    )
+    google_translator, google_tts, token_client = (
+        runtime.translator,
+        runtime.cloud_tts,
+        runtime.token_client,
+    )
+    assert isinstance(google_translator, GoogleTranslator)
+    assert isinstance(google_tts, GoogleTts)
+    assert token_client is not None
+    await google_translator.aclose()
+    await google_tts.aclose()
+    await token_client.aclose()
+
+    azure = cloud_profile(
+        {"azure": {"key": "azure-key-0123456789", "region": "brazilsouth", "voices": {}}}
+    )
+    runtime = captions._cloud_runtime(
+        azure, TranslationConfig("both", "azure", ("en",)), settings
+    )
+    azure_translator, azure_tts = runtime.translator, runtime.cloud_tts
+    assert isinstance(azure_translator, AzureTranslator)
+    assert isinstance(azure_tts, AzureTts)
+    await azure_translator.aclose()
+    await azure_tts.aclose()
+
+
+async def test_cloud_runtime_ignores_an_unconfigured_provider() -> None:
+    settings = MagicMock(platform=PLATFORM)
+    profile = cloud_profile({})
+    runtime = captions._cloud_runtime(
+        profile, TranslationConfig("both", "google", ("en",)), settings
+    )
+    assert runtime.translation is None
+    assert runtime.translator is None
+    assert runtime.cloud_tts is None
+
+    # The Fish path keeps the LLM translator ready even when translation starts off.
+    fish = cloud_profile({})
+    runtime = await captions._translation_runtime(
+        fish, None, settings, MagicMock()
+    )
+    assert isinstance(runtime.translator, Translator)
+    await runtime.translator.aclose()

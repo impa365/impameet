@@ -404,7 +404,12 @@ def _llm_translator(
 ) -> Translator | None:
     if translation is not None and translation.engine != "fish":
         return None
-    if not (profile.llm_base_url and profile.llm_api_key):
+    if not (
+        isinstance(profile.llm_base_url, str)
+        and profile.llm_base_url
+        and isinstance(profile.llm_api_key, str)
+        and profile.llm_api_key
+    ):
         return None
     translation_model = os.environ.get("TRANSLATION_MODEL", "").strip() or profile.llm_model
     return Translator(
@@ -441,9 +446,7 @@ def _cloud_runtime(
         return _TranslationRuntime(
             translation,
             translator=AzureTranslator(azure_provider.key, azure_provider.region),
-            cloud_tts=AzureTts(
-                azure_provider.key, azure_provider.region, azure_provider.voices
-            ),
+            cloud_tts=AzureTts(azure_provider.key, azure_provider.region, azure_provider.voices),
         )
     return _TranslationRuntime(None)
 
