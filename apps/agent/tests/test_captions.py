@@ -502,9 +502,7 @@ async def test_cloud_runtime_builds_google_and_azure_clients() -> None:
     azure = cloud_profile(
         {"azure": {"key": "azure-key-0123456789", "region": "brazilsouth", "voices": {}}}
     )
-    runtime = captions._cloud_runtime(
-        azure, TranslationConfig("both", "azure", ("en",)), settings
-    )
+    runtime = captions._cloud_runtime(azure, TranslationConfig("both", "azure", ("en",)), settings)
     azure_translator, azure_tts = runtime.translator, runtime.cloud_tts
     assert isinstance(azure_translator, AzureTranslator)
     assert isinstance(azure_tts, AzureTts)
@@ -524,8 +522,6 @@ async def test_cloud_runtime_ignores_an_unconfigured_provider() -> None:
 
     # The Fish path keeps the LLM translator ready even when translation starts off.
     fish = cloud_profile({})
-    runtime = await captions._translation_runtime(
-        fish, None, settings, MagicMock()
-    )
+    runtime = await captions._translation_runtime(fish, None, settings, MagicMock())
     assert isinstance(runtime.translator, Translator)
     await runtime.translator.aclose()

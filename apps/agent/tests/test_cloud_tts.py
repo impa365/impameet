@@ -112,7 +112,7 @@ async def test_azure_tts_skips_missing_voice_and_provider_errors() -> None:
         return httpx.Response(500)
 
     tts = AzureTts("key", "region", {}, transport=httpx.MockTransport(handler))
-    assert await collect(tts.synthesize("Hello", "en")) == []
+    assert await collect(tts.synthesize("Hello", "xx")) == []
     assert not called  # an unknown language has no voice, so no request is made
     await tts.aclose()
 
