@@ -1,4 +1,4 @@
-import { syncAutoTranscript } from '@/server/captions/service';
+import { syncCaptions } from '@/server/captions/service';
 import { config } from '@/server/config';
 import { currentBreakouts } from '@/server/breakouts/service';
 import { db } from '@/server/db';
@@ -90,14 +90,9 @@ export async function POST(
           .catch(() => undefined);
     }
     if (patch.autoTranscript !== undefined) {
-      void syncAutoTranscript(
-        db(),
-        lk(),
-        config().agentName,
-        updated,
-        await currentUser(),
-        clientIp(req),
-      ).catch(() => undefined);
+      void syncCaptions(db(), lk(), config().agentName, updated, await currentUser(), clientIp(req)).catch(
+        () => undefined,
+      );
     }
     return json({
       boardPolicy: updated.boardPolicy,

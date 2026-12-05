@@ -148,6 +148,11 @@ export async function switchRoom(
     qaEnabled: room.qaPolicy !== 'off',
     roomName: `${room.name} · Sala ${input.target}`,
     policies: roomPolicies(room),
+    translation: {
+      mode: room.translationMode,
+      engine: room.translationEngine,
+      languages: room.translationLanguages,
+    },
     studio: false,
   };
 }
