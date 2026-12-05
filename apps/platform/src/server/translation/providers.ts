@@ -344,7 +344,29 @@ export async function testTranslationProvider(
         data?: { translations?: { translatedText?: string }[] };
       } | null;
       ok = Boolean(body?.data?.translations?.[0]?.translatedText);
-      if (!ok) error = 'O Google respondeu sem tradução';
+      if (!ok) {
+        error = 'O Google respondeu sem tradução';
+      } else {
+        const tts = await fetchImpl('https://texttospeech.googleapis.com/v1/text:synthesize', {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            input: { text: 'olá' },
+            voice: { languageCode: 'pt-BR', name: cleanVoices('google', config.voices).pt },
+            audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24_000 },
+          }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!tts.ok) throw new Error(providerError(tts.status));
+        const ttsBody = (await tts.json().catch(() => null)) as { audioContent?: string } | null;
+        if (!ttsBody?.audioContent) {
+          ok = false;
+          error = 'O Google respondeu sem áudio';
+        }
+      }
     } else {
       const region = typeof config.region === 'string' ? config.region : '';
       if (!REGION.test(region)) throw new Error('Região do Azure ausente');
@@ -364,7 +386,30 @@ export async function testTranslationProvider(
       if (!res.ok) throw new Error(providerError(res.status));
       const body = (await res.json().catch(() => null)) as { translations?: { text?: string }[] }[] | null;
       ok = Boolean(body?.[0]?.translations?.[0]?.text);
-      if (!ok) error = 'O Azure respondeu sem tradução';
+      if (!ok) {
+        error = 'O Azure respondeu sem tradução';
+      } else {
+        const voice = cleanVoices('azure', config.voices).pt.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const ssml =
+          '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="pt-BR">' +
+          `<voice name="${voice}">olá</voice></speak>`;
+        const tts = await fetchImpl(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+          method: 'POST',
+          headers: {
+            'Ocp-Apim-Subscription-Key': secret,
+            'content-type': 'application/ssml+xml',
+            'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm',
+            'User-Agent': 'impa-meet',
+          },
+          body: ssml,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!tts.ok) throw new Error(providerError(tts.status));
+        if ((await tts.arrayBuffer()).byteLength === 0) {
+          ok = false;
+          error = 'O Azure respondeu sem áudio';
+        }
+      }
     }
   } catch (err) {
     error = err instanceof Error ? err.message.slice(0, 200) : 'Falha ao falar com o provedor';

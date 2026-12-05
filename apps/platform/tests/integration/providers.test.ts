@@ -59,11 +59,11 @@ async function admin(extra: Partial<SessionUser> = {}): Promise<SessionUser> {
 }
 
 function fetchMock(
-  handler: (url: string, init?: RequestInit) => { status?: number; body: unknown },
+  handler: (url: string, init?: RequestInit) => { status?: number; body?: unknown; text?: string },
 ): typeof fetch {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const { status = 200, body } = handler(String(input), init);
-    return new Response(JSON.stringify(body), {
+    const { status = 200, body, text } = handler(String(input), init);
+    return new Response(text ?? JSON.stringify(body ?? null), {
       status,
       headers: { 'content-type': 'application/json' },
     });
@@ -243,9 +243,11 @@ describe('platform translation providers', () => {
 
     const ok = fetchMock((url) => {
       if (url.includes('oauth2.googleapis.com')) return { body: { access_token: 'token' } };
+      if (url.includes('texttospeech.googleapis.com')) return { body: { audioContent: 'AAAA' } };
       if (url.includes('translation.googleapis.com')) {
         return { body: { data: { translations: [{ translatedText: 'hello' }] } } };
       }
+      if (url.includes('tts.speech.microsoft.com')) return { text: 'RIFF....' };
       return { body: [{ translations: [{ text: 'hello' }] }] };
     });
     expect(await testTranslationProvider({ sql: db(), key: KEY, fetch: ok }, actor, 'google')).toEqual({
