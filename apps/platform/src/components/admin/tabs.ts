@@ -19,7 +19,7 @@ export type AdminTab =
 
 export const ADMIN_TABS: Record<AdminTab, { label: MessageKey; icon: IconName }> = {
   agents: { label: 'shell.nav.tabs.agents', icon: 'smart_toy' },
-  translation: { label: 'shell.nav.tabs.translation', icon: 'translate' },
+  translation: { label: 'shell.nav.tabs.translation', icon: 'language' },
   knowledge: { label: 'shell.nav.tabs.knowledge', icon: 'menu_book' },
   integrations: { label: 'shell.nav.tabs.integrations', icon: 'hub' },
   users: { label: 'shell.nav.tabs.users', icon: 'group' },
