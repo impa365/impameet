@@ -823,14 +823,14 @@ export const translationProviderInput = z.discriminatedUnion('engine', [
   z
     .object({
       engine: z.literal('google'),
-      serviceAccount: z.string().trim().min(100).max(20_000).optional(),
+      serviceAccount: z.string().trim().min(1).max(20_000).optional(),
       voices: providerVoices.optional(),
     })
     .strict(),
   z
     .object({
       engine: z.literal('azure'),
-      key: z.string().trim().min(10).max(500).optional(),
+      key: z.string().trim().min(1).max(500).optional(),
       region: z
         .string()
         .trim()
