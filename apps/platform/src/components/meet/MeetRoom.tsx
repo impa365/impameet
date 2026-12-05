@@ -260,15 +260,10 @@ export function MeetRoom(props: {
   );
   const board = useWhiteboard(room, mayDraw, onBoardChange);
   const insights = useInsights(room, participants);
-  const captionLanguages = translatedCaptions(props.translation.mode)
-    ? props.translation.languages
-    : [];
+  const captionLanguages = translatedCaptions(props.translation.mode) ? props.translation.languages : [];
   const captionLanguageOffered =
-    captionLanguage === 'original' ||
-    (captionLanguages as readonly string[]).includes(captionLanguage);
-  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered
-    ? captionLanguage
-    : 'original';
+    captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
+  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
   const voiceOptions = translatedAudio(props.translation.mode)
     ? (props.translation.voices ?? []).map((voice) => ({
         value: voice.voiceId,

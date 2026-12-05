@@ -26,8 +26,6 @@ export async function POST(
     const room = await findRoom(db(), ctx.tenant.id, roomSlug.parse((await params).slug));
     if (!room) throw notFound('Sala não encontrada');
     const input = await readJson(req, translationVoiceChoiceInput);
-    return json(
-      await setTranslationVoice(db(), config(), lk(), room, input.token, input.voiceId),
-    );
+    return json(await setTranslationVoice(db(), config(), lk(), room, input.token, input.voiceId));
   });
 }

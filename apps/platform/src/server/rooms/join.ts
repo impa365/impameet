@@ -95,9 +95,7 @@ export async function grantJoin(
   const agents = withAgent ? await roomAgents(sql, room) : [];
   const tier = who.tier ?? baseTier(who.role);
   const capabilities = tierCapabilities(room, tier);
-  const voices = translatedAudio(room.translationMode)
-    ? await listTranslationVoices(sql, room.tenantId)
-    : [];
+  const voices = translatedAudio(room.translationMode) ? await listTranslationVoices(sql, room.tenantId) : [];
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,

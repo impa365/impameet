@@ -130,9 +130,7 @@ export async function switchRoom(
   if (!session || input.target > session.count) throw notFound('Esta sala paralela não está aberta');
   const limits = await tenantLimits(sql, room.tenantId);
   const capabilities = tierCapabilities(room, who.tier);
-  const voices = translatedAudio(room.translationMode)
-    ? await listTranslationVoices(sql, room.tenantId)
-    : [];
+  const voices = translatedAudio(room.translationMode) ? await listTranslationVoices(sql, room.tenantId) : [];
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
