@@ -266,8 +266,6 @@ const EN: Record<string, string> = {
   'Informe a chave do Azure': 'Enter the Azure key',
   'Região do Azure inválida': 'Invalid Azure region',
   'Configure o provedor antes de testar': 'Configure the provider before testing',
-  'Configure a chave de criptografia do servidor (ENCRYPTION_KEY) para guardar credenciais':
-    'Set the server encryption key (ENCRYPTION_KEY) to store credentials',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':
     'Tool name: lowercase letters, numbers and _ (up to {n})',
   'Nome de parâmetro inválido': 'Invalid parameter name',
@@ -694,8 +692,6 @@ const ES: Record<string, string> = {
   'Informe a chave do Azure': 'Informa la clave de Azure',
   'Região do Azure inválida': 'Región de Azure no válida',
   'Configure o provedor antes de testar': 'Configura el proveedor antes de probar',
-  'Configure a chave de criptografia do servidor (ENCRYPTION_KEY) para guardar credenciais':
-    'Configura la clave de cifrado del servidor (ENCRYPTION_KEY) para guardar credenciales',
   'Nome da ferramenta: letras minúsculas, números e _ (até {n})':
     'Nombre de la herramienta: minúsculas, números y _ (hasta {n})',
   'Nome de parâmetro inválido': 'Nombre de parámetro no válido',

@@ -25,6 +25,7 @@ class TextTranslator(Protocol):
 
     async def aclose(self) -> None: ...
 
+
 LANGUAGE_NAMES = {"pt": "Brazilian Portuguese", "en": "English", "es": "Spanish"}
 MAX_CACHE_ENTRIES = 512
 MIN_OUTPUT_TOKENS = 512

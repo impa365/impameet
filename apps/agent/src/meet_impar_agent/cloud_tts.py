@@ -58,7 +58,7 @@ def _wav_frames(data: bytes) -> list[rtc.AudioFrame]:
     frame = rtc.AudioFrame(
         data=pcm,
         sample_rate=rate,
-        channels=1,
+        num_channels=1,
         samples_per_channel=len(pcm) // 2,
     )
     frames: list[rtc.AudioFrame] = []
@@ -80,7 +80,7 @@ def _wav_frames(data: bytes) -> list[rtc.AudioFrame]:
                 rtc.AudioFrame(
                     data=piece,
                     sample_rate=TARGET_RATE,
-                    channels=1,
+                    num_channels=1,
                     samples_per_channel=len(piece) // 2,
                 )
             )

@@ -249,13 +249,14 @@ def profile_from_platform(remote: dict[str, Any]) -> AgentProfile | None:
         else None
     )
     azure_raw = providers.get("azure")
-    azure_key = _text(azure_raw.get("key")) if isinstance(azure_raw, dict) else None
-    azure_region = _text(azure_raw.get("region")) if isinstance(azure_raw, dict) else None
+    azure_data = azure_raw if isinstance(azure_raw, dict) else {}
+    azure_key = _text(azure_data.get("key"))
+    azure_region = _text(azure_data.get("region"))
     translation_azure = (
         AzureTranslationProvider(
             key=azure_key,
             region=azure_region,
-            voices=clean_voices(azure_raw.get("voices")),
+            voices=clean_voices(azure_data.get("voices")),
         )
         if azure_key and azure_region
         else None

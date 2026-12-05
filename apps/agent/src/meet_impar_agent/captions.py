@@ -434,14 +434,16 @@ def _cloud_runtime(
             token_client=tokens,
         )
     if translation.engine == "azure":
-        provider = profile.translation_azure
-        if provider is None:
+        azure_provider = profile.translation_azure
+        if azure_provider is None:
             logger.warning("azure translation is not configured on the platform")
             return _TranslationRuntime(None)
         return _TranslationRuntime(
             translation,
-            translator=AzureTranslator(provider.key, provider.region),
-            cloud_tts=AzureTts(provider.key, provider.region, provider.voices),
+            translator=AzureTranslator(azure_provider.key, azure_provider.region),
+            cloud_tts=AzureTts(
+                azure_provider.key, azure_provider.region, azure_provider.voices
+            ),
         )
     return _TranslationRuntime(None)
 
