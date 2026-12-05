@@ -28,11 +28,11 @@ from meet_impar_agent.captions import (
     translation_from_metadata,
     translation_from_payload,
 )
+from meet_impar_agent.cloud_translation import AzureTranslator, GoogleTranslator
+from meet_impar_agent.cloud_tts import AzureTts, GoogleTts
 from meet_impar_agent.config import PlatformSettings, load_settings
 from meet_impar_agent.profile import job_mode, profile_from_platform
 from meet_impar_agent.translation import Translator
-from meet_impar_agent.cloud_translation import AzureTranslator, GoogleTranslator
-from meet_impar_agent.cloud_tts import AzureTts, GoogleTts
 
 AGENT = rtc.ParticipantKind.PARTICIPANT_KIND_AGENT
 STANDARD = rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD

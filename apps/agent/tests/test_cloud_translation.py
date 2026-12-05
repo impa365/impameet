@@ -17,7 +17,7 @@ from meet_impar_agent.config import PlatformSettings
 
 
 class Tokens:
-    def __init__(self, token: str | None = "token-123") -> None:
+    def __init__(self, token: str | None = "token-123") -> None:  # noqa: S107
         self.value = token
         self.calls = 0
 

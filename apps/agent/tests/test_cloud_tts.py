@@ -14,7 +14,7 @@ from meet_impar_agent.cloud_tts import AzureTts, GoogleTts, _wav_frames
 
 
 class Tokens:
-    def __init__(self, token: str | None = "token-123") -> None:
+    def __init__(self, token: str | None = "token-123") -> None:  # noqa: S107
         self.value = token
         self.calls = 0
 
