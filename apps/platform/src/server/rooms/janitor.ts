@@ -1,3 +1,6 @@
+import { audit } from '../audit';
+import type { Sql } from '../db';
+import { db } from '../db';
 import type { LiveKitAdmin } from '../livekit-admin';
 import { lk } from '../livekit-client';
 
@@ -19,6 +22,7 @@ export async function closeEmptyRooms(
   admin: RoomJanitorAdmin,
   emptySince: Map<string, number>,
   now = Date.now(),
+  onClosed?: (room: string) => Promise<void>,
 ): Promise<string[]> {
   const rooms = await admin.listRooms().catch(() => []);
   const open = new Set(rooms.map((r) => r.name));
@@ -45,6 +49,7 @@ export async function closeEmptyRooms(
     emptySince.delete(room.name);
     try {
       await admin.deleteRoom?.(room.name);
+      await onClosed?.(room.name).catch(() => undefined);
       closed.push(room.name);
     } catch {
       // A room that disappeared on its own is already closed; try again next tick otherwise.
@@ -52,6 +57,33 @@ export async function closeEmptyRooms(
     }
   }
   return closed;
+}
+
+/**
+ * After a meeting ends, a room that was fully open becomes "trusted": signed-in members of the
+ * organization still enter directly, but guests must knock. A room already trusted or restricted
+ * is left as it is, so a deliberate restriction is never loosened by the janitor.
+ */
+export async function restrictAfterClose(sql: Sql, livekitName: string): Promise<void> {
+  const dot = livekitName.indexOf('.');
+  if (dot <= 0) return;
+  const tenantId = livekitName.slice(0, dot);
+  const slug = livekitName.slice(dot + 1);
+  // A breakout room shares its main room's access policy.
+  if (!slug || slug.includes('~')) return;
+  const [room] = await sql<{ id: string }[]>`
+    update rooms set access = 'trusted'
+    where tenant_id = ${tenantId} and slug = ${slug} and access = 'open'
+    returning id`;
+  if (!room) return;
+  await audit(sql, {
+    tenantId,
+    actorId: null,
+    action: 'room.auto_closed',
+    target: slug,
+    meta: { access: 'trusted', reason: 'empty' },
+    ip: null,
+  });
 }
 
 let started = false;
@@ -62,7 +94,10 @@ export function startRoomJanitor(): void {
   if (started) return;
   started = true;
   const tick = async () => {
-    await closeEmptyRooms(lk(), emptySince).catch(() => undefined);
+    const sql = db();
+    await closeEmptyRooms(lk(), emptySince, Date.now(), (room) => restrictAfterClose(sql, room)).catch(
+      () => undefined,
+    );
   };
   setTimeout(() => void tick(), 15_000).unref?.();
   setInterval(() => void tick(), TICK_MS).unref?.();
