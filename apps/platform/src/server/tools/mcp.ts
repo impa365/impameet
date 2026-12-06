@@ -43,9 +43,21 @@ function repairJsonControls(text: string): string {
   let escaped = false;
   let out = '';
   for (const char of text) {
-    if (escaped) { out += char; escaped = false; continue; }
-    if (char === '\\') { out += char; escaped = true; continue; }
-    if (char === '"') { inString = !inString; out += char; continue; }
+    if (escaped) {
+      out += char;
+      escaped = false;
+      continue;
+    }
+    if (char === '\\') {
+      out += char;
+      escaped = true;
+      continue;
+    }
+    if (char === '"') {
+      inString = !inString;
+      out += char;
+      continue;
+    }
     if (inString && char.charCodeAt(0) < 0x20) {
       out += `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`;
     } else out += char;
@@ -94,9 +106,12 @@ function replyTo(res: OutboundResponse, id: number): RpcMessage {
     try {
       messages = parseMessages(res.body);
     } catch {
-      const preview = res.body.slice(0, 240).replace(/[\\u0000-\\u001f\\u007f]/g, (char) =>
-        `\\\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
-      );
+      const preview = res.body
+        .slice(0, 240)
+        .replace(
+          /[\\u0000-\\u001f\\u007f]/g,
+          (char) => `\\\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+        );
       throw new ToolNetworkError(
         `O servidor MCP respondeu algo que não é JSON-RPC (content-type=${res.headers['content-type'] ?? 'ausente'}; body=${preview})`,
       );
@@ -147,7 +162,7 @@ export class McpSession {
       this.policy,
     );
     if (res.status === 401 || res.status === 403)
-        throw new ToolNetworkError(`O servidor MCP recusou as credenciais (HTTP ${res.status})`);
+      throw new ToolNetworkError(`O servidor MCP recusou as credenciais (HTTP ${res.status})`);
     if (res.status < 200 || res.status >= 300)
       throw new ToolNetworkError(`O servidor MCP respondeu HTTP ${res.status}`);
     this.sessionId = res.headers['mcp-session-id'] ?? this.sessionId;

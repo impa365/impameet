@@ -129,7 +129,9 @@ function mcp(req: http.IncomingMessage, res: http.ServerResponse, body: string) 
     const protocol = req.headers['mcp-protocol-version'];
     if (protocol !== '2025-03-26') {
       res.writeHead(400, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ jsonrpc: '2.0', id: msg.id, error: { message: 'unsupported protocol' } }));
+      return res.end(
+        JSON.stringify({ jsonrpc: '2.0', id: msg.id, error: { message: 'unsupported protocol' } }),
+      );
     }
     res.writeHead(200, { 'content-type': 'application/json', 'mcp-session-id': 'sess-1' });
     return res.end(
