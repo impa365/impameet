@@ -62,11 +62,7 @@ export function MeetTile() {
     localCamera && isTrackReference(trackRef)
       ? trackRef.publication.track?.mediaStreamTrack.getSettings().facingMode
       : undefined;
-  const mirrorClass = localCamera
-    ? facing === 'environment'
-      ? 'meet-unmirror'
-      : 'meet-mirror'
-    : undefined;
+  const mirrorClass = localCamera ? (facing === 'environment' ? 'meet-unmirror' : 'meet-mirror') : undefined;
   const label = participant.isLocal ? t('room.nameYou', { name }) : name;
   const agent = participant.isAgent;
   const agentSilent = agent && attributes?.[AGENT_MUTED_ATTRIBUTE] === 'true';
@@ -108,9 +104,7 @@ export function MeetTile() {
   return (
     <>
       <span className="sr-only">{spoken}</span>
-      {isTrackReference(trackRef) && (
-        <VideoTrack trackRef={trackRef} className={mirrorClass} aria-hidden />
-      )}
+      {isTrackReference(trackRef) && <VideoTrack trackRef={trackRef} className={mirrorClass} aria-hidden />}
       <div className="lk-participant-placeholder tile-avatar-wrap">
         <span
           className={agent ? 'tile-avatar agent' : 'tile-avatar'}
