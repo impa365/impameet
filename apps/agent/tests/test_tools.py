@@ -187,7 +187,39 @@ async def test_confirmation_must_come_from_who_asked_for_the_same_values() -> No
             "requestedBy": [ANA.identity],
         }
     ]
-    assert "Ainda não executei" in await run(raw_arguments={"id": "1"})  # each run is confirmed
+    # The model repeating the call in the same turn gets the result it already has, not a
+    # second external execution.
+    repeated = await run(raw_arguments={"id": "1"})
+    assert "concluída" in repeated
+    assert "responda à pessoa" in repeated
+    assert len(platform.runs) == 1
+
+
+async def test_a_retry_before_the_yes_does_not_restart_the_confirmation_window() -> None:
+    platform, clock = Platform(), Clock()
+    host = Host(ANA)
+    run = tool_for(platform, host, clock=clock)
+
+    assert "Ainda não executei" in await run(raw_arguments={"id": "1"})
+    clock.now += 80
+    assert "Pare de chamar" in await run(raw_arguments={"id": "1"})  # same request, still waiting
+    clock.now += 5
+    host.heard = Heard(at=clock.now, text="pode fazer", identity=ANA.identity, role="moderator")
+    clock.now += 1
+    assert "concluída" in await run(raw_arguments={"id": "1"})
+    assert len(platform.runs) == 1
+
+
+async def test_natural_confirmations_are_recognised() -> None:
+    for phrase in ("pode fazer", "confirmo", "manda ver", "está autorizado", "faz"):
+        platform, clock = Platform(), Clock()
+        host = Host(ANA)
+        run = tool_for(platform, host, clock=clock)
+        await run(raw_arguments={"id": phrase})
+        host.heard = Heard(at=clock.now + 1, text=phrase, identity=ANA.identity, role="moderator")
+        clock.now += 2
+        assert "concluída" in await run(raw_arguments={"id": phrase}), phrase
+        assert len(platform.runs) == 1, phrase
 
 
 async def test_a_no_or_a_late_yes_does_not_run_it() -> None:

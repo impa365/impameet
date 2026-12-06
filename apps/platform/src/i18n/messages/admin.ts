@@ -116,15 +116,25 @@ export default defineMessages(
       headerSaved: '•••• salvo (vazio mantém)',
       addHeader: '+ Cabeçalho',
       removeHeader: 'Remover o cabeçalho {name}',
-      accessLegend: 'Quem pode pedir para a IA usar',
+      accessLegend: 'Quem pode usar consultas e leituras',
       access: {
         moderators: 'Só moderadores da reunião (dono da sala, administradores, gestores ou membro moderando)',
         members: 'Qualquer membro da organização com login',
       },
       accessHelp:
         'Convidados nunca podem, nem se forem promovidos a moderador. Se alguém sem permissão falar no mesmo turno do pedido, a IA não executa.',
+      writeAccessLegend: 'Quem pode criar ou alterar dados',
+      writeAccessHelp:
+        'Operações que mudam algo usam esta permissão. Excluir (DELETE ou ferramenta marcada como destrutiva) continua só com moderadores.',
+      riskLabel: 'O que esta ferramenta faz',
+      risk: {
+        read: 'Só consulta (leitura)',
+        write: 'Cria ou altera dados',
+        destructive: 'Exclui ou é irreversível',
+      },
       confirmLabel: 'Pedir confirmação em voz alta antes de executar',
-      confirmHelp: 'Recomendado para ações que mudam algo (criar, apagar, enviar).',
+      confirmHelp:
+        'Recomendado para ações que mudam algo (criar, apagar, enviar). Operações que alteram dados sempre confirmam.',
       enabledLabel: 'Ativa',
       timeoutLabel: 'Tempo limite (segundos)',
       mcpToolsLegend: 'Ferramentas do servidor que a IA pode usar',
@@ -774,15 +784,25 @@ export default defineMessages(
         headerSaved: '•••• saved (empty keeps it)',
         addHeader: '+ Header',
         removeHeader: 'Remove header {name}',
-        accessLegend: 'Who can ask the AI to use it',
+        accessLegend: 'Who can use queries and reads',
         access: {
           moderators: 'Meeting moderators only (room owner, admins, managers or a member moderating)',
           members: 'Any signed-in member of the organization',
         },
         accessHelp:
           'Guests never can, even when promoted to moderator. If someone without permission speaks in the same turn as the request, the AI does not run it.',
+        writeAccessLegend: 'Who can create or change data',
+        writeAccessHelp:
+          'Operations with effects use this permission. Deleting (DELETE or a tool marked destructive) stays moderators-only.',
+        riskLabel: 'What this tool does',
+        risk: {
+          read: 'Read only',
+          write: 'Creates or changes data',
+          destructive: 'Deletes or is irreversible',
+        },
         confirmLabel: 'Ask for spoken confirmation before running',
-        confirmHelp: 'Recommended for actions that change something (create, delete, send).',
+        confirmHelp:
+          'Recommended for actions that change something (create, delete, send). Operations that change data always confirm.',
         enabledLabel: 'Active',
         timeoutLabel: 'Timeout (seconds)',
         mcpToolsLegend: 'Server tools the AI may use',
@@ -1434,7 +1454,7 @@ export default defineMessages(
         headerSaved: '•••• guardado (vacío lo mantiene)',
         addHeader: '+ Encabezado',
         removeHeader: 'Quitar el encabezado {name}',
-        accessLegend: 'Quién puede pedirle a la IA que la use',
+        accessLegend: 'Quién puede usar consultas y lecturas',
         access: {
           moderators:
             'Solo moderadores de la reunión (dueño de la sala, administradores, gestores o miembro moderando)',
@@ -1442,8 +1462,18 @@ export default defineMessages(
         },
         accessHelp:
           'Los invitados nunca pueden, ni siquiera si los promueven a moderador. Si alguien sin permiso habla en el mismo turno del pedido, la IA no la ejecuta.',
+        writeAccessLegend: 'Quién puede crear o cambiar datos',
+        writeAccessHelp:
+          'Las operaciones con efectos usan este permiso. Borrar (DELETE o una herramienta marcada como destructiva) sigue siendo solo para moderadores.',
+        riskLabel: 'Qué hace esta herramienta',
+        risk: {
+          read: 'Solo consulta (lectura)',
+          write: 'Crea o cambia datos',
+          destructive: 'Borra o es irreversible',
+        },
         confirmLabel: 'Pedir confirmación en voz alta antes de ejecutar',
-        confirmHelp: 'Recomendado para acciones que cambian algo (crear, borrar, enviar).',
+        confirmHelp:
+          'Recomendado para acciones que cambian algo (crear, borrar, enviar). Las operaciones que cambian datos siempre confirman.',
         enabledLabel: 'Activa',
         timeoutLabel: 'Tiempo límite (segundos)',
         mcpToolsLegend: 'Herramientas del servidor que la IA puede usar',

@@ -511,6 +511,85 @@ describe('external tools for AI agents', () => {
     await expectAppError(call(people.guest.identity), 403, /Convidados/);
   });
 
+  it('separates reads, writes and destructive tools by audience', async () => {
+    const { tool, run, people, kaiser, lkRoom, admin } = await setup();
+    await tool(
+      orderTool({
+        name: 'apagar_pedido',
+        method: 'DELETE',
+        url: `${base()}/orders/{{id}}`,
+        params: [{ name: 'id', type: 'string', required: true }],
+        access: 'members',
+        writeAccess: 'members',
+        confirm: false,
+      }),
+    );
+    const writeTool = await tool(
+      orderTool({
+        name: 'criar_pedido',
+        method: 'POST',
+        url: `${base()}/orders/{{id}}`,
+        params: [{ name: 'id', type: 'string', required: true }],
+        access: 'members',
+        writeAccess: 'moderators',
+        confirm: false,
+      }),
+    );
+    const member = people.member.identity;
+    await expectAppError(
+      run({ tool: 'criar_pedido', args: { id: '1' }, requestedBy: [member] }),
+      403,
+      /alteram dados/,
+    );
+    await expectAppError(
+      run({ tool: 'apagar_pedido', args: { id: '1' }, requestedBy: [member] }),
+      403,
+      /destrutivas/,
+    );
+    const denied = await sql<{ action: string; meta: Record<string, unknown> }[]>`
+      select action, meta from audit_log where action = 'agent.tool.denied' order by id desc limit 1`;
+    expect(denied[0].meta).toMatchObject({ risk: 'destructive' });
+    expect(denied[0].meta.reason).toMatch(/destrutivas/);
+
+    const offered = await workerTools(deps(), kaiser.id, lkRoom);
+    expect(offered.find((t) => t.name === 'criar_pedido')).toMatchObject({
+      access: 'moderators',
+      confirm: true,
+    });
+    expect(offered.find((t) => t.name === 'apagar_pedido')).toMatchObject({
+      access: 'moderators',
+      confirm: true,
+    });
+
+    // Once the admin opens writes to members, the write is allowed but still confirms.
+    await updateAgentTool(
+      deps(),
+      admin,
+      kaiser.id,
+      writeTool.id,
+      agentToolInput.parse(
+        orderTool({
+          name: 'criar_pedido',
+          method: 'POST',
+          url: `${base()}/orders/{{id}}`,
+          params: [{ name: 'id', type: 'string', required: true }],
+          access: 'members',
+          writeAccess: 'members',
+          confirm: false,
+        }),
+      ),
+      null,
+    );
+    expect((await run({ tool: 'criar_pedido', args: { id: '2' }, requestedBy: [member] })).ok).toBe(true);
+    expect(
+      (await workerTools(deps(), kaiser.id, lkRoom)).find((t) => t.name === 'criar_pedido'),
+    ).toMatchObject({ access: 'members', confirm: true });
+    // Destructive stays moderators-only even with writeAccess members.
+    expect(
+      (await workerTools(deps(), kaiser.id, lkRoom)).find((t) => t.name === 'apagar_pedido'),
+    ).toMatchObject({ access: 'moderators', confirm: true });
+  });
+
   it('builds bodies from the template, reports failures and keeps the model output small', async () => {
     const { tool, run, people } = await setup();
     await tool(
@@ -582,7 +661,7 @@ describe('external tools for AI agents', () => {
     const { tool, admin, kaiser } = await setup();
     const saved = await tool({
       kind: 'mcp',
-      name: 'broken-mcp',
+      name: 'broken_mcp',
       description: 'Servidor MCP',
       url: `${base()}/mcp`,
       headers: [{ name: 'Authorization', value: 'Bearer mcp-secret' }],
@@ -596,7 +675,7 @@ describe('external tools for AI agents', () => {
       saved.id,
       agentToolInput.parse({
         kind: 'mcp',
-        name: 'broken-mcp',
+        name: 'broken_mcp',
         description: 'Servidor MCP',
         url: `${base()}/mcp`,
         headers: [{ name: 'Authorization', value: 'Bearer mcp-secret' }],
@@ -616,6 +695,7 @@ describe('external tools for AI agents', () => {
       headers: [{ name: 'Authorization', value: 'Bearer mcp-secret' }],
     });
     const listed = await testAgentTool(deps(), admin, kaiser.id, saved.id, {});
+    expect(listed).toMatchObject({ ok: true });
     expect(listed.tools?.map((t) => t.name)).toEqual(['buscar_cliente', 'apagar_tudo']);
     // nothing picked yet: the agent gets nothing from this server
     expect(await workerTools(deps(), kaiser.id, lkRoom)).toEqual([]);
@@ -631,6 +711,7 @@ describe('external tools for AI agents', () => {
         description: 'CRM da empresa',
         url: `${base()}/mcp`,
         mcpTools: ['buscar_cliente'],
+        mcpToolPolicies: { buscar_cliente: 'read' },
         access: 'members',
         confirm: false,
       }),
@@ -664,9 +745,43 @@ describe('external tools for AI agents', () => {
       run({ tool: 'crm__buscar_cliente', args: {}, requestedBy: [people.guest.identity] }),
       403,
     );
+
+    // Per MCP tool: reads can serve members; destructive tools stay moderators-only.
+    await updateAgentTool(
+      deps(),
+      admin,
+      kaiser.id,
+      saved.id,
+      agentToolInput.parse({
+        kind: 'mcp',
+        name: 'crm',
+        description: 'CRM da empresa',
+        url: `${base()}/mcp`,
+        mcpTools: ['buscar_cliente', 'apagar_tudo'],
+        mcpToolPolicies: { buscar_cliente: 'read', apagar_tudo: 'destructive' },
+        access: 'members',
+        writeAccess: 'members',
+        confirm: false,
+      }),
+      null,
+    );
+    const scoped = await workerTools(deps(), kaiser.id, lkRoom);
+    expect(scoped.find((t) => t.name === 'crm__buscar_cliente')).toMatchObject({
+      access: 'members',
+      confirm: false,
+    });
+    expect(scoped.find((t) => t.name === 'crm__apagar_tudo')).toMatchObject({
+      access: 'moderators',
+      confirm: true,
+    });
+    await expectAppError(
+      run({ tool: 'crm__apagar_tudo', args: {}, requestedBy: [people.member.identity] }),
+      403,
+      /destrutivas/,
+    );
     const call = seen.find((s) => s.body.includes('tools/call'));
     expect(call?.headers['mcp-session-id']).toBe('sess-1');
-    expect(call?.headers['mcp-protocol-version']).toBe('2025-06-18');
+    expect(call?.headers['mcp-protocol-version']).toBe('2025-03-26');
 
     // another organization's room, or a room without this agent, gets nothing
     await expectAppError(workerTools(deps(), kaiser.id, 'other-tenant.aula'), 404);

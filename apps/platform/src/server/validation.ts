@@ -872,6 +872,7 @@ export const translationProviderTestInput = z.object({
 
 export const TOOL_KINDS = ['http', 'mcp'] as const;
 export const TOOL_ACCESS = ['moderators', 'members'] as const;
+export const TOOL_RISK = ['read', 'write', 'destructive'] as const;
 export const TOOL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 export const TOOL_PARAM_TYPES = ['string', 'number', 'integer', 'boolean'] as const;
 export const MAX_TOOLS_PER_AGENT = 20;
@@ -920,6 +921,8 @@ const toolCommon = {
   name: toolName,
   enabled: z.boolean().default(true),
   access: z.enum(TOOL_ACCESS).default('moderators'),
+  /** Who may use operations that change data; destructive ones always need moderators. */
+  writeAccess: z.enum(TOOL_ACCESS).default('moderators'),
   confirm: z.boolean().default(true),
   url: z.string().trim().min(1, 'Informe a URL').max(2000, 'URL muito longa'),
   timeoutMs: z.number().int().min(1000).max(30000).default(10000),
@@ -962,6 +965,8 @@ export const agentToolInput = z.discriminatedUnion('kind', [
       .max(100)
       .default([])
       .transform((ts) => [...new Set(ts)]),
+    /** What each picked tool does; an unlisted tool is treated as a write. */
+    mcpToolPolicies: z.record(z.string().min(1).max(128), z.enum(TOOL_RISK)).default({}),
   }),
 ]);
 

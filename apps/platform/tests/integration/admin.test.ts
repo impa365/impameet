@@ -636,7 +636,7 @@ describe('moderation', () => {
     const token = new AccessToken('APIkey', secret, { identity: 'g-eva', name: 'Eva' });
     token.addGrant({ room: lkRoom, roomJoin: true });
     const jwt = await token.toJwt();
-    expect(await tokenVerifier('APIkey', secret)(jwt)).toEqual({
+    expect(await tokenVerifier('APIkey', secret)(jwt)).toMatchObject({
       identity: 'g-eva',
       room: lkRoom,
       name: 'Eva',

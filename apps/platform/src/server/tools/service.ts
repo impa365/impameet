@@ -12,6 +12,7 @@ import { openSecret, sealSecret } from '../security/secrets';
 import {
   MAX_TOOLS_PER_AGENT,
   type TOOL_ACCESS,
+  type TOOL_RISK,
   type agentToolInput,
   type agentToolRunInput,
 } from '../validation';
@@ -30,6 +31,7 @@ import { type NetPolicy, ToolNetworkError, assertToolUrl, outbound } from './net
 export type AgentToolInput = z.infer<typeof agentToolInput>;
 export type AgentToolRunInput = z.infer<typeof agentToolRunInput>;
 export type ToolAccess = (typeof TOOL_ACCESS)[number];
+export type ToolRisk = (typeof TOOL_RISK)[number];
 
 /** Everything that touches secrets or the network, injectable in tests. */
 export interface ToolDeps {
@@ -47,12 +49,15 @@ export interface AgentTool {
   description: string;
   enabled: boolean;
   access: ToolAccess;
+  /** Who may use operations that change data; destructive ones always need moderators. */
+  writeAccess: ToolAccess;
   confirm: boolean;
   url: string;
   method: HttpMethod | null;
   params: ToolParam[];
   bodyTemplate: string | null;
   mcpTools: string[];
+  mcpToolPolicies: Record<string, ToolRisk>;
   timeoutMs: number;
   headerNames: string[];
   createdAt: Date;
@@ -75,8 +80,9 @@ export interface WorkerTool {
 
 const COLUMNS = (sql: Sql) => sql`
   id, tenant_id as "tenantId", agent_id as "agentId", kind, name, description, enabled, access,
-  confirm, url, method, params, body_template as "bodyTemplate", mcp_tools as "mcpTools",
-  timeout_ms as "timeoutMs", header_names as "headerNames", headers_sealed as "headersSealed",
+  write_access as "writeAccess", confirm, url, method, params, body_template as "bodyTemplate",
+  mcp_tools as "mcpTools", mcp_tool_policies as "mcpToolPolicies", timeout_ms as "timeoutMs",
+  header_names as "headerNames", headers_sealed as "headersSealed",
   created_at as "createdAt", updated_at as "updatedAt"`;
 
 const aad = (tenantId: string, id: string) => `agent-tool:${tenantId}:${id}`;
@@ -163,6 +169,12 @@ function columnsFor(input: AgentToolInput) {
     params: input.kind === 'http' ? input.params : [],
     bodyTemplate: input.kind === 'http' ? input.bodyTemplate || null : null,
     mcpTools: input.kind === 'mcp' ? input.mcpTools : [],
+    mcpToolPolicies:
+      input.kind === 'mcp'
+        ? Object.fromEntries(
+            Object.entries(input.mcpToolPolicies).filter(([name]) => input.mcpTools.includes(name)),
+          )
+        : {},
   };
 }
 
@@ -189,13 +201,14 @@ export async function createAgentTool(
   const c = columnsFor(input);
   try {
     await sql`
-      insert into agent_tools (id, tenant_id, agent_id, kind, name, description, enabled, access, confirm,
-                               url, method, params, body_template, mcp_tools, timeout_ms,
-                               headers_sealed, header_names, created_by)
+      insert into agent_tools (id, tenant_id, agent_id, kind, name, description, enabled, access,
+                               write_access, confirm, url, method, params, body_template, mcp_tools,
+                               mcp_tool_policies, timeout_ms, headers_sealed, header_names, created_by)
       values (${id}, ${actor.tenantId}, ${agentId}, ${input.kind}, ${input.name}, ${c.description},
-              ${input.enabled}, ${input.access}, ${input.confirm}, ${input.url}, ${c.method},
-              ${sql.json(c.params)}, ${c.bodyTemplate}, ${c.mcpTools}, ${input.timeoutMs},
-              ${sealed}, ${Object.keys(headers)}, ${actor.id})`;
+              ${input.enabled}, ${input.access}, ${input.writeAccess}, ${input.confirm}, ${input.url},
+              ${c.method}, ${sql.json(c.params)}, ${c.bodyTemplate}, ${c.mcpTools},
+              ${sql.json(c.mcpToolPolicies)}, ${input.timeoutMs}, ${sealed}, ${Object.keys(headers)},
+              ${actor.id})`;
   } catch (err) {
     if (isUniqueViolation(err)) throw conflict('Este agente já tem uma ferramenta com esse nome');
     throw err;
@@ -205,7 +218,7 @@ export async function createAgentTool(
     actorId: actor.id,
     action: 'agent.tool.created',
     target: input.name,
-    meta: { kind: input.kind, access: input.access },
+    meta: { kind: input.kind, access: input.access, writeAccess: input.writeAccess },
     ip,
   });
   return publicView(await findStored(sql, actor.tenantId, agentId, id));
@@ -243,9 +256,10 @@ export async function updateAgentTool(
   try {
     await sql`
       update agent_tools set name = ${input.name}, description = ${c.description},
-        enabled = ${input.enabled}, access = ${input.access}, confirm = ${input.confirm},
-        url = ${input.url}, method = ${c.method}, params = ${sql.json(c.params)},
-        body_template = ${c.bodyTemplate}, mcp_tools = ${c.mcpTools}, timeout_ms = ${input.timeoutMs},
+        enabled = ${input.enabled}, access = ${input.access}, write_access = ${input.writeAccess},
+        confirm = ${input.confirm}, url = ${input.url}, method = ${c.method},
+        params = ${sql.json(c.params)}, body_template = ${c.bodyTemplate}, mcp_tools = ${c.mcpTools},
+        mcp_tool_policies = ${sql.json(c.mcpToolPolicies)}, timeout_ms = ${input.timeoutMs},
         headers_sealed = ${sealed}, header_names = ${names}, updated_at = now()
       where id = ${id} and agent_id = ${agentId} and tenant_id = ${actor.tenantId}`;
   } catch (err) {
@@ -258,7 +272,7 @@ export async function updateAgentTool(
     actorId: actor.id,
     action: 'agent.tool.updated',
     target: input.name,
-    meta: { kind: input.kind, access: input.access, enabled: input.enabled },
+    meta: { kind: input.kind, access: input.access, writeAccess: input.writeAccess, enabled: input.enabled },
     ip,
   });
   return publicView(await findStored(sql, actor.tenantId, agentId, id));
@@ -360,6 +374,34 @@ function boundedSchema(schema: Record<string, unknown>): Record<string, unknown>
   return JSON.stringify(out).length <= MAX_SCHEMA_CHARS ? out : null;
 }
 
+/** What an operation does: reads are safe, writes change data, destructive ones remove it. */
+export function toolRisk(
+  tool: Pick<AgentTool, 'kind' | 'method' | 'mcpToolPolicies'>,
+  serverTool?: string,
+): ToolRisk {
+  if (tool.kind === 'http') {
+    if (tool.method === 'DELETE') return 'destructive';
+    if (tool.method === 'GET') return 'read';
+    return 'write';
+  }
+  return tool.mcpToolPolicies[serverTool ?? ''] ?? 'write';
+}
+
+/**
+ * The effective policy for one operation. Destructive tools are always moderators-only and every
+ * write asks for confirmation, regardless of the admin's confirm toggle; reads follow the room's
+ * access setting.
+ */
+export function toolPolicy(
+  tool: Pick<AgentTool, 'kind' | 'method' | 'access' | 'writeAccess' | 'confirm' | 'mcpToolPolicies'>,
+  serverTool?: string,
+): { risk: ToolRisk; access: ToolAccess; confirm: boolean } {
+  const risk = toolRisk(tool, serverTool);
+  const access =
+    risk === 'read' ? tool.access : risk === 'write' ? tool.writeAccess : ('moderators' as const);
+  return { risk, access, confirm: risk === 'read' ? tool.confirm : true };
+}
+
 /** The tools the agent offers the model in this room (MCP servers that fail are left out). */
 export async function workerTools(deps: ToolDeps, agentId: string, lkRoom: string): Promise<WorkerTool[]> {
   const { agent } = await agentInRoom(deps.sql, agentId, lkRoom);
@@ -369,12 +411,13 @@ export async function workerTools(deps: ToolDeps, agentId: string, lkRoom: strin
   const out: WorkerTool[] = [];
   for (const t of rows) {
     if (t.kind === 'http') {
+      const policy = toolPolicy(t);
       out.push({
         name: t.name,
         description: t.description,
         parameters: paramsSchema(t.params),
-        confirm: t.confirm,
-        access: t.access,
+        confirm: policy.confirm,
+        access: policy.access,
       });
       continue;
     }
@@ -392,12 +435,13 @@ export async function workerTools(deps: ToolDeps, agentId: string, lkRoom: strin
       if (!t.mcpTools.includes(s.name)) continue;
       const parameters = boundedSchema(s.inputSchema);
       if (!parameters) continue;
+      const policy = toolPolicy(t, s.name);
       out.push({
         name: mcpToolName(t.name, s.name),
         description: [t.description, s.description].filter(Boolean).join(' — ').slice(0, 1000),
         parameters,
-        confirm: t.confirm,
-        access: t.access,
+        confirm: policy.confirm,
+        access: policy.access,
       });
     }
   }
@@ -415,6 +459,7 @@ async function assertRequesters(
   lkRoom: string,
   room: { tenantId: string; ownerId: string | null },
   access: ToolAccess,
+  risk: ToolRisk,
   identities: string[],
 ): Promise<{ actorId: string; names: string[] }> {
   const live = await lk.listParticipants(lkRoom);
@@ -430,8 +475,13 @@ async function assertRequesters(
     if (!user) throw forbidden('Convidados não podem pedir para a IA usar ferramentas');
     const moderates =
       room.ownerId === userId || user.role === 'admin' || user.role === 'manager' || p.role === 'moderator';
-    if (access === 'moderators' && !moderates)
+    if (access === 'moderators' && !moderates) {
+      if (risk === 'destructive')
+        throw forbidden('Só moderadores podem pedir operações destrutivas para a IA');
+      if (risk === 'write')
+        throw forbidden('Só moderadores podem pedir operações que alteram dados para a IA');
       throw forbidden('Só moderadores da reunião podem pedir para a IA usar essa ferramenta');
+    }
     names.push(p.name);
     actorId ??= userId;
   }
@@ -462,9 +512,46 @@ export async function runAgentTool(
     }
   }
   if (!tool) throw notFound('Ferramenta não encontrada');
-  assertAgentActions(room);
+  const policy = toolPolicy(tool, serverTool);
+  const auditDenied = async (reason: string) => {
+    const actorId = input.requestedBy.map((identity) => identityUserId(identity)).find(Boolean) ?? null;
+    await audit(deps.sql, {
+      tenantId: room.tenantId,
+      actorId,
+      action: 'agent.tool.denied',
+      target: `${room.slug}:${input.tool}`,
+      meta: {
+        via: 'ai',
+        agent: agent.name,
+        risk: policy.risk,
+        access: policy.access,
+        reason: reason.slice(0, 300),
+        requestedBy: input.requestedBy.join(', ').slice(0, 200),
+      },
+    }).catch(() => undefined);
+  };
+  try {
+    assertAgentActions(room);
+  } catch (err) {
+    if (err instanceof AppError && err.status === 403) await auditDenied(err.message);
+    throw err;
+  }
 
-  const who = await assertRequesters(deps.sql, lk, input.room, room, tool.access, input.requestedBy);
+  let who: { actorId: string; names: string[] };
+  try {
+    who = await assertRequesters(
+      deps.sql,
+      lk,
+      input.room,
+      room,
+      policy.access,
+      policy.risk,
+      input.requestedBy,
+    );
+  } catch (err) {
+    if (err instanceof AppError && err.status === 403) await auditDenied(err.message);
+    throw err;
+  }
   if (!runsPerRoom.take(`${agent.id}:${input.room}`) || !runsPerTool.take(`${tool.id}:${input.room}`))
     throw tooManyRequests();
 
@@ -487,6 +574,8 @@ export async function runAgentTool(
     meta: {
       via: 'ai',
       agent: agent.name,
+      risk: policy.risk,
+      access: policy.access,
       requestedBy: who.names.join(', ').slice(0, 200),
       ok: result.ok,
       status: result.status ?? null,
