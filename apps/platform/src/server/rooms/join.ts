@@ -10,6 +10,7 @@ import {
 } from '@/lib/audience';
 import type { RoomTranslation } from '@/lib/translation';
 import { translatedAudio } from '@/lib/translation';
+import { TrackSource } from 'livekit-server-sdk';
 import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
 import type { Sql } from '../db';
@@ -47,6 +48,10 @@ export interface RoomPolicies {
   chat: ChatPolicy;
   publish: PublishPolicy;
   qa: QaPolicy;
+  audio: boolean;
+  video: boolean;
+  screen: boolean;
+  chatImages: boolean;
 }
 
 export const POLICY_TOPIC = 'impa.policy';
@@ -54,7 +59,18 @@ export const POLICY_TOPIC = 'impa.policy';
 export const AGENT_SETTINGS_TOPIC = 'impa.agent';
 
 export function roomPolicies(
-  room: Pick<Room, 'boardPolicy' | 'pollsPolicy' | 'chatPolicy' | 'publishPolicy' | 'qaPolicy'>,
+  room: Pick<
+    Room,
+    | 'boardPolicy'
+    | 'pollsPolicy'
+    | 'chatPolicy'
+    | 'publishPolicy'
+    | 'qaPolicy'
+    | 'allowAudio'
+    | 'allowVideo'
+    | 'allowScreen'
+    | 'chatImages'
+  >,
 ): RoomPolicies {
   return {
     board: room.boardPolicy,
@@ -62,6 +78,10 @@ export function roomPolicies(
     chat: room.chatPolicy,
     publish: room.publishPolicy,
     qa: room.qaPolicy,
+    audio: room.allowAudio,
+    video: room.allowVideo,
+    screen: room.allowScreen,
+    chatImages: room.chatImages,
   };
 }
 
@@ -75,6 +95,19 @@ export function tierCapabilities(
     canChat: canChat(tier, room.chatPolicy),
     canAsk: canAsk(tier, room.qaPolicy),
   };
+}
+
+/** The exact media sources this tier may publish, after the room's global switches. */
+export function publishSourcesFor(
+  room: Pick<Room, 'publishPolicy' | 'allowAudio' | 'allowVideo' | 'allowScreen'>,
+  tier: ParticipantTier,
+): TrackSource[] {
+  if (!canPublish(tier, room.publishPolicy)) return [];
+  return [
+    ...(room.allowAudio ? [TrackSource.MICROPHONE] : []),
+    ...(room.allowVideo ? [TrackSource.CAMERA] : []),
+    ...(room.allowScreen ? [TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO] : []),
+  ];
 }
 
 /** Token for one participant, honouring the room's and the plan's limits. */
@@ -95,6 +128,8 @@ export async function grantJoin(
   const agents = withAgent ? await roomAgents(sql, room) : [];
   const tier = who.tier ?? baseTier(who.role);
   const capabilities = tierCapabilities(room, tier);
+  const sources = publishSourcesFor(room, tier);
+  const canPublishNow = capabilities.canPublish && sources.length > 0;
   const voices =
     translatedAudio(room.translationMode) && room.translationEngine === 'fish'
       ? await listTranslationVoices(sql, room.tenantId)
@@ -108,7 +143,8 @@ export async function grantJoin(
     displayName: who.displayName,
     role: who.role,
     tier,
-    canPublish: capabilities.canPublish,
+    canPublish: canPublishNow,
+    publishSources: sources,
     canPublishData: capabilities.canChat,
     orgRole: who.orgRole,
     agentName: agents.length > 0 ? cfg.agentName : undefined,
@@ -123,6 +159,7 @@ export async function grantJoin(
     role: who.role,
     tier,
     ...capabilities,
+    canPublish: canPublishNow,
     qaEnabled: room.qaPolicy !== 'off',
     roomName: room.name,
     policies: roomPolicies(room),

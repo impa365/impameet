@@ -50,6 +50,12 @@ export interface Room {
   agentActions: boolean;
   /** The meeting is transcribed end-to-end; viewers still choose whether to see live captions. */
   autoTranscript: boolean;
+  /** Global source switches; the tier publish policy still applies on top. */
+  allowAudio: boolean;
+  allowVideo: boolean;
+  allowScreen: boolean;
+  /** Image attachments in the in-call chat. */
+  chatImages: boolean;
   /** Live translation mode: off, captions, dubbing or both. */
   translationMode: TranslationMode;
   /** One engine per room; each viewer picks the language, not the engine or voice. */
@@ -77,7 +83,8 @@ const ROOM_COLUMNS = (sql: Sql) => sql`
   access, board_policy as "boardPolicy", polls_policy as "pollsPolicy",
   chat_policy as "chatPolicy", publish_policy as "publishPolicy", qa_policy as "qaPolicy",
   thinking_sound as "thinkingSound", agent_actions as "agentActions",
-  auto_transcript as "autoTranscript",
+  auto_transcript as "autoTranscript", allow_audio as "allowAudio",
+  allow_video as "allowVideo", allow_screen as "allowScreen", chat_images as "chatImages",
   translation_mode as "translationMode", translation_engine as "translationEngine",
   translation_languages as "translationLanguages",
   array(select ra.agent_id::text from room_agents ra where ra.room_id = rooms.id
@@ -201,12 +208,14 @@ export async function createRoom(
         insert into rooms (tenant_id, owner_id, slug, name, password_hash, allow_guests,
                            access, board_policy, polls_policy, chat_policy, publish_policy,
                            qa_policy, thinking_sound, agent_actions, auto_transcript,
+                           allow_audio, allow_video, allow_screen, chat_images,
                            translation_mode, translation_engine, translation_languages,
                            max_participants, studio)
         values (${user.tenantId}, ${user.id}, ${slug}, ${input.name}, ${passwordHash},
                 ${input.allowGuests}, ${input.access}, ${input.boardPolicy}, ${input.pollsPolicy},
                 ${input.chatPolicy}, ${input.publishPolicy}, ${input.qaPolicy},
                 ${input.thinkingSound}, ${input.agentActions}, ${input.autoTranscript},
+                ${input.allowAudio}, ${input.allowVideo}, ${input.allowScreen}, ${input.chatImages},
                 ${input.translationMode}, ${input.translationEngine}, ${translationLanguages},
                 ${input.maxParticipants ?? null}, ${input.studio})
         returning id`;
@@ -287,6 +296,10 @@ export async function updateRoom(
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript),
+      allow_audio = coalesce(${patch.allowAudio ?? null}::boolean, allow_audio),
+      allow_video = coalesce(${patch.allowVideo ?? null}::boolean, allow_video),
+      allow_screen = coalesce(${patch.allowScreen ?? null}::boolean, allow_screen),
+      chat_images = coalesce(${patch.chatImages ?? null}::boolean, chat_images),
       translation_mode = coalesce(${patch.translationMode ?? null}::text, translation_mode),
       translation_engine = coalesce(${patch.translationEngine ?? null}::text, translation_engine),
       translation_languages = case when ${patch.translationLanguages !== undefined}::boolean

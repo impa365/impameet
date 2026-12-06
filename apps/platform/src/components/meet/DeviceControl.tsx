@@ -80,10 +80,12 @@ export function DeviceControl({
   kind,
   onEffects,
   onError,
+  disabled = false,
 }: {
   kind: 'audio' | 'video';
   onEffects?: () => void;
   onError?: (message: string) => void;
+  disabled?: boolean;
 }) {
   const t = useT();
   const audio = kind === 'audio';
@@ -110,9 +112,13 @@ export function DeviceControl({
   const close = useCallback(() => setOpen(false), []);
   useDismiss(anchor, open, close);
 
-  const label = audio
-    ? `${enabled ? t('room.device.micOff') : t('room.device.micOn')} (Ctrl + D)`
-    : `${enabled ? t('room.device.camOff') : t('room.device.camOn')} (Ctrl + E)`;
+  const label = disabled
+    ? audio
+      ? t('room.device.audioBlocked')
+      : t('room.device.videoBlocked')
+    : audio
+      ? `${enabled ? t('room.device.micOff') : t('room.device.micOn')} (Ctrl + D)`
+      : `${enabled ? t('room.device.camOff') : t('room.device.camOn')} (Ctrl + E)`;
   const settings = audio ? t('room.device.audioSettings') : t('room.device.videoSettings');
 
   const reportError = useCallback(
@@ -151,6 +157,7 @@ export function DeviceControl({
         aria-label={settings}
         aria-expanded={open}
         data-tip={settings}
+        disabled={disabled}
         onClick={() => setOpen(!open)}
       >
         <Icon name="keyboard_arrow_up" size={20} />
@@ -159,7 +166,7 @@ export function DeviceControl({
         className="split-face"
         aria-label={label}
         data-tip={label}
-        disabled={pending}
+        disabled={pending || disabled}
         onClick={doToggle}
       >
         <Icon name={audio ? (enabled ? 'mic' : 'mic_off') : enabled ? 'videocam' : 'videocam_off'} />

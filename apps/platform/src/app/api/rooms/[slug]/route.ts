@@ -9,6 +9,7 @@ import { limits } from '@/server/limits';
 import { currentUser } from '@/server/request';
 import { livekitRoomName } from '@/server/livekit';
 import { AGENT_SETTINGS_TOPIC, POLICY_TOPIC, roomPolicies } from '@/server/rooms/join';
+import { syncMediaPermissions } from '@/server/moderation/service';
 import { currentBreakouts } from '@/server/breakouts/service';
 import { deleteRoom, updateRoom } from '@/server/rooms/service';
 import { translationEngineAvailability } from '@/server/translation/providers';
@@ -49,11 +50,18 @@ export async function PATCH(
       patch.pollsPolicy !== undefined ||
       patch.chatPolicy !== undefined ||
       patch.publishPolicy !== undefined ||
-      patch.qaPolicy !== undefined
+      patch.qaPolicy !== undefined ||
+      patch.allowAudio !== undefined ||
+      patch.allowVideo !== undefined ||
+      patch.allowScreen !== undefined ||
+      patch.chatImages !== undefined
     ) {
       void lk()
         .sendData(livekitRoomName(room.tenantId, room.slug), JSON.stringify(roomPolicies(room)), POLICY_TOPIC)
         .catch(() => undefined);
+    }
+    if (patch.allowAudio !== undefined || patch.allowVideo !== undefined || patch.allowScreen !== undefined) {
+      await syncMediaPermissions(lk(), room).catch(() => undefined);
     }
     if (patch.thinkingSound !== undefined || patch.agentActions !== undefined) {
       const settings = { thinkingSound: room.thinkingSound, agentActions: room.agentActions };
