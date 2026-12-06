@@ -8,6 +8,7 @@ import { setRequireHistory } from '@/server/history/policy';
 import { clientIp, handle, json, readJson } from '@/server/http';
 import { livekitRoomName } from '@/server/livekit';
 import { lk } from '@/server/livekit-client';
+import { POLICY_TOPIC, roomPolicies } from '@/server/rooms/join';
 import { findRoom } from '@/server/rooms/service';
 import { securityPolicyInput } from '@/server/validation';
 
@@ -41,14 +42,17 @@ export async function PUT(req: Request): Promise<Response> {
     if (patch.required !== undefined) await setRequireMfa(db(), actor, patch.required, ip);
     if (patch.requireHistory !== undefined) {
       await setRequireHistory(db(), actor, patch.requireHistory, ip);
-      // Meetings already running also start being saved, not only the next ones.
-      if (patch.requireHistory) void startHistoryInLiveRooms(actor).catch(() => undefined);
+      // Meetings already running also change right away: the note and, when on, the recording.
+      void syncHistoryPolicyInLiveRooms(actor, patch.requireHistory).catch(() => undefined);
     }
     return json({ ok: true });
   });
 }
 
-async function startHistoryInLiveRooms(actor: { id: string; tenantId: string }): Promise<void> {
+async function syncHistoryPolicyInLiveRooms(
+  actor: { id: string; tenantId: string },
+  enabled: boolean,
+): Promise<void> {
   const sql = db();
   const open = new Map(
     (
@@ -63,6 +67,11 @@ async function startHistoryInLiveRooms(actor: { id: string; tenantId: string }):
     if (!room) continue;
     const name = livekitRoomName(room.tenantId, room.slug);
     if (!open.get(name)) continue;
-    await ensureCaptions(sql, lk(), config().agentName, room, actor.id, null).catch(() => undefined);
+    if (enabled) {
+      await ensureCaptions(sql, lk(), config().agentName, room, actor.id, null).catch(() => undefined);
+    }
+    await lk()
+      .sendData(name, JSON.stringify(roomPolicies(room)), POLICY_TOPIC)
+      .catch(() => undefined);
   }
 }
