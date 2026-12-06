@@ -47,11 +47,20 @@ function DeviceList({
 }
 
 /** The mobile "flip camera" shortcut: cycles through the cameras the browser reports. */
-function FlipCamera({ onPicked, onError }: { onPicked: (id: string) => void; onError?: (message: string) => void }) {
+function FlipCamera({
+  onPicked,
+  onError,
+}: {
+  onPicked: (id: string) => void;
+  onError?: (message: string) => void;
+}) {
   const t = useT();
   const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: 'videoinput' });
   if (devices.length < 2) return null;
-  const index = Math.max(0, devices.findIndex((device) => device.deviceId === activeDeviceId));
+  const index = Math.max(
+    0,
+    devices.findIndex((device) => device.deviceId === activeDeviceId),
+  );
   const next = devices[(index + 1) % devices.length];
   return (
     <button

@@ -109,7 +109,10 @@ function MobileCameraFlip() {
   const t = useT();
   const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: 'videoinput' });
   if (devices.length < 2) return null;
-  const index = Math.max(0, devices.findIndex((device) => device.deviceId === activeDeviceId));
+  const index = Math.max(
+    0,
+    devices.findIndex((device) => device.deviceId === activeDeviceId),
+  );
   const next = devices[(index + 1) % devices.length];
   return (
     <button

@@ -557,8 +557,7 @@ export default defineMessages(
         videoSettings: 'Video settings',
         applyEffects: 'Apply visual effects',
         flipCamera: 'Flip camera',
-        speakerUnsupported:
-          'This browser leaves audio output to the system (speaker, phone or Bluetooth).',
+        speakerUnsupported: 'This browser leaves audio output to the system (speaker, phone or Bluetooth).',
         speakerHint:
           'On a phone, use the system volume/output controls to choose speaker, phone or Bluetooth.',
         micBlocked:

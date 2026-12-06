@@ -148,7 +148,8 @@ export function MeetBar(props: {
     captureOptions: { audio: true, selfBrowserSurface: 'include' },
   });
   const [screenOk, setScreenOk] = useState(false);
-  useEffect(() => setScreenOk(canShareScreen()), []);  const panelButton = (
+  useEffect(() => setScreenOk(canShareScreen()), []);
+  const panelButton = (
     id: PanelId,
     icon: IconName,
     label: string,
