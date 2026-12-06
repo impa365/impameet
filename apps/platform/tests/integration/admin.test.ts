@@ -1433,6 +1433,16 @@ describe('moderation by an AI agent', () => {
     ).toMatchObject({ via: 'ai', affected: 2, requestedBy: 'Ana' });
   });
 
+  it('lets an organization admin ask even when the room role is participant', async () => {
+    const { act, lk, lkRoom, tenant } = await setup(['mute']);
+    const chef = await addUser(tenant, 'chefe@acme.test', 'admin');
+    const participant = lk.participant(`u-${chef.id}-q1`, { name: 'Chefe', role: 'participant' });
+    lk.rooms.get(lkRoom)!.push(participant);
+    expect(await act({ action: 'mute', target: 'g-john', requestedBy: participant.identity })).toEqual({
+      done: 'João teve o microfone silenciado',
+    });
+  });
+
   it('only works in rooms the agent was put in, of its own organization', async () => {
     const { kaiser, lk, tenant } = await setup(['remove']);
     await expectAppError(agentModerationView(db(), lk, kaiser.id, `${tenant.id}.outra-sala`), 404);
