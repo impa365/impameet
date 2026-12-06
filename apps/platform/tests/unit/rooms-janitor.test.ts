@@ -50,6 +50,20 @@ describe('empty room janitor', () => {
     expect(since.has('t1.sala')).toBe(false);
   });
 
+  it('hands the closed room to the callback that changes its access', async () => {
+    const admin = new Rooms();
+    admin.rooms = [room('t1.sala', 0)];
+    const since = new Map<string, number>();
+    const closed: string[] = [];
+    await closeEmptyRooms(admin, since, 0, async (name) => {
+      closed.push(name);
+    });
+    await closeEmptyRooms(admin, since, EMPTY_ROOM_TTL_MS, async (name) => {
+      closed.push(name);
+    });
+    expect(closed).toEqual(['t1.sala']);
+  });
+
   it('keeps counting while somebody is in the room', async () => {
     const admin = new Rooms();
     admin.rooms = [room('t1.sala', 1)];

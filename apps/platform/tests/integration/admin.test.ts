@@ -17,6 +17,7 @@ import {
 import { AppError } from '@/server/errors';
 import type { LiveKitAdmin, LiveParticipant } from '@/server/livekit-admin';
 import { decide, entryStatus, pendingRequests, requestEntry } from '@/server/lobby/service';
+import { livekitRoomName } from '@/server/livekit';
 import { agentModerate, agentModerationView, identityUserId } from '@/server/moderation/agent';
 import {
   type VerifyToken,
@@ -36,6 +37,7 @@ import {
   setInvites,
   updateRoom,
 } from '@/server/rooms/service';
+import { restrictAfterClose } from '@/server/rooms/janitor';
 import { hashPassword } from '@/server/security/password';
 import {
   assertNotPlatformPermission,
@@ -1233,6 +1235,25 @@ describe('room access, as in Google Meet', () => {
     );
     expect(open.boardPolicy).toBe('moderators');
     expect(await entersDirectly(db(), open, null, 'guest')).toBe(true);
+  });
+
+  it('turns an open room trusted after it closes empty, without loosening a restricted one', async () => {
+    const { user, tenant } = await org('lock');
+    const room = await createRoom(db(), user, R({ name: 'Aberta', access: 'open' }), null);
+    await restrictAfterClose(db(), livekitRoomName(tenant.id, room.slug));
+    let [row] = await sql<{ access: string }[]>`select access from rooms where id = ${room.id}`;
+    expect(row.access).toBe('trusted');
+
+    await updateRoom(db(), user, room.slug, { access: 'restricted' }, null);
+    await restrictAfterClose(db(), livekitRoomName(tenant.id, room.slug));
+    [row] = await sql<{ access: string }[]>`select access from rooms where id = ${room.id}`;
+    expect(row.access).toBe('restricted');
+
+    // A breakout room is part of the main room and must not change its access twice.
+    await updateRoom(db(), user, room.slug, { access: 'open' }, null);
+    await restrictAfterClose(db(), `${livekitRoomName(tenant.id, room.slug)}~1`);
+    [row] = await sql<{ access: string }[]>`select access from rooms where id = ${room.id}`;
+    expect(row.access).toBe('open');
   });
 });
 
