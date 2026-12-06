@@ -27,6 +27,7 @@ interface Participant {
   handRaised: boolean;
   audioMuted: boolean;
   videoMuted: boolean;
+  micBlocked: boolean;
   sharingScreen: boolean;
 }
 
@@ -53,10 +54,13 @@ export function ModerationView({
   slug,
   token,
   fallback,
+  onPrivateChat,
 }: {
   slug: string;
   token: string;
   fallback: ReactNode;
+  /** Opens a private conversation with someone in the meeting. */
+  onPrivateChat?: (identity: string, name: string) => void;
 }) {
   const t = useT();
   const { localParticipant } = useLocalParticipant();
@@ -146,6 +150,15 @@ export function ModerationView({
                   {t('room.moderation.stopAllScreens')}
                 </button>
               )}
+              {state.organizer && (
+                <button
+                  className="btn danger small"
+                  onClick={() => window.confirm(t('room.moderation.closeConfirm')) && act('close_room')}
+                >
+                  <Icon name="call_end" size={18} />
+                  {t('room.moderation.closeAll')}
+                </button>
+              )}
             </div>
             <p className="muted small-print">{t('room.volume.hint')}</p>
             {[...state.participants]
@@ -161,6 +174,16 @@ export function ModerationView({
                   <span className="person-actions">
                     {p.identity !== localParticipant.identity && (
                       <PersonVolumeControl identity={p.identity} name={p.name} />
+                    )}
+                    {p.identity !== localParticipant.identity && !p.isAgent && onPrivateChat && (
+                      <button
+                        className="icon-btn"
+                        title={t('room.privateChat.open')}
+                        aria-label={t('room.privateChat.openWith', { name: p.name })}
+                        onClick={() => onPrivateChat(p.identity, p.name)}
+                      >
+                        <Icon name="chat" size={20} />
+                      </button>
                     )}
                     {p.handRaised && <Icon name="back_hand" size={20} className="person-hand" />}
                     {p.sharingScreen && (
@@ -187,6 +210,27 @@ export function ModerationView({
                         <Icon name="mic" size={20} />
                       </button>
                     )}
+                    {!p.isAgent &&
+                      p.identity !== localParticipant.identity &&
+                      (p.micBlocked ? (
+                        <button
+                          className="icon-btn"
+                          title={t('room.moderation.unlockMic')}
+                          aria-label={t('room.moderation.unlockMicName', { name: p.name })}
+                          onClick={() => act('unblock_mic', p.identity)}
+                        >
+                          <Icon name="lock" size={20} />
+                        </button>
+                      ) : (
+                        <button
+                          className="icon-btn"
+                          title={t('room.moderation.lockMic')}
+                          aria-label={t('room.moderation.lockMicName', { name: p.name })}
+                          onClick={() => act('block_mic', p.identity)}
+                        >
+                          <Icon name="block" size={20} />
+                        </button>
+                      ))}
                     {!p.isAgent &&
                       (p.videoMuted ? (
                         <span className="icon-btn ghost" title={t('room.status.camOff')}>

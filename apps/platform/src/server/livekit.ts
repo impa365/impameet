@@ -29,6 +29,8 @@ export interface JoinTokenRequest {
   publishSources?: TrackSource[];
   /** May send chat/reactions through LiveKit data (the room's chat policy decides). */
   canPublishData?: boolean;
+  /** The microphone is locked for this person until a moderator releases it. */
+  micBlocked?: boolean;
   /** The signed-in person's role in the organization (admin, manager, member); none for guests. */
   orgRole?: string;
   /** The person owns this room; moderators and the AI treat them as protected. */
@@ -55,6 +57,7 @@ export async function issueJoinToken(req: JoinTokenRequest): Promise<string> {
       tier,
       ...(req.orgRole ? { 'impa.org': req.orgRole } : {}),
       ...(req.owner ? { 'impa.owner': '1' } : {}),
+      ...(req.micBlocked ? { 'impa.mic_blocked': '1' } : {}),
     },
   });
   token.addGrant({

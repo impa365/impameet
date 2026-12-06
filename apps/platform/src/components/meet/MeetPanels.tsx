@@ -92,7 +92,11 @@ function role(p: Participant, t: T): string {
 }
 
 /** Everyone in the call, as anybody sees it; moderators get the managed list instead. */
-export function PeopleList() {
+export function PeopleList({
+  onPrivateChat,
+}: {
+  onPrivateChat?: (identity: string, name: string) => void;
+} = {}) {
   const t = useT();
   const participants = useParticipants();
   const nameOf = (p: Participant) => displayName(p, t('room.aiAssistant'));
@@ -121,6 +125,16 @@ export function PeopleList() {
             <span className="person-actions">
               {p.attributes?.[HAND_ATTRIBUTE] && <Icon name="back_hand" size={20} className="person-hand" />}
               {!p.isLocal && <PersonVolumeControl identity={p.identity} name={nameOf(p)} />}
+              {!p.isLocal && !p.isAgent && onPrivateChat && (
+                <button
+                  className="icon-btn"
+                  title={t('room.privateChat.open')}
+                  aria-label={t('room.privateChat.openWith', { name: nameOf(p) })}
+                  onClick={() => onPrivateChat(p.identity, nameOf(p))}
+                >
+                  <Icon name="chat" size={20} />
+                </button>
+              )}
               <span
                 className="icon-btn ghost"
                 title={p.isMicrophoneEnabled ? t('room.status.micOn') : t('room.status.micOff')}

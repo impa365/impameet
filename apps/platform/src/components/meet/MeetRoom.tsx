@@ -65,7 +65,9 @@ import { type Activity, ActivitiesView, InfoView, PeopleList, SidePanel } from '
 import { MeetStage } from './MeetStage';
 import { MeetingControls } from './MeetingControls';
 import { ParticipantVolumeProvider } from './ParticipantVolume';
-import { AGENT_MUTED_ATTRIBUTE, HAND_ATTRIBUTE, displayName } from './MeetTile';
+import { AGENT_MUTED_ATTRIBUTE, HAND_ATTRIBUTE, MIC_BLOCKED_ATTRIBUTE, displayName } from './MeetTile';
+import { PrivateChat, type PrivateMessage } from './PrivateChat';
+import { PRIVATE_CHAT_TOPIC } from '@/lib/chat';
 import { useRecording } from './useRecording';
 
 const REACTION_MS = 4000;
@@ -261,6 +263,8 @@ export function MeetRoom(props: {
   tier: ParticipantTier;
   /** What the server granted at join (the LiveKit permissions are the source of truth). */
   canChat: boolean;
+  /** A moderator locked this microphone until another moderator releases it. */
+  micBlocked: boolean;
   /** May send questions to the production. */
   canAsk: boolean;
   /** The room has a questions panel at all. */
@@ -353,12 +357,16 @@ export function MeetRoom(props: {
   const [localRole, setLocalRole] = useState(localParticipant.attributes?.role ?? props.role);
   const [localTier, setLocalTier] = useState<ParticipantTier>(props.tier);
   const [canChat, setCanChat] = useState(props.canChat);
+  const [micBlocked, setMicBlocked] = useState(
+    props.micBlocked || room.localParticipant.attributes?.[MIC_BLOCKED_ATTRIBUTE] === '1',
+  );
   useEffect(() => {
     const update = () => {
       setLocalRole(room.localParticipant.attributes?.role ?? props.role);
       setLocalTier(
         tierOf(room.localParticipant.attributes?.role ?? props.role, room.localParticipant.attributes?.tier),
       );
+      setMicBlocked(room.localParticipant.attributes?.[MIC_BLOCKED_ATTRIBUTE] === '1');
     };
     update();
     room.localParticipant.on(ParticipantEvent.AttributesChanged, update);
@@ -539,6 +547,10 @@ export function MeetRoom(props: {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const nextKey = useRef(0);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const [dmTarget, setDmTarget] = useState<{ identity: string; name: string } | null>(null);
+  const [dmThreads, setDmThreads] = useState<Record<string, PrivateMessage[]>>({});
+  const dmTargetRef = useRef(dmTarget);
+  dmTargetRef.current = dmTarget;
 
   const pollCount = polls.state.polls.length;
   const unseenPolls = panel !== 'polls' && pollCount > pollsSeen;
@@ -608,6 +620,13 @@ export function MeetRoom(props: {
           }
           if (data.action === 'stop_camera' && data.identity === localParticipant.identity) {
             void localParticipant.setCameraEnabled(false).catch(() => undefined);
+          }
+          if (data.action === 'block_mic' && data.identity === localParticipant.identity) {
+            setMicBlocked(true);
+            void localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+          }
+          if (data.action === 'unblock_mic' && data.identity === localParticipant.identity) {
+            setMicBlocked(false);
           }
         } catch {
           /* ignore malformed */
@@ -748,6 +767,66 @@ export function MeetRoom(props: {
     }
     announce(aiSilent ? tr('room.announce.aiSilent') : tr('room.announce.aiSpeaking'));
   }, [aiSilent, announce, tr]);
+
+  const openPrivateChat = useCallback((identity: string, name: string) => {
+    setDmTarget({ identity, name });
+  }, []);
+
+  const sendPrivate = useCallback(
+    async (text: string) => {
+      const target = dmTargetRef.current;
+      if (!target) return;
+      const id = `${room.localParticipant.identity}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const at = Date.now();
+      await room.localParticipant.publishData(
+        new TextEncoder().encode(JSON.stringify({ id, at, text: text.slice(0, 2000) })),
+        { reliable: true, topic: PRIVATE_CHAT_TOPIC, destinationIdentities: [target.identity] },
+      );
+      setDmThreads((current) => ({
+        ...current,
+        [target.identity]: [
+          ...(current[target.identity] ?? []).slice(-199),
+          { id, from: room.localParticipant.identity, text, at, mine: true },
+        ],
+      }));
+    },
+    [room],
+  );
+
+  useEffect(() => {
+    const onData = (payload: Uint8Array, from?: Participant, _k?: unknown, topic?: string) => {
+      if (topic !== PRIVATE_CHAT_TOPIC || !from) return;
+      try {
+        const data = JSON.parse(new TextDecoder().decode(payload)) as {
+          id?: unknown;
+          at?: unknown;
+          text?: unknown;
+        };
+        if (typeof data.text !== 'string' || !data.text.trim()) return;
+        const id =
+          typeof data.id === 'string' && data.id
+            ? data.id
+            : `${from.identity}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const at = typeof data.at === 'number' ? data.at : Date.now();
+        setDmThreads((current) => ({
+          ...current,
+          [from.identity]: [
+            ...(current[from.identity] ?? []).slice(-199),
+            { id, from: from.identity, text: data.text as string, at, mine: false },
+          ],
+        }));
+        if (dmTargetRef.current?.identity !== from.identity) {
+          notify(tr('room.privateChat.incoming', { name: displayName(from, tr('room.aiAssistant')) }));
+        }
+      } catch {
+        /* ignore malformed private messages */
+      }
+    };
+    room.on(RoomEvent.DataReceived, onData);
+    return () => {
+      room.off(RoomEvent.DataReceived, onData);
+    };
+  }, [room, notify, tr]);
 
   const onIncomingChat = useCallback(
     (from: string, text: string) => {
@@ -1145,6 +1224,7 @@ export function MeetRoom(props: {
               onIncoming={onIncomingChat}
               canSend={canChat}
               canImages={canChat && policies.chatImages}
+              canModerate={canManage || isModerator}
               readOnlyNote={
                 localTier === 'audience'
                   ? t('room.chat.readOnly')
@@ -1171,9 +1251,14 @@ export function MeetRoom(props: {
                   {t('room.stage.copyInviteLink')}
                 </button>
                 {isModerator ? (
-                  <ModerationView slug={props.slug} token={props.token} fallback={<PeopleList />} />
+                  <ModerationView
+                    slug={props.slug}
+                    token={props.token}
+                    onPrivateChat={openPrivateChat}
+                    fallback={<PeopleList onPrivateChat={openPrivateChat} />}
+                  />
                 ) : (
-                  <PeopleList />
+                  <PeopleList onPrivateChat={openPrivateChat} />
                 )}
               </div>
             )}
@@ -1250,7 +1335,7 @@ export function MeetRoom(props: {
           more={more}
           onEffects={effectsAvailable ? () => openPanel('effects') : undefined}
           onError={notify}
-          audioAllowed={policies.audio}
+          audioAllowed={policies.audio && !micBlocked}
           videoAllowed={policies.video}
           screenAllowed={policies.screen}
           canManage={canManage || isModerator}
@@ -1259,6 +1344,14 @@ export function MeetRoom(props: {
           onLeave={() => void room.disconnect()}
         />
 
+        {dmTarget && (
+          <PrivateChat
+            name={dmTarget.name}
+            messages={dmThreads[dmTarget.identity] ?? []}
+            onSend={sendPrivate}
+            onClose={() => setDmTarget(null)}
+          />
+        )}
         {toast && (
           <div className="meet-toast" aria-hidden>
             {toast}

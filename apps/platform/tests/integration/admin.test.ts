@@ -92,6 +92,9 @@ class FakeLiveKit implements LiveKitAdmin {
   async listRooms() {
     return [...this.rooms.entries()].map(([name, ps]) => ({ name, participants: ps.length, createdAt: 0 }));
   }
+  async deleteRoom(room: string) {
+    this.calls.push(`delete ${room}`);
+  }
   async muteTrack(room: string, identity: string, sid: string) {
     this.calls.push(`mute ${identity} ${sid}`);
   }
@@ -547,6 +550,26 @@ describe('moderation', () => {
       'moderation.demote',
       'moderation.remove',
     ]);
+  });
+
+  it('locks a microphone until a moderator releases it', async () => {
+    await moderate(db(), lk, room, admin, 'block_mic', 'g-123456789abc', null);
+    const [locked] = await sql<{ identity: string }[]>`
+      select identity from room_mic_blocks`;
+    expect(locked.identity).toBe('g-123456789abc');
+    expect(lk.calls).toContain(`attributes ${lkRoom} g-123456789abc {"impa.mic_blocked":"1"}`);
+
+    await moderate(db(), lk, room, admin, 'unblock_mic', 'g-123456789abc', null);
+    expect(await sql`select 1 from room_mic_blocks`).toHaveLength(0);
+    expect(lk.calls).toContain(`attributes ${lkRoom} g-123456789abc {"impa.mic_blocked":""}`);
+  });
+
+  it('closes the meeting for everyone only for the organizer', async () => {
+    await expectAppError(moderate(db(), lk, room, null, 'close_room', undefined, null), 403);
+    expect(await moderate(db(), lk, room, admin, 'close_room', undefined, null)).toEqual({
+      affected: 1,
+    });
+    expect(lk.calls).toContain(`delete ${lkRoom}`);
   });
 
   it('mutes everyone except the moderator and the AI agent', async () => {

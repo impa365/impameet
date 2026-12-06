@@ -1,4 +1,4 @@
-import { TokenVerifier } from 'livekit-server-sdk';
+import { TokenVerifier, TrackSource } from 'livekit-server-sdk';
 import { z } from 'zod';
 import { tierOf } from '@/lib/audience';
 import { BREAKOUT_TOPIC, type BreakoutSession } from '@/lib/breakouts';
@@ -10,9 +10,10 @@ import type { Sql } from '../db';
 import { badRequest, forbidden, notFound } from '../errors';
 import type { LiveKitAdmin } from '../livekit-admin';
 import { type ParticipantRole, issueJoinToken, livekitRoomName } from '../livekit';
-import { canModerate } from '../moderation/service';
+import { canModerate, publishSources } from '../moderation/service';
 import { capParticipants, tenantLimits } from '../plans';
 import { type JoinGrant, grantJoin, roomPolicies, tierCapabilities } from '../rooms/join';
+import { micBlocked } from '../rooms/mic-blocks';
 import type { Room } from '../rooms/service';
 import { listTranslationVoices } from '../translation/voices';
 
@@ -130,6 +131,10 @@ export async function switchRoom(
   if (!session || input.target > session.count) throw notFound('Esta sala paralela não está aberta');
   const limits = await tenantLimits(sql, room.tenantId);
   const capabilities = tierCapabilities(room, who.tier);
+  const blocked = await micBlocked(sql, room.id, who.identity);
+  const sources = publishSources(room, who.tier).filter(
+    (source) => !blocked || source !== TrackSource.MICROPHONE,
+  );
   const voices =
     translatedAudio(room.translationMode) && room.translationEngine === 'fish'
       ? await listTranslationVoices(sql, room.tenantId)
@@ -141,8 +146,10 @@ export async function switchRoom(
     roomSlug: room.slug,
     breakout: input.target,
     ...who,
-    canPublish: capabilities.canPublish,
+    canPublish: capabilities.canPublish && sources.length > 0,
+    publishSources: sources,
     canPublishData: capabilities.canChat,
+    micBlocked: blocked,
     maxParticipants: capParticipants(room.maxParticipants, limits.maxParticipants),
   });
   return {
@@ -151,6 +158,8 @@ export async function switchRoom(
     role: who.role,
     tier: who.tier,
     ...capabilities,
+    canPublish: capabilities.canPublish && sources.length > 0,
+    micBlocked: blocked,
     qaEnabled: room.qaPolicy !== 'off',
     roomName: `${room.name} · Sala ${input.target}`,
     policies: roomPolicies(room),

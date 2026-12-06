@@ -141,6 +141,7 @@ export function DeviceControl({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (disabled) return;
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || isTyping(e)) return;
       if (e.key.toLowerCase() !== (audio ? 'd' : 'e')) return;
       e.preventDefault();
@@ -148,7 +149,7 @@ export function DeviceControl({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [audio, doToggle]);
+  }, [audio, doToggle, disabled]);
 
   return (
     <div ref={anchor} className={enabled ? 'split' : 'split off'}>

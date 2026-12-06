@@ -1,4 +1,5 @@
 import { TokenVerifier, TrackSource } from 'livekit-server-sdk';
+import { tierOf } from '@/lib/audience';
 import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
 import type { Sql } from '../db';
@@ -6,6 +7,7 @@ import { badRequest, forbidden, notFound } from '../errors';
 import type { LiveKitAdmin, LiveParticipant } from '../livekit-admin';
 import { livekitRoomName } from '../livekit';
 import { tierCapabilities } from '../rooms/join';
+import { blockMicrophone, unblockMicrophone } from '../rooms/mic-blocks';
 import { type Room, findRoom, managesRoom } from '../rooms/service';
 
 export type ModerationAction =
@@ -18,7 +20,10 @@ export type ModerationAction =
   | 'demote_speaker'
   | 'stop_screen'
   | 'stop_screen_all'
-  | 'stop_video';
+  | 'stop_video'
+  | 'block_mic'
+  | 'unblock_mic'
+  | 'close_room';
 
 /** Moderators ask a sharer's browser to stop its screen share on this data topic. */
 export const MEDIA_TOPIC = 'impa.media';
@@ -258,7 +263,12 @@ export async function moderate(
   };
 
   let affected = 0;
-  if (action === 'mute_all') {
+  if (action === 'close_room') {
+    if (!who.organizer) throw forbidden('Só o organizador da sala pode encerrar a reunião para todos');
+    if (!lk.deleteRoom) throw badRequest('Encerrar a reunião não está disponível neste servidor');
+    await lk.deleteRoom(lkRoom);
+    affected = 1;
+  } else if (action === 'mute_all') {
     for (const p of participants) {
       if (p.isAgent || isSelf(p.identity)) continue;
       for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
@@ -299,6 +309,41 @@ export async function moderate(
         );
         for (const sid of p.videoTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
         break;
+      case 'block_mic': {
+        if (p.isAgent) throw badRequest('Não posso bloquear o microfone de um assistente');
+        const tier = tierOf(p.role, p.tier);
+        const capabilities = tierCapabilities(room, tier);
+        const sources = publishSources(room, tier).filter((s) => s !== TrackSource.MICROPHONE);
+        await blockMicrophone(sql, room.id, p.identity, who.userId);
+        for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
+        await lk.setAttributes(lkRoom, p.identity, { 'impa.mic_blocked': '1' });
+        await lk.setPermissions?.(lkRoom, p.identity, {
+          canPublish: capabilities.canPublish && sources.length > 0,
+          canPublishData: capabilities.canChat,
+          canPublishSources: sources,
+        });
+        await lk.sendData(lkRoom, JSON.stringify({ action: 'block_mic', identity: p.identity }), MEDIA_TOPIC);
+        break;
+      }
+      case 'unblock_mic': {
+        if (p.isAgent) throw badRequest('Não posso bloquear o microfone de um assistente');
+        const tier = tierOf(p.role, p.tier);
+        const capabilities = tierCapabilities(room, tier);
+        const sources = publishSources(room, tier);
+        await unblockMicrophone(sql, room.id, p.identity);
+        await lk.setAttributes(lkRoom, p.identity, { 'impa.mic_blocked': '' });
+        await lk.setPermissions?.(lkRoom, p.identity, {
+          canPublish: capabilities.canPublish && sources.length > 0,
+          canPublishData: capabilities.canChat,
+          canPublishSources: sources,
+        });
+        await lk.sendData(
+          lkRoom,
+          JSON.stringify({ action: 'unblock_mic', identity: p.identity }),
+          MEDIA_TOPIC,
+        );
+        break;
+      }
       case 'promote':
         await lk.setAttributes(lkRoom, p.identity, { role: 'moderator', tier: 'moderator' });
         await lk.setPermissions?.(lkRoom, p.identity, {
