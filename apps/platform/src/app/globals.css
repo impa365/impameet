@@ -2853,7 +2853,18 @@ code.record {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.green-video video.mirror {
   transform: scaleX(-1);
+}
+
+.meet .lk-participant-media-video.meet-mirror {
+  transform: scaleX(-1);
+}
+
+.meet .lk-participant-media-video.meet-unmirror {
+  transform: none;
 }
 
 .green-off {

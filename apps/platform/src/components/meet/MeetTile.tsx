@@ -51,12 +51,22 @@ function agentChipLabel(
 export function MeetTile() {
   const t = useT();
   const trackRef = useEnsureTrackRef();
-  const { participant } = trackRef;
+  const participant = trackRef.participant;
   const screen = trackRef.source === Track.Source.ScreenShare;
   const speaking = useIsSpeaking(participant);
   const micMuted = useIsMuted({ participant, source: Track.Source.Microphone });
   const { attributes } = useParticipantAttributes({ participant });
   const name = displayName(participant, t('room.aiAssistant'));
+  const localCamera = !screen && participant.isLocal;
+  const facing =
+    localCamera && isTrackReference(trackRef)
+      ? trackRef.publication.track?.mediaStreamTrack.getSettings().facingMode
+      : undefined;
+  const mirrorClass = localCamera
+    ? facing === 'environment'
+      ? 'meet-unmirror'
+      : 'meet-mirror'
+    : undefined;
   const label = participant.isLocal ? t('room.nameYou', { name }) : name;
   const agent = participant.isAgent;
   const agentSilent = agent && attributes?.[AGENT_MUTED_ATTRIBUTE] === 'true';
@@ -98,7 +108,9 @@ export function MeetTile() {
   return (
     <>
       <span className="sr-only">{spoken}</span>
-      {isTrackReference(trackRef) && <VideoTrack trackRef={trackRef} aria-hidden />}
+      {isTrackReference(trackRef) && (
+        <VideoTrack trackRef={trackRef} className={mirrorClass} aria-hidden />
+      )}
       <div className="lk-participant-placeholder tile-avatar-wrap">
         <span
           className={agent ? 'tile-avatar agent' : 'tile-avatar'}

@@ -88,6 +88,7 @@ export function MeetPrejoin(props: {
   const [mediaError, setMediaError] = useState<'blocked' | 'failed' | null>(null);
   const [inApp, setInApp] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [mirror, setMirror] = useState(true);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -121,6 +122,11 @@ export function MeetPrejoin(props: {
     return () => {
       videoTrack.detach();
     };
+  }, [videoTrack]);
+
+  useEffect(() => {
+    const facing = videoTrack?.mediaStreamTrack.getSettings().facingMode;
+    setMirror(facing !== 'environment');
   }, [videoTrack]);
 
   useEffect(() => {
@@ -190,7 +196,7 @@ export function MeetPrejoin(props: {
       <section className="green-preview">
         <div className="green-video">
           {videoEnabled && videoTrack ? (
-            <video ref={video} muted playsInline aria-hidden />
+            <video ref={video} className={mirror ? 'mirror' : undefined} muted playsInline aria-hidden />
           ) : (
             <div className="green-off">
               {name ? (
