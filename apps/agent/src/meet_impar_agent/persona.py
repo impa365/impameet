@@ -78,6 +78,9 @@ _TEXT_EVENTS = (
     stt.SpeechEventType.FINAL_TRANSCRIPT,
 )
 
+#: Tells the platform what the agent wrote in the chat: room name, stream id, text.
+ChatRecorder = Callable[[str, str, str], Awaitable[None]]
+
 
 @dataclass(frozen=True)
 class Talker:
@@ -124,6 +127,7 @@ class VoiceAgent(Agent):
         hearing: Callable[[Talker, str], None] | None = None,
         knowledge: KnowledgeClient | None = None,
         health: HealthReporter | None = None,
+        chat_recorder: ChatRecorder | None = None,
     ) -> None:
         self._profile = profile
         self._speaker = speaker
@@ -145,6 +149,7 @@ class VoiceAgent(Agent):
         self.perception = perception
         self.workspace = workspace
         self._hearing = hearing
+        self._chat_recorder = chat_recorder
 
         tools: list[Any] = []
         if handoff is not None:
@@ -550,9 +555,17 @@ class VoiceAgent(Agent):
         except RuntimeError:
             return
         try:
-            await room.local_participant.send_text(text, topic=CHAT_TOPIC)
+            info = await room.local_participant.send_text(text, topic=CHAT_TOPIC)
         except Exception as exc:
             logger.warning("could not post to the chat", extra={"error": type(exc).__name__})
+            return
+        if self._chat_recorder is not None:
+            try:
+                await self._chat_recorder(room.name, info.stream_id, text)
+            except Exception as exc:
+                logger.warning(
+                    "could not save the chat message", extra={"error": type(exc).__name__}
+                )
 
     async def show_image(self, label: str, image_b64: str) -> None:
         """One image in the conversation at a time: a new one replaces the last one."""

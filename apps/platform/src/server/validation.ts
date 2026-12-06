@@ -539,6 +539,16 @@ export const chatMessageInput = z
   })
   .strict();
 
+export const agentChatInput = z
+  .object({
+    /** `<tenant>.<slug>` (a breakout adds `~N`); the message belongs to the main meeting. */
+    room: z.string().regex(/^[0-9a-f-]{36}\.[a-z0-9-]{1,64}(?:~\d+)?$/),
+    /** LiveKit's text-stream id, shared with the browser so deletion stays in sync. */
+    id: z.string().trim().min(1).max(200),
+    text: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
 /** A question from the audience; the join token proves who asked. */
 export const questionInput = z.object({
   question: z.string().trim().min(3, 'Escreva a pergunta').max(500, 'Pergunta muito longa'),

@@ -13,13 +13,17 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+import httpx
 from livekit import rtc
+
+from .config import PlatformSettings
 
 logger = logging.getLogger("meet_impar_agent.chat")
 
 #: The topic LiveKit's chat components write on.
 CHAT_TOPIC = "lk.chat"
 MAX_CHAT_CHARS = 2000
+TIMEOUT_S = 5.0
 
 CHAT_INSTRUCTIONS = (
     "Você também lê o chat da reunião. Mensagens escritas chegam no formato "
@@ -33,6 +37,34 @@ CHAT_INSTRUCTIONS = (
 
 #: Receives the author's identity, display name, room role and the message.
 ChatListener = Callable[[str, str, str, str], Awaitable[None]]
+
+
+async def send_chat_message(
+    platform: PlatformSettings,
+    agent_id: str,
+    room: str,
+    stream_id: str,
+    text: str,
+    *,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> bool:
+    """Tells the platform what the agent just wrote, so a saved meeting keeps the whole chat.
+
+    Never raises: the message already went to the room; losing the history copy must not break
+    the conversation.
+    """
+    url = f"{str(platform.url).rstrip('/')}/api/internal/agents/{agent_id}/chat"
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_S, transport=transport) as client:
+            res = await client.post(
+                url,
+                json={"room": room, "id": stream_id, "text": text},
+                headers={"x-internal-token": platform.token.get_secret_value()},
+            )
+        return res.is_success
+    except httpx.HTTPError as exc:
+        logger.warning("could not save the chat message", extra={"error": type(exc).__name__})
+        return False
 
 
 def follow_chat(room: rtc.Room, on_message: ChatListener) -> None:

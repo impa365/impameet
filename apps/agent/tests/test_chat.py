@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Iterator
 from dataclasses import replace
 from typing import Any
@@ -12,7 +13,7 @@ from livekit import rtc
 from pydantic import SecretStr
 
 from meet_impar_agent import main
-from meet_impar_agent.chat import CHAT_INSTRUCTIONS, CHAT_TOPIC, follow_chat
+from meet_impar_agent.chat import CHAT_INSTRUCTIONS, CHAT_TOPIC, follow_chat, send_chat_message
 from meet_impar_agent.config import PlatformSettings
 from meet_impar_agent.knowledge import KNOWLEDGE_NOTE, KnowledgeClient
 from meet_impar_agent.persona import VoiceAgent
@@ -21,6 +22,35 @@ from meet_impar_agent.profile import AgentProfile
 from .conftest import TUNING
 
 PLATFORM = PlatformSettings(url="http://platform:3000", token=SecretStr("tok"))  # type: ignore[arg-type]
+
+
+async def test_send_chat_message_hands_the_stream_id_to_the_platform() -> None:
+    requests: list[httpx.Request] = []
+
+    def ok(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(201, json={"stored": True})
+
+    assert await send_chat_message(
+        PLATFORM,
+        "ag-1",
+        "t1.sala",
+        "stream-1",
+        "segue o link",
+        transport=httpx.MockTransport(ok),
+    )
+    assert str(requests[0].url) == "http://platform:3000/api/internal/agents/ag-1/chat"
+    assert requests[0].headers["x-internal-token"] == "tok"
+    assert json.loads(requests[0].content) == {
+        "room": "t1.sala",
+        "id": "stream-1",
+        "text": "segue o link",
+    }
+
+    refused = httpx.MockTransport(lambda _: httpx.Response(404))
+    assert not await send_chat_message(
+        PLATFORM, "ag-1", "t1.sala", "stream-2", "x", transport=refused
+    )
 
 
 def profile(**overrides: Any) -> AgentProfile:

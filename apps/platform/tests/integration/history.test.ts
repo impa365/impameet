@@ -183,4 +183,30 @@ describe('meeting history', () => {
       select ended_reason as "endedReason" from room_sessions where room_id = ${room.id}`;
     expect(session.endedReason).toBe('empty');
   });
+
+  it('keeps an AI chat message without adding the assistant as a participant', async () => {
+    const { user: admin } = await org('zeta');
+    const room = await createRoom(
+      db(),
+      admin,
+      createRoomInput.parse({ name: 'Sala', autoHistory: true }),
+      null,
+    );
+    await grantJoin(db(), cfg, room, { identity: 'g-1', displayName: 'G', role: 'guest' });
+    const [session] = await sql<{ id: string }[]>`
+      select id from room_sessions where room_id = ${room.id}`;
+
+    expect(
+      await saveChatMessage(
+        db(),
+        room,
+        { identity: 'agent-1', name: 'Kaiser', agent: true },
+        'a-1',
+        'segue o link',
+      ),
+    ).toBe(true);
+    const detail = await historyDetail(db(), admin, session.id);
+    expect(detail.chat).toMatchObject([{ id: 'a-1', name: 'Kaiser', body: 'segue o link' }]);
+    expect(detail.participants.map((p) => p.name)).toEqual(['G']);
+  });
 });

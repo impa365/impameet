@@ -8,7 +8,7 @@ import { historyEnabled, startRoomSession } from '../rooms/sessions';
 export async function saveChatMessage(
   sql: Sql,
   room: Room,
-  author: { identity: string; name: string },
+  author: { identity: string; name: string; agent?: boolean },
   id: string,
   text: string,
 ): Promise<boolean> {
@@ -16,7 +16,7 @@ export async function saveChatMessage(
   const body = text.trim().slice(0, 2000);
   if (!body) return false;
   const kind = parseChatImageMessage(body) ? 'image' : 'text';
-  const session = await startRoomSession(sql, room, author);
+  const session = await startRoomSession(sql, room, author, { recordPerson: !author.agent });
   await sql`
     insert into room_chat_messages (id, session_id, tenant_id, room_id, identity, user_id, name,
                                     body, kind)
