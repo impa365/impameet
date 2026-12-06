@@ -54,6 +54,8 @@ export async function GET(
       thinkingSound: room.thinkingSound,
       agentActions: room.agentActions,
       autoTranscript: room.autoTranscript,
+      autoHistory: room.autoHistory,
+      requiredHistory: room.requiredHistory,
       allowAudio: room.allowAudio,
       allowVideo: room.allowVideo,
       allowScreen: room.allowScreen,
@@ -83,7 +85,8 @@ export async function POST(
       patch.allowAudio !== undefined ||
       patch.allowVideo !== undefined ||
       patch.allowScreen !== undefined ||
-      patch.chatImages !== undefined
+      patch.chatImages !== undefined ||
+      patch.autoHistory !== undefined
     ) {
       void lk()
         .sendData(main, JSON.stringify(roomPolicies(updated)), POLICY_TOPIC)
@@ -101,7 +104,7 @@ export async function POST(
           .sendData(name, JSON.stringify(settings), AGENT_SETTINGS_TOPIC)
           .catch(() => undefined);
     }
-    if (patch.autoTranscript !== undefined) {
+    if (patch.autoTranscript !== undefined || patch.autoHistory !== undefined) {
       void syncCaptions(db(), lk(), config().agentName, updated, await currentUser(), clientIp(req)).catch(
         () => undefined,
       );
@@ -115,6 +118,8 @@ export async function POST(
       thinkingSound: updated.thinkingSound,
       agentActions: updated.agentActions,
       autoTranscript: updated.autoTranscript,
+      autoHistory: updated.autoHistory,
+      requiredHistory: updated.requiredHistory,
       allowAudio: updated.allowAudio,
       allowVideo: updated.allowVideo,
       allowScreen: updated.allowScreen,

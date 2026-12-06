@@ -25,6 +25,7 @@ export default defineMessages(
         recordings: 'Gravações',
         transcripts: 'Transcrições',
         reports: 'Atas',
+        history: 'Histórico',
       },
       tabs: {
         agents: 'Agentes de IA',
@@ -115,6 +116,7 @@ export default defineMessages(
           recordings: 'Recordings',
           transcripts: 'Transcripts',
           reports: 'Minutes',
+          history: 'History',
         },
         tabs: {
           agents: 'AI agents',
@@ -204,6 +206,7 @@ export default defineMessages(
           recordings: 'Grabaciones',
           transcripts: 'Transcripciones',
           reports: 'Actas',
+          history: 'Historial',
         },
         tabs: {
           agents: 'Agentes de IA',

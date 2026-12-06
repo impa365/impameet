@@ -6,6 +6,7 @@ import { RecordingsPanel } from '@/components/RecordingsPanel';
 import { RoomsPanel } from '@/components/RoomsPanel';
 import { ReportsPanel } from '@/components/ReportsPanel';
 import { TranscriptsPanel } from '@/components/TranscriptsPanel';
+import { HistoryPanel } from '@/components/HistoryPanel';
 import { DASHBOARD_VIEWS, pickDashboardView } from '@/components/admin/tabs';
 import { getT } from '@/i18n/server';
 import { listAgentNames } from '@/server/agents/service';
@@ -59,6 +60,7 @@ export default async function Dashboard({ searchParams }: Props) {
       {view === 'recordings' && <RecordingsPanel />}
       {view === 'transcripts' && <TranscriptsPanel />}
       {view === 'reports' && <ReportsPanel />}
+      {view === 'history' && <HistoryPanel />}
     </AppShell>
   );
 }

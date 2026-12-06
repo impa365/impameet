@@ -3,9 +3,10 @@ import type { Sql } from '../db';
 import { db } from '../db';
 import type { LiveKitAdmin } from '../livekit-admin';
 import { lk } from '../livekit-client';
+import { SESSION_IDLE_MS, closeStaleSessions, endRoomSessionByName, touchOpenSessions } from './sessions';
 
 /** A meeting with no people for this long is closed; the room link can open a new one later. */
-export const EMPTY_ROOM_TTL_MS = 10 * 60_000;
+export const EMPTY_ROOM_TTL_MS = SESSION_IDLE_MS;
 const TICK_MS = 30_000;
 
 export type RoomJanitorAdmin = Pick<LiveKitAdmin, 'listRooms' | 'listParticipants'> &
@@ -95,9 +96,24 @@ export function startRoomJanitor(): void {
   started = true;
   const tick = async () => {
     const sql = db();
-    await closeEmptyRooms(lk(), emptySince, Date.now(), (room) => restrictAfterClose(sql, room)).catch(
-      () => undefined,
-    );
+    // A failed listing means LiveKit did not answer: never close or age anything on unknown state.
+    const rooms = await lk()
+      .listRooms()
+      .catch(() => null);
+    if (!rooms) return;
+    const open = new Set(rooms.map((r) => r.name));
+    await touchOpenSessions(sql, open).catch(() => undefined);
+    await closeEmptyRooms(lk(), emptySince, Date.now(), async (room) => {
+      await endRoomSessionByName(sql, room, 'empty');
+      await restrictAfterClose(sql, room);
+    }).catch(() => undefined);
+    // LiveKit closes empty rooms on its own before ten minutes; the saved meeting must still
+    // wait the full idle period so a quick return continues the same meeting.
+    await closeStaleSessions(sql, open)
+      .then(async (stale) => {
+        for (const name of stale) await restrictAfterClose(sql, name).catch(() => undefined);
+      })
+      .catch(() => undefined);
   };
   setTimeout(() => void tick(), 15_000).unref?.();
   setInterval(() => void tick(), TICK_MS).unref?.();

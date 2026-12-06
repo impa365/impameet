@@ -8,6 +8,7 @@ import type { LiveKitAdmin, LiveParticipant } from '../livekit-admin';
 import { livekitRoomName } from '../livekit';
 import { tierCapabilities } from '../rooms/join';
 import { blockMicrophone, unblockMicrophone } from '../rooms/mic-blocks';
+import { endRoomSession } from '../rooms/sessions';
 import { type Room, findRoom, managesRoom } from '../rooms/service';
 
 export type ModerationAction =
@@ -148,6 +149,7 @@ export interface MeetingControls {
   thinkingSound?: boolean;
   agentActions?: boolean;
   autoTranscript?: boolean;
+  autoHistory?: boolean;
   allowAudio?: boolean;
   allowVideo?: boolean;
   allowScreen?: boolean;
@@ -216,6 +218,7 @@ export async function setMeetingControls(
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript),
+      auto_history = coalesce(${patch.autoHistory ?? null}::boolean, auto_history),
       allow_audio = coalesce(${patch.allowAudio ?? null}::boolean, allow_audio),
       allow_video = coalesce(${patch.allowVideo ?? null}::boolean, allow_video),
       allow_screen = coalesce(${patch.allowScreen ?? null}::boolean, allow_screen),
@@ -267,6 +270,8 @@ export async function moderate(
     if (!who.organizer) throw forbidden('Só o organizador da sala pode encerrar a reunião para todos');
     if (!lk.deleteRoom) throw badRequest('Encerrar a reunião não está disponível neste servidor');
     await lk.deleteRoom(lkRoom);
+    // The next person to open the link starts a new meeting with a new history.
+    await endRoomSession(sql, room, 'closed');
     affected = 1;
   } else if (action === 'mute_all') {
     for (const p of participants) {

@@ -92,6 +92,8 @@ export interface RoomPolicies {
   video: boolean;
   screen: boolean;
   chatImages: boolean;
+  /** The meeting's chat and speech are kept in the history. */
+  history: boolean;
 }
 
 interface ShownReaction {
@@ -417,6 +419,7 @@ export function MeetRoom(props: {
         video: change.allowVideo ?? p.video,
         screen: change.allowScreen ?? p.screen,
         chatImages: change.chatImages ?? p.chatImages,
+        history: p.history,
       }));
     },
     [],
@@ -645,7 +648,8 @@ export function MeetRoom(props: {
             next.audio !== undefined ||
             next.video !== undefined ||
             next.screen !== undefined ||
-            next.chatImages !== undefined
+            next.chatImages !== undefined ||
+            next.history !== undefined
           ) {
             setPolicies((p) => ({
               board: next.board ?? p.board,
@@ -657,6 +661,7 @@ export function MeetRoom(props: {
               video: next.video ?? p.video,
               screen: next.screen ?? p.screen,
               chatImages: next.chatImages ?? p.chatImages,
+              history: next.history ?? p.history,
             }));
           }
         } catch {
@@ -1225,6 +1230,7 @@ export function MeetRoom(props: {
               canSend={canChat}
               canImages={canChat && policies.chatImages}
               canModerate={canManage || isModerator}
+              history={policies.history}
               readOnlyNote={
                 localTier === 'audience'
                   ? t('room.chat.readOnly')

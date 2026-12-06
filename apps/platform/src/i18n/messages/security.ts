@@ -110,6 +110,9 @@ export default defineMessages(
       requireTitle: 'Exigir verificação em duas etapas',
       requireHint:
         'Todos passam a precisar de um segundo passo (passkey, app ou código por e-mail). Quem ainda não tem configura no próximo acesso.',
+      requireHistory: 'Salvar histórico em todas as reuniões',
+      requireHistoryHint:
+        'Todas as salas guardam o chat e a transcrição das falas, mesmo que tenham desligado o histórico. O relatório continua sendo gerado pelos assistentes configurados.',
       adoption: '{with} de {total} pessoas já usam a verificação em duas etapas.',
       yourAccount: 'Configure a sua em Minha conta.',
       saved: 'Salvo.',
@@ -230,6 +233,9 @@ export default defineMessages(
         requireTitle: 'Require two-step verification',
         requireHint:
           'Everyone will need a second step (passkey, app or code by e-mail). Whoever has none sets it up at the next sign-in.',
+        requireHistory: 'Save the history of every meeting',
+        requireHistoryHint:
+          'Every room keeps the chat and the speech transcript, even when its own history switch is off. The minutes are still written by the configured assistants.',
         adoption: '{with} of {total} people already use two-step verification.',
         yourAccount: 'Set up yours in My account.',
         saved: 'Saved.',
@@ -349,6 +355,9 @@ export default defineMessages(
         requireTitle: 'Exigir verificación en dos pasos',
         requireHint:
           'Todos necesitarán un segundo paso (passkey, app o código por correo). Quien todavía no lo tenga lo configura en el próximo acceso.',
+        requireHistory: 'Guardar el historial de todas las reuniones',
+        requireHistoryHint:
+          'Todas las salas guardan el chat y la transcripción de las intervenciones, aunque tengan el historial desactivado. El acta sigue siendo generada por los asistentes configurados.',
         adoption: '{with} de {total} personas ya usan la verificación en dos pasos.',
         yourAccount: 'Configura la tuya en Mi cuenta.',
         saved: 'Guardado.',
