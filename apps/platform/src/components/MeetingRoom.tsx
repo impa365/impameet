@@ -271,6 +271,7 @@ export function MeetingRoom(props: {
             video: true,
             screen: true,
             chatImages: true,
+            history: false,
           }
         }
         studio={session.studio === true}

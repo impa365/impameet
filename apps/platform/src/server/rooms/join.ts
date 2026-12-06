@@ -16,6 +16,7 @@ import type { Config } from '../config';
 import type { Sql } from '../db';
 import { type ParticipantRole, issueJoinToken } from '../livekit';
 import { micBlocked } from './mic-blocks';
+import { historyEnabled, startRoomSession } from './sessions';
 import { capParticipants, tenantLimits } from '../plans';
 import { roomStateOf } from '../room-state';
 import type { CollabPolicy, Room } from './service';
@@ -55,6 +56,8 @@ export interface RoomPolicies {
   video: boolean;
   screen: boolean;
   chatImages: boolean;
+  /** The meeting's public chat and speech are being kept in the history. */
+  history: boolean;
 }
 
 export const POLICY_TOPIC = 'impa.policy';
@@ -73,6 +76,8 @@ export function roomPolicies(
     | 'allowVideo'
     | 'allowScreen'
     | 'chatImages'
+    | 'autoHistory'
+    | 'requiredHistory'
   >,
 ): RoomPolicies {
   return {
@@ -85,6 +90,7 @@ export function roomPolicies(
     video: room.allowVideo,
     screen: room.allowScreen,
     chatImages: room.chatImages,
+    history: historyEnabled(room),
   };
 }
 
@@ -127,6 +133,8 @@ export async function grantJoin(
   },
 ): Promise<JoinGrant> {
   const limits = await tenantLimits(sql, room.tenantId);
+  // The first person to join opens the meeting; the ones after it join the same session.
+  await startRoomSession(sql, room, { identity: who.identity, name: who.displayName });
   const withAgent = room.agentEnabled && limits.agents;
   const agents = withAgent ? await roomAgents(sql, room) : [];
   const tier = who.tier ?? baseTier(who.role);

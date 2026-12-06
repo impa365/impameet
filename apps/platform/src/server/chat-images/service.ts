@@ -48,12 +48,12 @@ export function detectChatImageMime(data: Buffer): ChatImageMime | null {
 }
 
 /** The caller is a live participant of this room and the current chat policy lets them write. */
-export async function chatImageAuthor(
+export async function chatAuthor(
   lk: LiveKitAdmin,
   room: Room,
   token: string | null,
   verify: VerifyToken,
-): Promise<{ identity: string; tier: ParticipantTier }> {
+): Promise<{ identity: string; name: string; tier: ParticipantTier }> {
   if (!token) throw unauthorized();
   const claims = await verify(token);
   if (!claims) throw unauthorized('Sessão da reunião inválida; entre de novo');
@@ -62,10 +62,11 @@ export async function chatImageAuthor(
     throw forbidden('Este token não é desta sala');
   const live = await lk.listParticipants(claims.room).catch(() => []);
   const participant = live.find((p) => p.identity === claims.identity);
-  if (participant?.isAgent) throw forbidden('Agentes não enviam imagens no chat');
-  const tier = participant?.tier ?? tierOf(claims.role ?? undefined, claims.tier ?? undefined);
+  if (!participant) throw unauthorized('Entre na reunião antes de enviar mensagens');
+  if (participant.isAgent) throw forbidden('Agentes não enviam mensagens por aqui');
+  const tier = participant.tier ?? tierOf(claims.role ?? undefined, claims.tier ?? undefined);
   if (!canChat(tier, room.chatPolicy)) throw forbidden('Você não pode enviar mensagens nesta sala');
-  return { identity: claims.identity, tier };
+  return { identity: claims.identity, name: participant.name || claims.name, tier };
 }
 
 export async function saveChatImage(

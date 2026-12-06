@@ -93,6 +93,7 @@ describe('validation', () => {
       thinkingSound: true,
       agentActions: true,
       autoTranscript: false,
+      autoHistory: false,
       allowAudio: true,
       allowVideo: true,
       allowScreen: true,

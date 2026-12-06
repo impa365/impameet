@@ -6,7 +6,8 @@ import { forbidden, notFound } from '../errors';
 import { integrationSecret } from '../integrations/service';
 import type { Mailer } from '../meetings/mailer';
 import { identityUserId } from '../moderation/agent';
-import { canManageAllRooms } from '../rooms/service';
+import { canManageAllRooms, findRoom } from '../rooms/service';
+import { sessionForMeeting } from '../rooms/sessions';
 import { type NetPolicy, outbound } from '../tools/net';
 import type { meetingReportInput } from '../validation';
 import { type Complete, extractJson } from './llm';
@@ -376,9 +377,11 @@ export async function saveReport(
   const dot = input.room.indexOf('.');
   const slug = input.room.slice(dot + 1).split('~')[0];
   if (input.room.slice(0, dot) !== agent.tenantId || !slug) throw notFound('Sala não encontrada');
-  const [room] = await sql<{ id: string; name: string; ownerId: string | null }[]>`
-    select id, name, owner_id as "ownerId" from rooms where tenant_id = ${agent.tenantId} and slug = ${slug}`;
-  if (!room) throw notFound('Sala não encontrada');
+  const full = await findRoom(sql, agent.tenantId, slug);
+  if (!full) throw notFound('Sala não encontrada');
+  const startedAt = new Date(input.startedAt * 1000);
+  const endedAt = new Date(input.endedAt * 1000);
+  const sessionId = await sessionForMeeting(sql, full, startedAt, endedAt);
 
   const wantsMinutes = agent.insights.includes('minutes') && input.lines.length > 0;
   const people: ReportPerson[] = input.participants.map((p) => ({
@@ -388,12 +391,12 @@ export async function saveReport(
   const workspace = cleanWorkspace(input.workspace ?? null);
   const [{ id }] = await sql<{ id: string }[]>`
     insert into meeting_reports (tenant_id, room_id, agent_id, room_name, started_at, ended_at,
-                                 participants, lines, workspace, status)
-    values (${agent.tenantId}, ${room.id}, ${agent.id}, ${room.name}, to_timestamp(${input.startedAt}),
-            to_timestamp(${input.endedAt}), ${sql.json(people as never)},
+                                 participants, lines, workspace, status, session_id)
+    values (${agent.tenantId}, ${full.id}, ${agent.id}, ${full.name}, ${startedAt},
+            ${endedAt}, ${sql.json(people as never)},
             ${sql.json((wantsMinutes ? input.lines : []) as never)},
             ${workspace ? sql.json(workspace as never) : null},
-            ${wantsMinutes ? 'pending' : 'ready'})
+            ${wantsMinutes ? 'pending' : 'ready'}, ${sessionId})
     returning id`;
   await audit(sql, {
     tenantId: agent.tenantId,
@@ -402,7 +405,7 @@ export async function saveReport(
     target: slug,
     meta: { agent: agent.name, participants: people.length, minutes: wantsMinutes },
   });
-  return { id, minutes: wantsMinutes ? finishMinutes(deps, agent, id, room.ownerId) : null };
+  return { id, minutes: wantsMinutes ? finishMinutes(deps, agent, id, full.ownerId) : null };
 }
 
 const VISIBLE = (sql: Sql, user: SessionUser) => sql`

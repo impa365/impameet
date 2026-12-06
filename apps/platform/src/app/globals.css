@@ -4184,6 +4184,87 @@ kbd {
   margin: 12px 0 4px;
 }
 
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.history-session {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(127, 127, 127, 0.25);
+}
+.history-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-body {
+  margin-top: 10px;
+  border-top: 1px solid rgba(127, 127, 127, 0.2);
+  padding-top: 10px;
+}
+.history-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.history-tab {
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.history-tab.active {
+  border-color: var(--brand);
+  color: var(--brand-text);
+}
+.history-lines {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.history-line {
+  display: grid;
+  grid-template-columns: 64px minmax(80px, 160px) 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.12);
+}
+.history-line time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.history-line span {
+  overflow-wrap: anywhere;
+}
+.history-report h4 {
+  margin: 12px 0 4px;
+}
+@media (max-width: 700px) {
+  .history-head {
+    flex-direction: column;
+  }
+  .history-line {
+    grid-template-columns: 54px 1fr;
+  }
+  .history-line span {
+    grid-column: 1 / -1;
+  }
+}
+
 /* The Impa signature on the public pages (sign-in, sign-up): a soft glow of the brand colour. */
 .topbar ~ .container::before {
   content: '';

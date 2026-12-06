@@ -1,3 +1,4 @@
+import { deleteChatMessage } from '@/server/chat/service';
 import { config } from '@/server/config';
 import { db } from '@/server/db';
 import { forbidden, notFound } from '@/server/errors';
@@ -11,7 +12,7 @@ import { roomSlug } from '@/server/validation';
 
 export const dynamic = 'force-dynamic';
 
-/** Moderators remove a message for everyone in the meeting (it was never persisted). */
+/** Moderators remove a message for everyone in the meeting and from the saved history. */
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ slug: string; id: string }> },
@@ -30,6 +31,7 @@ export async function DELETE(
       verify: tokenVerifier(cfg.livekitApiKey, cfg.livekitApiSecret),
     });
     if (!who) throw forbidden('Só moderadores podem apagar mensagens');
+    await deleteChatMessage(db(), room, id);
     await lk().sendData(
       livekitRoomName(room.tenantId, room.slug),
       JSON.stringify({ id }),

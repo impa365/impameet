@@ -264,6 +264,8 @@ export default defineMessages(
     },
     chat: {
       note: 'As mensagens só ficam visíveis para quem está na chamada e são apagadas quando ela termina.',
+      noteSaved:
+        'As mensagens ficam visíveis para quem está na chamada e ficam salvas no histórico da reunião.',
       log: 'Mensagens do chat',
       placeholder: 'Enviar uma mensagem',
       inputLabel: 'Enviar uma mensagem para todos',
@@ -821,6 +823,7 @@ export default defineMessages(
       },
       chat: {
         note: 'Messages can only be seen by people in the call and are deleted when the call ends.',
+        noteSaved: 'Messages can be seen by people in the call and are kept in the meeting history.',
         log: 'Chat messages',
         placeholder: 'Send a message',
         inputLabel: 'Send a message to everyone',
@@ -1379,6 +1382,8 @@ export default defineMessages(
       },
       chat: {
         note: 'Solo las personas que están en la llamada pueden ver los mensajes, que se borran cuando termina.',
+        noteSaved:
+          'Solo las personas que están en la llamada ven los mensajes, que se guardan en el historial de la reunión.',
         log: 'Mensajes del chat',
         placeholder: 'Enviar un mensaje',
         inputLabel: 'Enviar un mensaje a todos',

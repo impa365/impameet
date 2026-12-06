@@ -54,7 +54,8 @@ export async function PATCH(
       patch.allowAudio !== undefined ||
       patch.allowVideo !== undefined ||
       patch.allowScreen !== undefined ||
-      patch.chatImages !== undefined
+      patch.chatImages !== undefined ||
+      patch.autoHistory !== undefined
     ) {
       void lk()
         .sendData(livekitRoomName(room.tenantId, room.slug), JSON.stringify(roomPolicies(room)), POLICY_TOPIC)
@@ -76,6 +77,7 @@ export async function PATCH(
     }
     if (
       patch.autoTranscript !== undefined ||
+      patch.autoHistory !== undefined ||
       patch.translationMode !== undefined ||
       patch.translationEngine !== undefined ||
       patch.translationLanguages !== undefined

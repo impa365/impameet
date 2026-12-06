@@ -68,6 +68,8 @@ interface Settings {
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
+  autoHistory: boolean;
+  requiredHistory: boolean;
   allowAudio: boolean;
   allowVideo: boolean;
   allowScreen: boolean;
@@ -396,6 +398,31 @@ export function RoomSettingsEditor(props: {
             <span>
               {t('dashboard.roomSettings.autoTranscript')}
               <small>{t('dashboard.roomSettings.autoTranscriptHint')}</small>
+            </span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={settings.requiredHistory || settings.autoHistory}
+              disabled={settings.requiredHistory}
+              onChange={(e) =>
+                void patch(
+                  { autoHistory: e.target.checked },
+                  t(
+                    e.target.checked
+                      ? 'dashboard.roomSettings.autoHistoryOn'
+                      : 'dashboard.roomSettings.autoHistoryOff',
+                  ),
+                )
+              }
+            />
+            <span>
+              {t('dashboard.roomSettings.autoHistory')}
+              <small>
+                {settings.requiredHistory
+                  ? t('dashboard.roomSettings.autoHistoryRequired')
+                  : t('dashboard.roomSettings.autoHistoryHint')}
+              </small>
             </span>
           </label>
           <div className="group-sub">

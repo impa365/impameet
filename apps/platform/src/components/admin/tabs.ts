@@ -111,7 +111,7 @@ export const platformHref = (tab: PlatformTab, org?: string) =>
     ? '/superadmin'
     : `/superadmin?tab=${tab}${org ? `&org=${encodeURIComponent(org)}` : ''}`;
 
-export type DashboardView = 'rooms' | 'meetings' | 'recordings' | 'transcripts' | 'reports';
+export type DashboardView = 'rooms' | 'meetings' | 'recordings' | 'transcripts' | 'reports' | 'history';
 
 export const DASHBOARD_VIEWS: Record<DashboardView, { label: MessageKey; icon: IconName }> = {
   rooms: { label: 'shell.nav.views.rooms', icon: 'video_call' },
@@ -119,6 +119,7 @@ export const DASHBOARD_VIEWS: Record<DashboardView, { label: MessageKey; icon: I
   recordings: { label: 'shell.nav.views.recordings', icon: 'video_library' },
   transcripts: { label: 'shell.nav.views.transcripts', icon: 'description' },
   reports: { label: 'shell.nav.views.reports', icon: 'summarize' },
+  history: { label: 'shell.nav.views.history', icon: 'history' },
 };
 
 export function pickDashboardView(requested: string | undefined): DashboardView {

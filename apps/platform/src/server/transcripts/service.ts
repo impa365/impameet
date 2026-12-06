@@ -3,7 +3,8 @@ import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
 import type { Sql } from '../db';
 import { forbidden, notFound } from '../errors';
-import { canManageAllRooms } from '../rooms/service';
+import { canManageAllRooms, findRoom } from '../rooms/service';
+import { sessionForMeeting } from '../rooms/sessions';
 
 export const transcriptLine = z.object({
   at: z
@@ -36,19 +37,27 @@ export interface TranscriptSummary {
 /** Called by the captions worker (internal token) when it leaves a room. */
 export async function saveTranscript(sql: Sql, input: z.infer<typeof transcriptInput>): Promise<string> {
   const [tenantId, slug] = input.room.split('.', 2);
-  const [room] = await sql<{ id: string; name: string; startedBy: string | null }[]>`
-    select r.id, r.name, c.started_by as "startedBy"
-    from rooms r left join caption_sessions c on c.room_id = r.id
-    where r.tenant_id = ${tenantId} and r.slug = ${slug}`;
+  const room = await findRoom(sql, tenantId, slug);
   if (!room) throw notFound('Sala não encontrada');
+  const [caption] = await sql<{ startedBy: string | null }[]>`
+    select started_by as "startedBy" from caption_sessions where room_id = ${room.id}`;
+  const startedAt = new Date(input.startedAt * 1000);
+  const endedAt = new Date(input.endedAt * 1000);
+  const sessionId = await sessionForMeeting(sql, room, startedAt, endedAt);
   const [{ id }] = await sql<{ id: string }[]>`
-    insert into transcripts (tenant_id, room_id, room_name, started_by, started_at, ended_at, lines, line_count)
-    values (${tenantId}, ${room.id}, ${room.name}, ${room.startedBy},
-            to_timestamp(${input.startedAt}), to_timestamp(${input.endedAt}),
-            ${sql.json(input.lines)}, ${input.lines.length})
+    insert into transcripts (tenant_id, room_id, room_name, started_by, started_at, ended_at,
+                             lines, line_count, session_id)
+    values (${room.tenantId}, ${room.id}, ${room.name}, ${caption?.startedBy ?? null},
+            ${startedAt}, ${endedAt}, ${sql.json(input.lines)}, ${input.lines.length}, ${sessionId})
     returning id`;
   await sql`delete from caption_sessions where room_id = ${room.id}`;
-  await audit(sql, { tenantId, actorId: room.startedBy, action: 'transcript.saved', target: slug, ip: null });
+  await audit(sql, {
+    tenantId: room.tenantId,
+    actorId: caption?.startedBy ?? null,
+    action: 'transcript.saved',
+    target: slug,
+    ip: null,
+  });
   return id;
 }
 

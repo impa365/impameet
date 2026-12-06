@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { signup } from '@/server/auth/service';
 import type { SessionUser } from '@/server/auth/session';
 import { defaultAgentId, listAgents, updateAgent } from '@/server/agents/service';
-import { captionsOn, startCaptions, stopCaptions } from '@/server/captions/service';
+import { captionsOn, ensureCaptions, startCaptions, stopCaptions } from '@/server/captions/service';
 import type { Sql } from '@/server/db';
 import { AppError } from '@/server/errors';
 import type { LiveKitAdmin, LiveParticipant } from '@/server/livekit-admin';
@@ -196,6 +196,20 @@ describe('live captions', () => {
     const { member, room, lk } = await setup();
     const bare = await updateRoom(db(), member, room.slug, { agentIds: [] }, null);
     await expectAppError(startCaptions(db(), lk, 'kaiser', bare, member, null), 400);
+  });
+
+  it('uses the default agent for saved meetings even when the room has no agent', async () => {
+    const { tenant, admin, member, room, lk } = await setup();
+    await updateRoom(db(), member, room.slug, { agentIds: [] }, null);
+    await sql`update tenants set require_history = true where id = ${tenant.id}`;
+    const saved = await updateRoom(db(), admin, room.slug, { autoHistory: true }, null);
+    expect(saved.requiredHistory).toBe(true);
+
+    await ensureCaptions(db(), lk, 'kaiser', saved, admin.id, null);
+    const agentId = await defaultAgentId(db(), tenant.id);
+    expect(lk.calls[0]).toContain(`"agentId":"${agentId}"`);
+    expect(lk.calls[0]).toContain(`dispatch ${tenant.id}.${room.slug} kaiser`);
+    expect(await captionsOn(lk, saved)).toBe(true);
   });
 
   it('refuses people who cannot moderate and plans without AI', async () => {

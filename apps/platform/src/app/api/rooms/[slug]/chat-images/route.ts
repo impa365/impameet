@@ -1,7 +1,7 @@
 import { config } from '@/server/config';
 import {
   MAX_CHAT_IMAGE_BYTES,
-  chatImageAuthor,
+  chatAuthor,
   chatImageUrl,
   detectChatImageMime,
   isChatImageMime,
@@ -60,7 +60,7 @@ export async function POST(
     const room = await loadRoom(params);
     if (!room.chatImages) throw forbidden('O organizador desativou imagens no chat');
     const cfg = config();
-    const author = await chatImageAuthor(
+    const author = await chatAuthor(
       lk(),
       room,
       req.headers.get(ROOM_TOKEN_HEADER),

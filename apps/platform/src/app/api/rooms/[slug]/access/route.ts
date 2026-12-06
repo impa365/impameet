@@ -50,6 +50,8 @@ export async function GET(
       thinkingSound: room.thinkingSound,
       agentActions: room.agentActions,
       autoTranscript: room.autoTranscript,
+      autoHistory: room.autoHistory,
+      requiredHistory: room.requiredHistory,
       allowAudio: room.allowAudio,
       allowVideo: room.allowVideo,
       allowScreen: room.allowScreen,

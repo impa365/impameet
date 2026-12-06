@@ -30,6 +30,7 @@ const ACTION_LABEL: Partial<Record<string, MessageKey>> = {
   'mail.settings_changed': 'admin.audit.actions.mail.settings_changed',
   'mail.platform_changed': 'admin.audit.actions.mail.platform_changed',
   'tenant.require_mfa': 'admin.audit.actions.tenant.require_mfa',
+  'tenant.require_history': 'admin.audit.actions.tenant.require_history',
   'tenant.created': 'admin.audit.actions.tenant.created',
   'tenant.updated': 'admin.audit.actions.tenant.updated',
   'branding.updated': 'admin.audit.actions.branding.updated',

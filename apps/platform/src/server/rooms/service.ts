@@ -50,6 +50,10 @@ export interface Room {
   agentActions: boolean;
   /** The meeting is transcribed end-to-end; viewers still choose whether to see live captions. */
   autoTranscript: boolean;
+  /** The meeting's chat and speech are kept in the history (unless the organization requires it). */
+  autoHistory: boolean;
+  /** The organization saves every meeting's history, regardless of the room's own switch. */
+  requiredHistory: boolean;
   /** Global source switches; the tier publish policy still applies on top. */
   allowAudio: boolean;
   allowVideo: boolean;
@@ -83,7 +87,10 @@ const ROOM_COLUMNS = (sql: Sql) => sql`
   access, board_policy as "boardPolicy", polls_policy as "pollsPolicy",
   chat_policy as "chatPolicy", publish_policy as "publishPolicy", qa_policy as "qaPolicy",
   thinking_sound as "thinkingSound", agent_actions as "agentActions",
-  auto_transcript as "autoTranscript", allow_audio as "allowAudio",
+  auto_transcript as "autoTranscript", auto_history as "autoHistory",
+  (select coalesce(t.require_history, false) from tenants t where t.id = rooms.tenant_id)
+    as "requiredHistory",
+  allow_audio as "allowAudio",
   allow_video as "allowVideo", allow_screen as "allowScreen", chat_images as "chatImages",
   translation_mode as "translationMode", translation_engine as "translationEngine",
   translation_languages as "translationLanguages",
@@ -207,7 +214,7 @@ export async function createRoom(
       const [created] = await sql<{ id: string }[]>`
         insert into rooms (tenant_id, owner_id, slug, name, password_hash, allow_guests,
                            access, board_policy, polls_policy, chat_policy, publish_policy,
-                           qa_policy, thinking_sound, agent_actions, auto_transcript,
+                           qa_policy, thinking_sound, agent_actions, auto_transcript, auto_history,
                            allow_audio, allow_video, allow_screen, chat_images,
                            translation_mode, translation_engine, translation_languages,
                            max_participants, studio)
@@ -215,6 +222,7 @@ export async function createRoom(
                 ${input.allowGuests}, ${input.access}, ${input.boardPolicy}, ${input.pollsPolicy},
                 ${input.chatPolicy}, ${input.publishPolicy}, ${input.qaPolicy},
                 ${input.thinkingSound}, ${input.agentActions}, ${input.autoTranscript},
+                ${input.autoHistory},
                 ${input.allowAudio}, ${input.allowVideo}, ${input.allowScreen}, ${input.chatImages},
                 ${input.translationMode}, ${input.translationEngine}, ${translationLanguages},
                 ${input.maxParticipants ?? null}, ${input.studio})
@@ -296,6 +304,7 @@ export async function updateRoom(
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript),
+      auto_history = coalesce(${patch.autoHistory ?? null}::boolean, auto_history),
       allow_audio = coalesce(${patch.allowAudio ?? null}::boolean, allow_audio),
       allow_video = coalesce(${patch.allowVideo ?? null}::boolean, allow_video),
       allow_screen = coalesce(${patch.allowScreen ?? null}::boolean, allow_screen),

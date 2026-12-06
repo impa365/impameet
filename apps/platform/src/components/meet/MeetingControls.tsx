@@ -24,6 +24,8 @@ interface Controls {
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
+  autoHistory: boolean;
+  requiredHistory: boolean;
   allowAudio: boolean;
   allowVideo: boolean;
   allowScreen: boolean;
@@ -276,6 +278,31 @@ export function MeetingControls(props: {
           <span>
             {t('dashboard.roomSettings.autoTranscript')}
             <small>{t('dashboard.roomSettings.autoTranscriptHint')}</small>
+          </span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={controls.requiredHistory || controls.autoHistory}
+            disabled={controls.requiredHistory}
+            onChange={(e) =>
+              void change(
+                { autoHistory: e.target.checked },
+                t(
+                  e.target.checked
+                    ? 'dashboard.roomSettings.autoHistoryOn'
+                    : 'dashboard.roomSettings.autoHistoryOff',
+                ),
+              )
+            }
+          />
+          <span>
+            {t('dashboard.roomSettings.autoHistory')}
+            <small>
+              {controls.requiredHistory
+                ? t('dashboard.roomSettings.autoHistoryRequired')
+                : t('dashboard.roomSettings.autoHistoryHint')}
+            </small>
           </span>
         </label>
       </fieldset>

@@ -27,6 +27,7 @@ export function ChatView({
   canSend,
   canImages,
   canModerate,
+  history,
   readOnlyNote,
 }: {
   slug: string;
@@ -41,6 +42,8 @@ export function ChatView({
   canImages: boolean;
   /** Organizers and moderators may remove a message for everyone. */
   canModerate: boolean;
+  /** The meeting's chat is being kept in the history. */
+  history: boolean;
   /** Why the input is hidden; defaults to the audience note. */
   readOnlyNote?: string;
 }) {
@@ -124,12 +127,23 @@ export function ChatView({
     }
   }
 
+  async function persist(id: string, text: string) {
+    // Saving is best effort: the message already went out over LiveKit.
+    void fetch(`/api/rooms/${encodeURIComponent(slug)}/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-room-token': token },
+      body: JSON.stringify({ id, text }),
+      credentials: 'same-origin',
+    }).catch(() => undefined);
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     const message = text.trim();
     if (!message) return;
-    await send(message).catch(() => undefined);
+    const sent = await send(message).catch(() => null);
     setText('');
+    if (sent) void persist(sent.id, message);
   }
 
   async function attach(e: ChangeEvent<HTMLInputElement>) {
@@ -160,7 +174,8 @@ export function ChatView({
       };
       if (!res.ok || !body.id || !body.url)
         throw new Error(serverMessage(body.error?.message ?? '') || t('room.chat.imageUploadFailed'));
-      await send(JSON.stringify({ impa: 'image', id: body.id, url: body.url }));
+      const sent = await send(JSON.stringify({ impa: 'image', id: body.id, url: body.url }));
+      if (sent) void persist(sent.id, JSON.stringify({ impa: 'image', id: body.id, url: body.url }));
     } catch (err) {
       setImageError(err instanceof Error ? err.message : t('room.chat.imageUploadFailed'));
     } finally {
@@ -172,7 +187,7 @@ export function ChatView({
 
   return (
     <div className="chat" hidden={!visible}>
-      <p className="chat-note">{t('room.chat.note')}</p>
+      <p className="chat-note">{history ? t('room.chat.noteSaved') : t('room.chat.note')}</p>
       <div className="chat-list" ref={list} role="log" aria-label={t('room.chat.log')}>
         {shown.map((m, i) => {
           const prev = shown[i - 1];

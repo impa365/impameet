@@ -129,6 +129,15 @@ export const accountSecurityInput = z.discriminatedUnion('action', [
 
 export const requireMfaInput = z.object({ required: z.boolean() });
 
+/** The organization's policies an admin changes from the security panel. */
+export const securityPolicyInput = z
+  .object({
+    required: z.boolean().optional(),
+    requireHistory: z.boolean().optional(),
+  })
+  .strict()
+  .refine((p) => p.required !== undefined || p.requireHistory !== undefined, 'Nada para alterar');
+
 const smtpServer = z.object({
   host: z
     .string()
@@ -197,6 +206,8 @@ export const createRoomInput = z.object({
   agentActions: z.boolean().default(true),
   /** Transcribe the whole meeting; live captions stay optional per viewer. */
   autoTranscript: z.boolean().default(false),
+  /** Keep the meeting's chat and speech in the history (the organization may force it). */
+  autoHistory: z.boolean().default(false),
   /** Global source switches; the tier publish policy still applies on top. */
   allowAudio: z.boolean().default(true),
   allowVideo: z.boolean().default(true),
@@ -229,6 +240,7 @@ export const updateRoomInput = z
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
+    autoHistory: z.boolean(),
     allowAudio: z.boolean(),
     allowVideo: z.boolean(),
     allowScreen: z.boolean(),
@@ -489,6 +501,7 @@ export const meetingControlsInput = z
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
+    autoHistory: z.boolean(),
     allowAudio: z.boolean(),
     allowVideo: z.boolean(),
     allowScreen: z.boolean(),
@@ -516,6 +529,15 @@ export const moderationInput = z.object({
   ]),
   identity: z.string().min(1).max(200).optional(),
 });
+
+/** A public chat message the sender hands to the server so the meeting history has it. */
+export const chatMessageInput = z
+  .object({
+    /** LiveKit's stream id: the same id is used to remove it for everyone. */
+    id: z.string().trim().min(1).max(200),
+    text: z.string().trim().min(1).max(2000),
+  })
+  .strict();
 
 /** A question from the audience; the join token proves who asked. */
 export const questionInput = z.object({
