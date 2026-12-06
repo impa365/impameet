@@ -39,11 +39,17 @@ def may_listen(speaker: Speaker, mode: ListenMode) -> bool:
 
 
 def next_linked(speakers: Iterable[Speaker], current: str | None, mode: ListenMode) -> str | None:
-    """Identity to link to now: keep the current one while it talks, else the loudest eligible."""
+    """Identity to link to now: the most active eligible speaker.
+
+    LiveKit orders the active-speaker list by activity. Keeping a linked person just because
+    they are still somewhere in that list made the agent miss the person who actually took the
+    floor; preferring the first entry lets a human interrupt and be heard right away.
+    """
     eligible = [s.identity for s in speakers if may_listen(s, mode)]
-    if not eligible or current in eligible:
+    if not eligible:
         return None
-    return eligible[0]
+    target = eligible[0]
+    return None if target == current else target
 
 
 def _fold(text: str) -> str:

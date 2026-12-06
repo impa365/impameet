@@ -42,7 +42,8 @@ class TestListening:
         speakers = [Speaker("g", "guest", False), Speaker("m", "moderator", False)]
         assert next_linked(speakers, None, "everyone") == "g"
         assert next_linked(speakers, None, "moderators") == "m"
-        assert next_linked(speakers, "m", "everyone") is None
+        assert next_linked(speakers, "m", "everyone") == "g"  # a human took the floor
+        assert next_linked(speakers, "g", "everyone") is None
         assert next_linked([], None, "everyone") is None
 
     @pytest.mark.parametrize(
