@@ -140,7 +140,8 @@ export function ModerationView({
               </button>
             </div>
             <p className="muted small-print">{t('room.volume.hint')}</p>
-            {state.participants
+            {[...state.participants]
+              .sort((a, b) => Number(b.handRaised) - Number(a.handRaised))
               .map((raw) => ({ ...raw, name: displayName(raw, t('room.aiAssistant')) }))
               .map((p) => (
                 <div key={p.identity} className="person-row">

@@ -8,6 +8,7 @@ import {
   useMediaDeviceSelect,
   useParticipants,
   useRoomContext,
+  useIsSpeaking,
 } from '@livekit/components-react';
 import { type Participant, ParticipantEvent, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -272,6 +273,17 @@ export function MeetRoom(props: {
   const room = useRoomContext();
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
+  const localSpeaking = useIsSpeaking(localParticipant);
+
+  // The hand is a LiveKit attribute; keep the button in sync with the server's value.
+  useEffect(() => {
+    const update = () => setHandUp(Boolean(room.localParticipant.attributes?.[HAND_ATTRIBUTE]));
+    update();
+    room.localParticipant.on(ParticipantEvent.AttributesChanged, update);
+    return () => {
+      room.localParticipant.off(ParticipantEvent.AttributesChanged, update);
+    };
+  }, [room]);
 
   // iOS/Safari blocks remote audio until a gesture. Try immediately, then once the person taps.
   useEffect(() => {
@@ -695,19 +707,33 @@ export function MeetRoom(props: {
     await localParticipant.sendText(emoji, { topic: REACTION_TOPIC }).catch(() => undefined);
   }
 
-  const toggleHand = useCallback(async () => {
-    const next = !handUp;
-    setHandUp(next);
-    announce(next ? t('room.announce.youRaised') : t('room.announce.youLowered'));
-    try {
-      await api(`/api/rooms/${encodeURIComponent(props.slug)}/hand`, {
-        body: { token: props.token, raised: next },
-      });
-    } catch {
-      setHandUp(!next);
-      notify(t('room.announce.handFailed'));
-    }
-  }, [handUp, props.slug, props.token, announce, notify, t]);
+  const setHand = useCallback(
+    async (raised: boolean) => {
+      announce(raised ? t('room.announce.youRaised') : t('room.announce.youLowered'));
+      try {
+        await api(`/api/rooms/${encodeURIComponent(props.slug)}/hand`, {
+          body: { token: props.token, raised },
+        });
+      } catch {
+        notify(t('room.announce.handFailed'));
+      }
+    },
+    [announce, notify, props.slug, props.token, t],
+  );
+
+  const toggleHand = useCallback(() => {
+    void setHand(!handUp);
+  }, [handUp, setHand]);
+
+  const autoLowering = useRef(false);
+  useEffect(() => {
+    // Speaking is the signal: once the person actually talks, the raised hand is gone.
+    if (!localSpeaking || !handUp || autoLowering.current) return;
+    autoLowering.current = true;
+    void setHand(false).finally(() => {
+      autoLowering.current = false;
+    });
+  }, [localSpeaking, handUp, setHand]);
 
   async function copyInvite() {
     await navigator.clipboard
