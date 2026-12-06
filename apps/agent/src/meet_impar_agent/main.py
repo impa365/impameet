@@ -24,7 +24,7 @@ from livekit.plugins import silero
 
 from . import redaction, telemetry
 from .captions import MODE_ATTRIBUTE, run_captions
-from .chat import follow_chat
+from .chat import follow_chat, send_chat_message
 from .config import Settings, get_settings
 from .health import HealthReporter
 from .insights import (
@@ -260,6 +260,15 @@ def _build_agent(
             author=profile.name,
         )
     workspace = Workspace(ctx.room) if "workspace" in profile.insights else None
+    chat_recorder = None
+    if settings.platform is not None and profile.agent_id:
+        platform = settings.platform
+        agent_id = profile.agent_id
+
+        async def record_chat(room: str, stream_id: str, text: str) -> None:
+            await send_chat_message(platform, agent_id, room, stream_id, text)
+
+        chat_recorder = record_chat
     return VoiceAgent(
         profile,
         speaker=speaker_lookup(session),
@@ -279,6 +288,7 @@ def _build_agent(
         ),
         knowledge=knowledge,
         health=health,
+        chat_recorder=chat_recorder,
     )
 
 

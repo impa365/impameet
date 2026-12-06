@@ -38,6 +38,7 @@ export async function startRoomSession(
   sql: Sql,
   room: Room,
   who: { identity: string; name: string },
+  opts: { recordPerson?: boolean } = {},
 ): Promise<RoomSession> {
   const userId = identityUserId(who.identity);
   const [existing] = await sql<RoomSession[]>`
@@ -63,11 +64,13 @@ export async function startRoomSession(
   if (!session) throw new Error('Não foi possível abrir a reunião');
 
   await sql`update room_sessions set last_activity_at = now() where id = ${session.id}`;
-  await sql`
-    insert into room_session_people (session_id, identity, user_id, name)
-    values (${session.id}, ${who.identity}, ${userId}, ${who.name.slice(0, 200)})
-    on conflict (session_id, identity)
-    do update set name = excluded.name, user_id = excluded.user_id`;
+  if (opts.recordPerson !== false) {
+    await sql`
+      insert into room_session_people (session_id, identity, user_id, name)
+      values (${session.id}, ${who.identity}, ${userId}, ${who.name.slice(0, 200)})
+      on conflict (session_id, identity)
+      do update set name = excluded.name, user_id = excluded.user_id`;
+  }
   return session;
 }
 
