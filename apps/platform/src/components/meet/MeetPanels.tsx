@@ -15,6 +15,7 @@ const TITLES: Record<PanelId, MessageKey> = {
   info: 'room.panels.info',
   people: 'room.panels.people',
   chat: 'room.panels.chat',
+  questions: 'room.panels.questions',
   activities: 'room.panels.activities',
   polls: 'room.panels.polls',
   breakouts: 'room.panels.breakouts',
@@ -94,29 +95,23 @@ function role(p: Participant, t: T): string {
 export function PeopleList() {
   const t = useT();
   const participants = useParticipants();
-  const raised = participants
-    .filter((p) => p.attributes?.[HAND_ATTRIBUTE])
-    .sort((a, b) => Number(a.attributes[HAND_ATTRIBUTE]) - Number(b.attributes[HAND_ATTRIBUTE]));
   const nameOf = (p: Participant) => displayName(p, t('room.aiAssistant'));
   const shown = (p: Participant) => (p.isLocal ? t('room.nameYou', { name: nameOf(p) }) : nameOf(p));
+  const handAt = (p: Participant) => Number(p.attributes?.[HAND_ATTRIBUTE] ?? 0);
+  const sorted = [...participants].sort((a, b) => {
+    const ah = handAt(a);
+    const bh = handAt(b);
+    if (ah && bh) return ah - bh;
+    if (ah) return -1;
+    if (bh) return 1;
+    return 0;
+  });
   return (
     <>
-      {raised.length > 0 && (
-        <section className="people-section">
-          <h4>{t('room.people.raisedHands', { count: raised.length })}</h4>
-          {raised.map((p) => (
-            <div key={p.identity} className="person-row">
-              <Avatar name={nameOf(p)} agent={p.isAgent} />
-              <span className="person-name">{shown(p)}</span>
-              <Icon name="back_hand" size={20} className="person-hand" />
-            </div>
-          ))}
-        </section>
-      )}
       <section className="people-section">
         <h4>{t('room.people.inMeeting', { count: participants.length })}</h4>
         <p className="muted small-print">{t('room.volume.hint')}</p>
-        {participants.map((p) => (
+        {sorted.map((p) => (
           <div key={p.identity} className="person-row">
             <Avatar name={nameOf(p)} agent={p.isAgent} />
             <span className="person-name">
@@ -124,6 +119,7 @@ export function PeopleList() {
               {role(p, t) && <small>{role(p, t)}</small>}
             </span>
             <span className="person-actions">
+              {p.attributes?.[HAND_ATTRIBUTE] && <Icon name="back_hand" size={20} className="person-hand" />}
               {!p.isLocal && <PersonVolumeControl identity={p.identity} name={nameOf(p)} />}
               <span
                 className="icon-btn ghost"

@@ -2,6 +2,7 @@
 
 import { PlatformGoogle } from './PlatformGoogle';
 import { PlatformMail } from './PlatformMail';
+import { PlatformTranslation } from './PlatformTranslation';
 import { OrganizationDetail, OrganizationsList } from './platform/Organizations';
 import { PlatformOverview } from './platform/PlatformOverview';
 import { SuperadminsTab } from './platform/SuperadminsTab';
@@ -33,6 +34,12 @@ export function SuperadminPanel(props: {
       return (
         <div className="platform-page">
           <PlatformGoogle />
+        </div>
+      );
+    case 'translation':
+      return (
+        <div className="platform-page">
+          <PlatformTranslation />
         </div>
       );
     default:

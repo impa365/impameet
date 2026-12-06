@@ -53,6 +53,9 @@ para empresas.
 - Programación con invitación por correo, archivo de calendario (`.ics`) y **Google
   Calendar**: cada persona conecta su propio calendario, la reunión entra allí con el enlace y
   Google invita a los invitados.
+- **Móvil y PWA**: diseño propio para teléfono, cámara frontal/trasera, selección de
+  micrófono/altavoz e instalación con la marca de la organización (ver
+  [`docs/mobile.md`](docs/mobile.md)).
 
 ### Estudio y transmisiones en directo
 - **Estudio al estilo StreamYard**: escenario y bastidores, subir y bajar personas del
@@ -91,6 +94,9 @@ para empresas.
 - **Sala de espera**: el moderador aprueba a quien pide entrar.
 - Contraseña opcional, invitados sin cuenta y permisos por sala (quién dibuja en la pizarra y
   quién crea encuestas).
+- **Niveles de participación**: la audiencia mira, lee y envía preguntas; los miembros conversan
+  en el chat; los presentadores activan micrófono y cámara; producción modera, promueve y
+  responde. Hay un preset de **clase pública**.
 
 ### Plataforma SaaS white-label
 - **Varias organizaciones** en la misma instalación, cada una con su marca, colores, logo e

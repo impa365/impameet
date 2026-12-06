@@ -1,4 +1,4 @@
-import { syncAutoTranscript } from '@/server/captions/service';
+import { syncCaptions } from '@/server/captions/service';
 import { config } from '@/server/config';
 import { currentBreakouts } from '@/server/breakouts/service';
 import { db } from '@/server/db';
@@ -47,6 +47,9 @@ export async function GET(
       organizer: who.organizer,
       boardPolicy: room.boardPolicy,
       pollsPolicy: room.pollsPolicy,
+      chatPolicy: room.chatPolicy,
+      publishPolicy: room.publishPolicy,
+      qaPolicy: room.qaPolicy,
       thinkingSound: room.thinkingSound,
       agentActions: room.agentActions,
       autoTranscript: room.autoTranscript,
@@ -66,7 +69,13 @@ export async function POST(
     const patch = await readJson(req, meetingControlsInput);
     const updated = await setMeetingControls(db(), room, who, patch, clientIp(req));
     const main = livekitRoomName(updated.tenantId, updated.slug);
-    if (patch.boardPolicy !== undefined || patch.pollsPolicy !== undefined) {
+    if (
+      patch.boardPolicy !== undefined ||
+      patch.pollsPolicy !== undefined ||
+      patch.chatPolicy !== undefined ||
+      patch.publishPolicy !== undefined ||
+      patch.qaPolicy !== undefined
+    ) {
       void lk()
         .sendData(main, JSON.stringify(roomPolicies(updated)), POLICY_TOPIC)
         .catch(() => undefined);
@@ -81,18 +90,16 @@ export async function POST(
           .catch(() => undefined);
     }
     if (patch.autoTranscript !== undefined) {
-      void syncAutoTranscript(
-        db(),
-        lk(),
-        config().agentName,
-        updated,
-        await currentUser(),
-        clientIp(req),
-      ).catch(() => undefined);
+      void syncCaptions(db(), lk(), config().agentName, updated, await currentUser(), clientIp(req)).catch(
+        () => undefined,
+      );
     }
     return json({
       boardPolicy: updated.boardPolicy,
       pollsPolicy: updated.pollsPolicy,
+      chatPolicy: updated.chatPolicy,
+      publishPolicy: updated.publishPolicy,
+      qaPolicy: updated.qaPolicy,
       thinkingSound: updated.thinkingSound,
       agentActions: updated.agentActions,
       autoTranscript: updated.autoTranscript,

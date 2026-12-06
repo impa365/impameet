@@ -5,9 +5,17 @@ import type { Sql } from '../db';
 import { badRequest, forbidden, notFound } from '../errors';
 import type { LiveKitAdmin, LiveParticipant } from '../livekit-admin';
 import { livekitRoomName } from '../livekit';
+import { tierCapabilities } from '../rooms/join';
 import { type Room, findRoom, managesRoom } from '../rooms/service';
 
-export type ModerationAction = 'mute' | 'mute_all' | 'remove' | 'promote' | 'demote';
+export type ModerationAction =
+  | 'mute'
+  | 'mute_all'
+  | 'remove'
+  | 'promote'
+  | 'demote'
+  | 'promote_speaker'
+  | 'demote_speaker';
 
 /** Header with the caller's LiveKit token: how a promoted guest (no account) proves who they are. */
 export const ROOM_TOKEN_HEADER = 'x-room-token';
@@ -105,6 +113,9 @@ export async function listLiveParticipants(
 export interface MeetingControls {
   boardPolicy?: 'everyone' | 'moderators';
   pollsPolicy?: 'everyone' | 'moderators';
+  chatPolicy?: 'everyone' | 'members' | 'speakers' | 'moderators' | 'off';
+  publishPolicy?: 'everyone' | 'speakers' | 'moderators' | 'off';
+  qaPolicy?: 'off' | 'everyone' | 'members';
   thinkingSound?: boolean;
   agentActions?: boolean;
   autoTranscript?: boolean;
@@ -126,6 +137,9 @@ export async function setMeetingControls(
     update rooms set
       board_policy = coalesce(${patch.boardPolicy ?? null}::text, board_policy),
       polls_policy = coalesce(${patch.pollsPolicy ?? null}::text, polls_policy),
+      chat_policy = coalesce(${patch.chatPolicy ?? null}::text, chat_policy),
+      publish_policy = coalesce(${patch.publishPolicy ?? null}::text, publish_policy),
+      qa_policy = coalesce(${patch.qaPolicy ?? null}::text, qa_policy),
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript)
@@ -187,11 +201,43 @@ export async function moderate(
         await lk.remove(lkRoom, p.identity);
         break;
       case 'promote':
-        await lk.setRole(lkRoom, p.identity, 'moderator');
+        await lk.setAttributes(lkRoom, p.identity, { role: 'moderator', tier: 'moderator' });
+        await lk.setPermissions?.(lkRoom, p.identity, { canPublish: true, canPublishData: true });
         break;
-      case 'demote':
-        await lk.setRole(lkRoom, p.identity, p.identity.startsWith('g-') ? 'guest' : 'participant');
+      case 'demote': {
+        const role = p.identity.startsWith('g-') ? 'guest' : 'participant';
+        const tier = role === 'guest' ? 'audience' : 'member';
+        const capabilities = tierCapabilities(room, tier);
+        await lk.setAttributes(lkRoom, p.identity, { role, tier });
+        await lk.setPermissions?.(lkRoom, p.identity, {
+          canPublish: capabilities.canPublish,
+          canPublishData: capabilities.canChat,
+        });
         break;
+      }
+      case 'promote_speaker': {
+        if (p.role === 'moderator') throw badRequest('Esta pessoa já é moderadora');
+        const capabilities = tierCapabilities(room, 'speaker');
+        await lk.setAttributes(lkRoom, p.identity, { role: p.role, tier: 'speaker' });
+        await lk.setPermissions?.(lkRoom, p.identity, {
+          canPublish: capabilities.canPublish,
+          canPublishData: capabilities.canChat,
+        });
+        break;
+      }
+      case 'demote_speaker': {
+        if (p.role === 'moderator') throw badRequest('Esta pessoa é moderadora, não apresentadora');
+        const tier = p.identity.startsWith('g-') ? 'audience' : 'member';
+        const capabilities = tierCapabilities(room, tier);
+        for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
+        for (const sid of p.videoTrackSids ?? []) await lk.muteTrack(lkRoom, p.identity, sid);
+        await lk.setAttributes(lkRoom, p.identity, { role: p.role, tier });
+        await lk.setPermissions?.(lkRoom, p.identity, {
+          canPublish: capabilities.canPublish,
+          canPublishData: capabilities.canChat,
+        });
+        break;
+      }
     }
     affected = 1;
   }

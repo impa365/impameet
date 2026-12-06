@@ -2,6 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
+import {
+  CHAT_POLICIES,
+  PUBLISH_POLICIES,
+  QA_POLICIES,
+  type ChatPolicy,
+  type PublishPolicy,
+  type QaPolicy,
+} from '@/lib/audience';
+import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL } from '@/lib/audience-labels';
 import { ApiError, api } from '../api';
 
 type CollabPolicy = 'everyone' | 'moderators';
@@ -9,6 +18,9 @@ type CollabPolicy = 'everyone' | 'moderators';
 interface Controls {
   boardPolicy: CollabPolicy;
   pollsPolicy: CollabPolicy;
+  chatPolicy: ChatPolicy;
+  publishPolicy: PublishPolicy;
+  qaPolicy: QaPolicy;
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
@@ -100,6 +112,61 @@ export function MeetingControls(props: {
             <option value="moderators">{t('dashboard.roomSettings.pollsModerators')}</option>
           </select>
         </label>
+      </fieldset>
+      <fieldset className="group" disabled={busy}>
+        <legend>{t('dashboard.roomSettings.audienceLegend')}</legend>
+        <label className="field-row">
+          <span>{t('dashboard.roomSettings.chatPolicy')}</span>
+          <select
+            value={controls.chatPolicy}
+            onChange={(e) =>
+              void change(
+                { chatPolicy: e.target.value as ChatPolicy },
+                t('dashboard.roomSettings.chatUpdated'),
+              )
+            }
+          >
+            {CHAT_POLICIES.map((policy) => (
+              <option key={policy} value={policy}>
+                {t(CHAT_LABEL[policy])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-row">
+          <span>{t('dashboard.roomSettings.publishPolicy')}</span>
+          <select
+            value={controls.publishPolicy}
+            onChange={(e) =>
+              void change(
+                { publishPolicy: e.target.value as PublishPolicy },
+                t('dashboard.roomSettings.publishUpdated'),
+              )
+            }
+          >
+            {PUBLISH_POLICIES.map((policy) => (
+              <option key={policy} value={policy}>
+                {t(PUBLISH_LABEL[policy])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-row">
+          <span>{t('dashboard.roomSettings.qaPolicy')}</span>
+          <select
+            value={controls.qaPolicy}
+            onChange={(e) =>
+              void change({ qaPolicy: e.target.value as QaPolicy }, t('dashboard.roomSettings.qaUpdated'))
+            }
+          >
+            {QA_POLICIES.map((policy) => (
+              <option key={policy} value={policy}>
+                {t(QA_LABEL[policy])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted small-print">{t('dashboard.roomSettings.audienceNote')}</p>
       </fieldset>
       <fieldset className="group" disabled={busy}>
         <legend>{t('dashboard.roomSettings.agentsLegend')}</legend>

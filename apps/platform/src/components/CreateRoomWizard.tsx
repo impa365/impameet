@@ -75,6 +75,7 @@ export function CreateRoomWizard(props: {
   const [name, setName] = useState('');
   const [access, setAccess] = useState<RoomAccess>('trusted');
   const [allowGuests, setAllowGuests] = useState(true);
+  const [publicClass, setPublicClass] = useState(false);
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState('');
   const [agentIds, setAgentIds] = useState<string[]>([]);
@@ -123,6 +124,11 @@ export function CreateRoomWizard(props: {
           password: usePassword ? password : undefined,
           allowGuests,
           access,
+          boardPolicy: publicClass ? 'moderators' : 'everyone',
+          pollsPolicy: publicClass ? 'moderators' : 'everyone',
+          chatPolicy: publicClass ? 'members' : 'everyone',
+          publishPolicy: publicClass ? 'speakers' : 'everyone',
+          qaPolicy: publicClass ? 'everyone' : 'off',
           agentIds,
           studio,
         },
@@ -274,12 +280,30 @@ export function CreateRoomWizard(props: {
                 <label className="switch">
                   <input
                     type="checkbox"
-                    checked={allowGuests}
+                    checked={allowGuests || publicClass}
+                    disabled={publicClass}
                     onChange={(e) => setAllowGuests(e.target.checked)}
                   />
                   <span>
                     {t('dashboard.rooms.allowGuests')}
                     <small>{t('dashboard.wizard.access.guestsHint')}</small>
+                  </span>
+                </label>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={publicClass}
+                    onChange={(e) => {
+                      setPublicClass(e.target.checked);
+                      if (e.target.checked) {
+                        setAllowGuests(true);
+                        setAccess('open');
+                      }
+                    }}
+                  />
+                  <span>
+                    {t('dashboard.wizard.access.publicClass')}
+                    <small>{t('dashboard.wizard.access.publicClassHint')}</small>
                   </span>
                 </label>
                 <label className="switch">

@@ -141,6 +141,42 @@ def test_profile_keeps_safe_behaviour_for_invalid_options() -> None:
     assert merged.greeting == ""
 
 
+def test_profile_reads_the_platform_translation_providers() -> None:
+    merged = profile_from_platform(
+        COMPLETE
+        | {
+            "translationProviders": {
+                "google": {"voices": {"pt": "pt-BR-Wavenet-A", "xx": "ignored"}},
+                "azure": {
+                    "key": "azure-key-0123456789",
+                    "region": "brazilsouth",
+                    "voices": {"en": "en-US-AriaNeural"},
+                },
+            }
+        }
+    )
+    assert merged is not None
+    assert merged.translation_google is not None
+    assert merged.translation_google.voices == {"pt": "pt-BR-Wavenet-A"}
+    assert merged.translation_azure is not None
+    assert merged.translation_azure.region == "brazilsouth"
+    assert merged.translation_azure.voices == {"en": "en-US-AriaNeural"}
+    assert "azure-key-0123456789" in merged.secrets()
+
+
+def test_profile_without_translation_providers_keeps_them_absent() -> None:
+    merged = profile_from_platform(COMPLETE)
+    assert merged is not None
+    assert merged.translation_google is None
+    assert merged.translation_azure is None
+
+    broken = profile_from_platform(
+        COMPLETE | {"translationProviders": {"azure": {"key": "x", "region": ""}}}
+    )
+    assert broken is not None
+    assert broken.translation_azure is None
+
+
 @pytest.fixture
 def platform(env: dict[str, str], tmp_path: Path) -> Iterator[dict[str, Any]]:
     state: dict[str, Any] = {"status": 200, "body": {"agent": COMPLETE}, "headers": []}

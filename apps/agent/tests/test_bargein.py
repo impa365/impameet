@@ -10,7 +10,7 @@ from livekit import rtc
 from livekit.agents import stt
 
 from meet_impar_agent import main
-from meet_impar_agent.bargein import Engagement, is_complete, should_interrupt
+from meet_impar_agent.bargein import should_interrupt
 from meet_impar_agent.config import load_settings
 from meet_impar_agent.persona import Talker, VoiceAgent
 from meet_impar_agent.pipeline import ThinkingAudio, build_thinking_audio, build_turn_handling
@@ -20,71 +20,24 @@ from .conftest import TUNING
 
 ANA = Talker(name="Ana", role="participant", identity="u-ana")
 BIA = Talker(name="Bia", role="guest", identity="g-bia")
-MOD = Talker(name="Carla", role="moderator", identity="u-carla")
-
-
-class Clock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
 
 
 @pytest.mark.parametrize(
-    ("text", "complete"),
+    ("text", "speech"),
     [
         ("", False),
-        ("hm", False),
-        ("uhum", False),
-        ("haha kkk", False),
-        ("ok tá bom", False),  # three words, but only backchannel
-        ("é né", False),
+        ("...", False),
+        ("hm", True),
+        ("uhum", True),
+        ("para", True),
+        ("Espera!", True),
         ("Pode repetir o preço?", True),
-        ("Eu acho que isso está errado", True),
-        ("Espera", True),  # a short command is complete on its own
-        ("para, para", True),
-        ("wait", True),
-        ("Kaiser, uma pergunta", True),
-        ("Can you go back?", True),
+        ("[risos]", True),
+        ("2026", True),
     ],
 )
-def test_only_real_sentences_or_commands_are_complete(text: str, complete: bool) -> None:
-    assert is_complete(text, "Kaiser") is complete
-
-
-def test_who_may_cut_the_agent_off() -> None:
-    clock = Clock()
-    engaged = Engagement(clock=clock)
-    engaged.touch(ANA.identity)
-
-    def check(text: str, who: Talker) -> bool:
-        return should_interrupt(
-            text, identity=who.identity, role=who.role, agent_name="Kaiser", engagement=engaged
-        )
-
-    # (a) noise or fragments never do, even from someone in the conversation
-    assert not check("hm", ANA)
-    assert not check("ah tá", ANA)
-    # (b) a complete sentence from someone taking part does
-    assert check("Pode explicar de novo?", ANA)
-    assert check("Espera", ANA)
-    # (c) a complete sentence from someone outside the conversation does not...
-    assert not check("Amor, você viu minha chave?", BIA)
-    assert not check("para", BIA)
-    # ...unless they address the agent or run the meeting
-    assert check("Kaiser, espera um pouco", BIA)
-    assert check("Vamos para o próximo assunto", MOD)
-    # being in the conversation expires
-    clock.now += 301
-    assert not check("Pode explicar de novo?", ANA)
-    assert not should_interrupt(
-        "Pode explicar de novo?",
-        identity="",
-        role="participant",
-        agent_name="Kaiser",
-        engagement=engaged,
-    )
+def test_any_words_are_a_person_speaking(text: str, speech: bool) -> None:
+    assert should_interrupt(text) is speech
 
 
 def profile(**overrides: Any) -> AgentProfile:
@@ -105,14 +58,21 @@ def speaking() -> Iterator[tuple[VoiceAgent, MagicMock, MagicMock, list[Talker |
     """An agent in the middle of a sentence, listening to whoever `who[0]` is."""
     who: list[Talker | None] = [ANA]
     agent = VoiceAgent(profile(), speaker=lambda: who[0])
-    speech = MagicMock(interrupted=False, allow_interruptions=False)
+    speech = MagicMock(interrupted=False)
     speech.done.return_value = False
-    session = MagicMock(current_speech=speech)
+    session = MagicMock(current_speech=speech, agent_state="speaking")
     type(agent).session = property(lambda self: session)  # type: ignore[method-assign]
     try:
         yield agent, session, speech, who
     finally:
         del type(agent).session
+
+
+def _interim(text: str) -> stt.SpeechEvent:
+    return stt.SpeechEvent(
+        type=stt.SpeechEventType.INTERIM_TRANSCRIPT,
+        alternatives=[stt.SpeechData(language="pt", text=text)],
+    )
 
 
 def _final(text: str) -> stt.SpeechEvent:
@@ -122,70 +82,85 @@ def _final(text: str) -> stt.SpeechEvent:
     )
 
 
-def test_the_agent_is_not_interruptible_by_voice_activity() -> None:
-    assert VoiceAgent(profile()).allow_interruptions is False
+def test_the_agent_is_interruptible_by_voice_activity() -> None:
+    assert VoiceAgent(profile()).allow_interruptions is True
     options = build_turn_handling()
-    assert options["interruption"]["discard_audio_if_uninterruptible"] is False  # STT still hears
+    interruption = options["interruption"]
+    assert interruption["enabled"] is True
+    assert interruption["min_duration"] == 0.25
+    assert interruption["min_words"] == 0
+    assert interruption["discard_audio_if_uninterruptible"] is False  # STT still hears
+    assert interruption["resume_false_interruption"] is True
+    assert interruption["false_interruption_timeout"] == 2.0
 
 
-def test_noise_and_strangers_do_not_stop_the_speech(
+def test_interim_keeps_the_transcript_and_leaves_the_pause_to_the_session(
     speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
 ) -> None:
-    agent, session, speech, who = speaking
-    agent._engagement.touch(ANA.identity)
+    agent, session, _, _ = speaking
 
-    agent.label_event(_final("hm"))
-    who[0] = BIA
-    agent.label_event(_final("Amor, cadê o carregador do celular?"))
-    who[0] = None
-    agent.label_event(_final("Pode repetir, por favor?"))
+    event = agent.label_event(_interim("Pode repetir"))
+
+    # Voice activity pauses the audio in the session; a finished turn is the hard stop below.
     session.interrupt.assert_not_called()
-    assert speech.allow_interruptions is False
-
-
-def test_a_participant_sentence_stops_the_speech(
-    speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
-) -> None:
-    agent, session, speech, _ = speaking
-    agent._engagement.touch(ANA.identity)
-
-    interim = stt.SpeechEvent(
-        type=stt.SpeechEventType.INTERIM_TRANSCRIPT,
-        alternatives=[stt.SpeechData(language="pt", text="Pode repetir")],
-    )
-    agent.label_event(interim)  # still talking: wait for the finished sentence
-    session.interrupt.assert_not_called()
-
-    event = agent.label_event(_final("Pode repetir o valor, por favor?"))
-    session.interrupt.assert_called_once()
-    assert speech.allow_interruptions is True
     assert isinstance(event, stt.SpeechEvent)
     assert event.alternatives[0].text.startswith("Ana (participante): ")
+
+
+def test_anyone_speaking_stops_the_speech(
+    speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
+) -> None:
+    agent, session, _, _ = speaking
+
+    agent.label_event(_final("hm"))
+
+    session.interrupt.assert_called_once_with(force=True)
+
+
+def test_a_stranger_or_unknown_speaker_still_stops_the_speech(
+    speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
+) -> None:
+    agent, session, _, who = speaking
+
+    who[0] = BIA
+    agent.label_event(_final("Amor, cadê o carregador do celular?"))
+    session.interrupt.assert_called_once_with(force=True)
+
+    session.interrupt.reset_mock()
+    who[0] = None
+    agent._maybe_barge_in("Pode repetir, por favor?")
+    session.interrupt.assert_called_once_with(force=True)
 
 
 def test_nothing_to_stop_when_the_agent_is_quiet(
     speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
 ) -> None:
     agent, session, speech, _ = speaking
-    agent._engagement.touch(ANA.identity)
     session.current_speech = None
-    assert agent._maybe_barge_in("Pode repetir o valor?", ANA) is False
+    assert agent._maybe_barge_in("Pode repetir o valor?") is False
     session.current_speech = speech
     speech.interrupted = True
-    assert agent._maybe_barge_in("Pode repetir o valor?", ANA) is False
+    assert agent._maybe_barge_in("Pode repetir o valor?") is False
     session.interrupt.assert_not_called()
-    assert VoiceAgent(profile())._maybe_barge_in("Pode repetir o valor?", ANA) is False
+    assert VoiceAgent(profile())._maybe_barge_in("Pode repetir o valor?") is False
 
 
-async def test_answered_turns_make_the_speaker_part_of_the_conversation(
+def test_a_paused_speech_is_left_to_the_session(
     speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
 ) -> None:
-    agent, _, _, who = speaking
-    who[0] = BIA
-    assert not agent._engagement.engaged(BIA.identity)
-    message = MagicMock(text_content="Bia (convidado): Qual é o horário?")
-    await agent.on_user_turn_completed(MagicMock(), message)
-    assert agent._engagement.engaged(BIA.identity)
+    agent, session, _, _ = speaking
+    session.agent_state = "listening"
+
+    assert agent._maybe_barge_in("Pode repetir o valor?") is False
+    session.interrupt.assert_not_called()
+
+
+def test_empty_transcripts_do_not_stop_the_speech(
+    speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
+) -> None:
+    agent, session, _, _ = speaking
+    assert agent._maybe_barge_in("...") is False
+    session.interrupt.assert_not_called()
 
 
 # -- the typing sound ---------------------------------------------------------------------

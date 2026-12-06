@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { CHAT_POLICIES, PUBLISH_POLICIES, QA_POLICIES } from '@/lib/audience';
 import { VOICE_LANGUAGES } from '@/lib/providers';
+import { TRANSLATION_ENGINES, TRANSLATION_MODES } from '@/lib/translation';
+import { MAX_TRANSLATION_VOICES, VOICE_ID_PATTERN } from '@/lib/translation';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './security/password';
 
 export const RESERVED_SLUGS = new Set([
@@ -161,6 +164,10 @@ export const ROOM_ACCESS = ['open', 'trusted', 'restricted'] as const;
 export const roomAccess = z.enum(ROOM_ACCESS);
 export const COLLAB_POLICIES = ['everyone', 'moderators'] as const;
 export const collabPolicy = z.enum(COLLAB_POLICIES);
+/** Who may write in the chat and who may publish audio/video/screen. */
+export const chatPolicy = z.enum(CHAT_POLICIES);
+export const publishPolicy = z.enum(PUBLISH_POLICIES);
+export const qaPolicy = z.enum(QA_POLICIES);
 export const MAX_ROOM_INVITES = 200;
 /** The agents in a room (checkboxes); empty means no AI. */
 export const roomAgentIds = z.array(z.string().uuid()).max(4, 'Até 4 assistentes de IA por sala');
@@ -183,10 +190,17 @@ export const createRoomInput = z.object({
   access: roomAccess.default('trusted'),
   boardPolicy: collabPolicy.default('everyone'),
   pollsPolicy: collabPolicy.default('everyone'),
+  chatPolicy: chatPolicy.default('everyone'),
+  publishPolicy: publishPolicy.default('everyone'),
+  qaPolicy: qaPolicy.default('off'),
   thinkingSound: z.boolean().default(true),
   agentActions: z.boolean().default(true),
   /** Transcribe the whole meeting; live captions stay optional per viewer. */
   autoTranscript: z.boolean().default(false),
+  /** Live translation: one engine per room, languages offered to viewers. */
+  translationMode: z.enum(TRANSLATION_MODES).default('off'),
+  translationEngine: z.enum(TRANSLATION_ENGINES).default('fish'),
+  translationLanguages: z.array(z.enum(VOICE_LANGUAGES)).max(VOICE_LANGUAGES.length).default([]),
   agentEnabled: z.boolean().default(false),
   agentId: z.string().uuid().nullable().optional(),
   agentIds: roomAgentIds.optional(),
@@ -203,9 +217,15 @@ export const updateRoomInput = z
     access: roomAccess,
     boardPolicy: collabPolicy,
     pollsPolicy: collabPolicy,
+    chatPolicy,
+    publishPolicy,
+    qaPolicy,
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
+    translationMode: z.enum(TRANSLATION_MODES),
+    translationEngine: z.enum(TRANSLATION_ENGINES),
+    translationLanguages: z.array(z.enum(VOICE_LANGUAGES)).max(VOICE_LANGUAGES.length),
     agentEnabled: z.boolean(),
     agentId: z.string().uuid().nullable(),
     agentIds: roomAgentIds,
@@ -453,6 +473,9 @@ export const meetingControlsInput = z
   .object({
     boardPolicy: collabPolicy,
     pollsPolicy: collabPolicy,
+    chatPolicy,
+    publishPolicy,
+    qaPolicy,
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
@@ -462,8 +485,20 @@ export const meetingControlsInput = z
   .refine((p) => Object.keys(p).length > 0, 'Nada para alterar');
 
 export const moderationInput = z.object({
-  action: z.enum(['mute', 'mute_all', 'remove', 'promote', 'demote']),
+  action: z.enum(['mute', 'mute_all', 'remove', 'promote', 'demote', 'promote_speaker', 'demote_speaker']),
   identity: z.string().min(1).max(200).optional(),
+});
+
+/** A question from the audience; the join token proves who asked. */
+export const questionInput = z.object({
+  question: z.string().trim().min(3, 'Escreva a pergunta').max(500, 'Pergunta muito longa'),
+});
+
+/** A moderator answering or hiding a question. */
+export const answerQuestionInput = z.object({
+  id: z.string().uuid(),
+  status: z.enum(['answered', 'hidden']),
+  answer: z.string().trim().min(1).max(1000).optional(),
 });
 
 export const lobbyStatusInput = z.object({
@@ -745,6 +780,69 @@ export const joinInput = z.object({
 export const handInput = z.object({
   token: z.string().min(20).max(4096),
   raised: z.boolean(),
+});
+
+/** Which language a viewer wants to read (or `original`); the server writes their attribute. */
+export const captionLanguageInput = z.object({
+  token: z.string().min(20).max(4096),
+  language: z.union([z.literal('original'), z.enum(VOICE_LANGUAGES)]),
+});
+
+/** One optional Fish voice in the dubbing catalogue. */
+export const translationVoiceInput = z.object({
+  name: z.string().trim().min(1, 'Dê um nome à voz').max(60),
+  voiceId: z.string().trim().regex(VOICE_ID_PATTERN, 'ID de voz inválido'),
+  languages: z
+    .array(z.enum(VOICE_LANGUAGES))
+    .min(1, 'Escolha pelo menos um idioma para a voz')
+    .max(VOICE_LANGUAGES.length),
+  isDefault: z.boolean().default(false),
+});
+
+export const translationVoicesInput = z.object({
+  voices: z.array(translationVoiceInput).max(MAX_TRANSLATION_VOICES),
+});
+
+/** A speaker's own voice in the dubbing catalogue; empty means automatic. */
+export const translationVoiceChoiceInput = z.object({
+  token: z.string().min(20).max(4096),
+  voiceId: z.union([z.literal(''), z.string().trim().regex(VOICE_ID_PATTERN, 'ID de voz inválido')]),
+});
+
+const providerVoices = z
+  .object({
+    pt: z.string().trim().max(100),
+    en: z.string().trim().max(100),
+    es: z.string().trim().max(100),
+  })
+  .partial()
+  .strict();
+
+/** Platform-wide Google service account or Azure key+region for the other translation engines. */
+export const translationProviderInput = z.discriminatedUnion('engine', [
+  z
+    .object({
+      engine: z.literal('google'),
+      serviceAccount: z.string().trim().min(1).max(20_000).optional(),
+      voices: providerVoices.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      engine: z.literal('azure'),
+      key: z.string().trim().min(1).max(500).optional(),
+      region: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]{2,40}$/, 'Região do Azure inválida')
+        .optional(),
+      voices: providerVoices.optional(),
+    })
+    .strict(),
+]);
+
+export const translationProviderTestInput = z.object({
+  engine: z.enum(['google', 'azure']),
 });
 
 export const TOOL_KINDS = ['http', 'mcp'] as const;

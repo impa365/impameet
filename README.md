@@ -51,6 +51,9 @@ empresas.
 - Agendamento com convite por e-mail, arquivo de calendário (`.ics`) e **Google Agenda**: cada
   pessoa conecta a própria agenda, a reunião entra lá com o link e o Google convida os
   convidados.
+- **Celular e PWA**: layout próprio para telefone, câmera frontal/traseira, seleção de
+  microfone/alto-falante e instalação com a marca da organização (veja
+  [`docs/mobile.md`](docs/mobile.md)).
 
 ### Estúdio e transmissões ao vivo
 - **Estúdio no estilo StreamYard**: palco e bastidores, levar e tirar pessoas do palco, layouts
@@ -88,6 +91,9 @@ empresas.
 - **Sala de espera**: o moderador aprova quem pede para entrar.
 - Senha opcional, convidados sem conta e permissões por sala (quem desenha no quadro e quem
   cria enquetes).
+- **Níveis de participação**: a plateia assiste, lê e envia perguntas; membros conversam no chat;
+  apresentadores abrem microfone e câmera; a produção modera, promove e responde. Há um preset de
+  **aula pública**.
 
 ### Plataforma SaaS white-label
 - **Várias organizações** na mesma instalação, cada uma com marca, cores, logo e idioma padrão.

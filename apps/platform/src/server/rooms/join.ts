@@ -1,3 +1,15 @@
+import {
+  baseTier,
+  canAsk,
+  canChat,
+  canPublish,
+  type ChatPolicy,
+  type ParticipantTier,
+  type PublishPolicy,
+  type QaPolicy,
+} from '@/lib/audience';
+import type { RoomTranslation } from '@/lib/translation';
+import { translatedAudio } from '@/lib/translation';
 import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
 import type { Sql } from '../db';
@@ -5,29 +17,64 @@ import { type ParticipantRole, issueJoinToken } from '../livekit';
 import { capParticipants, tenantLimits } from '../plans';
 import { roomStateOf } from '../room-state';
 import type { CollabPolicy, Room } from './service';
+import { listTranslationVoices } from '../translation/voices';
 
 export interface JoinGrant {
   serverUrl: string;
   token: string;
   role: ParticipantRole;
+  /** audience, member, speaker or moderator; the UI shows this and the server enforces it. */
+  tier: ParticipantTier;
+  /** What the room decided for this tier (the LiveKit token carries the real grants). */
+  canPublish: boolean;
+  canChat: boolean;
+  /** May send questions to the production (answered over HTTP, not the data channel). */
+  canAsk: boolean;
+  /** The room has a questions panel at all. */
+  qaEnabled: boolean;
   roomName: string;
   policies: RoomPolicies;
+  /** The room's live translation: engine and the languages viewers may choose. */
+  translation: RoomTranslation;
   /** A live-show studio (stage, backstage, producer) rather than a meeting. */
   studio: boolean;
 }
 
-/** Who may draw on the board and create polls; sent at join and again whenever it changes. */
+/** Who may draw, create polls, chat and publish; sent at join and again whenever it changes. */
 export interface RoomPolicies {
   board: CollabPolicy;
   polls: CollabPolicy;
+  chat: ChatPolicy;
+  publish: PublishPolicy;
+  qa: QaPolicy;
 }
 
 export const POLICY_TOPIC = 'impa.policy';
 /** Settings the voice agents in the room apply live (`{"thinkingSound": false, "agentActions": true}`). */
 export const AGENT_SETTINGS_TOPIC = 'impa.agent';
 
-export function roomPolicies(room: Pick<Room, 'boardPolicy' | 'pollsPolicy'>): RoomPolicies {
-  return { board: room.boardPolicy, polls: room.pollsPolicy };
+export function roomPolicies(
+  room: Pick<Room, 'boardPolicy' | 'pollsPolicy' | 'chatPolicy' | 'publishPolicy' | 'qaPolicy'>,
+): RoomPolicies {
+  return {
+    board: room.boardPolicy,
+    polls: room.pollsPolicy,
+    chat: room.chatPolicy,
+    publish: room.publishPolicy,
+    qa: room.qaPolicy,
+  };
+}
+
+/** What the room allows this tier to do. The token grants follow exactly this. */
+export function tierCapabilities(
+  room: Pick<Room, 'chatPolicy' | 'publishPolicy' | 'qaPolicy'>,
+  tier: ParticipantTier,
+): { canPublish: boolean; canChat: boolean; canAsk: boolean } {
+  return {
+    canPublish: canPublish(tier, room.publishPolicy),
+    canChat: canChat(tier, room.chatPolicy),
+    canAsk: canAsk(tier, room.qaPolicy),
+  };
 }
 
 /** Token for one participant, honouring the room's and the plan's limits. */
@@ -35,11 +82,23 @@ export async function grantJoin(
   sql: Sql,
   cfg: Pick<Config, 'livekitApiKey' | 'livekitApiSecret' | 'livekitUrl' | 'agentName'>,
   room: Room,
-  who: { identity: string; displayName: string; role: ParticipantRole; orgRole?: string },
+  who: {
+    identity: string;
+    displayName: string;
+    role: ParticipantRole;
+    tier?: ParticipantTier;
+    orgRole?: string;
+  },
 ): Promise<JoinGrant> {
   const limits = await tenantLimits(sql, room.tenantId);
   const withAgent = room.agentEnabled && limits.agents;
   const agents = withAgent ? await roomAgents(sql, room) : [];
+  const tier = who.tier ?? baseTier(who.role);
+  const capabilities = tierCapabilities(room, tier);
+  const voices =
+    translatedAudio(room.translationMode) && room.translationEngine === 'fish'
+      ? await listTranslationVoices(sql, room.tenantId)
+      : [];
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
@@ -48,6 +107,9 @@ export async function grantJoin(
     identity: who.identity,
     displayName: who.displayName,
     role: who.role,
+    tier,
+    canPublish: capabilities.canPublish,
+    canPublishData: capabilities.canChat,
     orgRole: who.orgRole,
     agentName: agents.length > 0 ? cfg.agentName : undefined,
     agentMetadata: agents.map((a) => agentDispatchMetadata(room.tenantId, a, room)),
@@ -59,8 +121,17 @@ export async function grantJoin(
     serverUrl: cfg.livekitUrl,
     token,
     role: who.role,
+    tier,
+    ...capabilities,
+    qaEnabled: room.qaPolicy !== 'off',
     roomName: room.name,
     policies: roomPolicies(room),
+    translation: {
+      mode: room.translationMode,
+      engine: room.translationEngine,
+      languages: room.translationLanguages,
+      voices,
+    },
     studio: room.studio === true,
   };
 }

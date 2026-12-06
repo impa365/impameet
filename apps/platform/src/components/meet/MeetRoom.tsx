@@ -5,14 +5,32 @@ import {
   RoomAudioRenderer,
   StartAudio,
   useLocalParticipant,
+  useMediaDeviceSelect,
   useParticipants,
   useRoomContext,
+  useIsSpeaking,
 } from '@livekit/components-react';
 import { type Participant, ParticipantEvent, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type T, useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/keys';
 import { resolvePanelTheme } from '@/lib/a11y';
+import {
+  canAsk,
+  type ChatPolicy,
+  type ParticipantTier,
+  type PublishPolicy,
+  type QaPolicy,
+  tierOf,
+} from '@/lib/audience';
 import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
+import type { CaptionLanguage } from '@/lib/captions';
+import {
+  TRANSLATION_LANGUAGE_LABEL,
+  type RoomTranslation,
+  translatedAudio,
+  translatedCaptions,
+} from '@/lib/translation';
 import { BackgroundPanel, useBackground } from '../BackgroundMenu';
 import { BreakoutsView, useBreakouts } from '../Breakouts';
 import { CaptionsOverlay, captionerPresent, useCaptions } from '../Captions';
@@ -28,6 +46,7 @@ import { api } from '../api';
 import { StudioMain, StudioPanel, useStudioControl } from '../studio/StudioRoom';
 import { LivePanel, useLive } from './LivePanel';
 import { useVoiceCommands } from './useVoiceCommands';
+import { useDubAudio } from './useDubAudio';
 import { Icon } from '../ui/Icon';
 import {
   A11yView,
@@ -40,6 +59,7 @@ import {
   useAnnouncer,
 } from './a11y';
 import { ChatView } from './ChatView';
+import { QuestionsView } from './Questions';
 import { MeetBar, type MoreItem, type PanelId } from './MeetBar';
 import { type Activity, ActivitiesView, InfoView, PeopleList, SidePanel } from './MeetPanels';
 import { MeetStage } from './MeetStage';
@@ -53,9 +73,19 @@ const TOAST_MS = 5000;
 const LOBBY_TOPIC = 'impa.lobby';
 const POLICY_TOPIC = 'impa.policy';
 
+const TIER_LABEL: Record<ParticipantTier, MessageKey> = {
+  audience: 'room.tier.audience',
+  member: 'room.tier.member',
+  speaker: 'room.tier.speaker',
+  moderator: 'room.tier.moderator',
+};
+
 export interface RoomPolicies {
   board: CollabPolicy;
   polls: CollabPolicy;
+  chat: ChatPolicy;
+  publish: PublishPolicy;
+  qa: QaPolicy;
 }
 
 interface ShownReaction {
@@ -76,16 +106,160 @@ const isTyping = (e: KeyboardEvent) => {
 const isModeratorParticipant = (p: Participant | undefined) => p?.attributes?.role === 'moderator';
 
 /** Everything inside the call, laid out like Google Meet. Must render inside `LiveKitRoom`. */
+function MobileCameraFlip() {
+  const t = useT();
+  const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: 'videoinput' });
+  if (devices.length < 2) return null;
+  const index = Math.max(
+    0,
+    devices.findIndex((device) => device.deviceId === activeDeviceId),
+  );
+  const next = devices[(index + 1) % devices.length];
+  return (
+    <button
+      type="button"
+      className="meet-mobile-icon"
+      aria-label={t('room.device.flipCamera')}
+      onClick={() => void setActiveMediaDevice(next.deviceId).catch(() => undefined)}
+    >
+      <Icon name="refresh" size={22} />
+    </button>
+  );
+}
+
+function MobileTopBar(props: {
+  roomName: string;
+  breakout: number;
+  people: number;
+  unreadChat: number;
+  activitiesDot: boolean;
+  canManage: boolean;
+  onPanel: (panel: PanelId) => void;
+}) {
+  const t = useT();
+  return (
+    <header className="meet-mobile-top">
+      <span className="meet-mobile-title">
+        {props.roomName}
+        {props.breakout > 0 && ` · ${t('room.roomN', { n: props.breakout })}`}
+      </span>
+      <div className="meet-mobile-actions">
+        <MobileCameraFlip />
+        <button
+          type="button"
+          className="meet-mobile-icon"
+          aria-label={t('room.bar.peopleCount', { count: props.people })}
+          onClick={() => props.onPanel('people')}
+        >
+          <Icon name="group" size={22} />
+          <span className="meet-mobile-badge">{props.people}</span>
+        </button>
+        <button
+          type="button"
+          className="meet-mobile-icon"
+          aria-label={t('room.panels.chat')}
+          onClick={() => props.onPanel('chat')}
+        >
+          <Icon name="chat" size={22} />
+          {props.unreadChat > 0 && <span className="cdot" aria-hidden />}
+        </button>
+        <button
+          type="button"
+          className="meet-mobile-icon"
+          aria-label={t('room.panels.activities')}
+          onClick={() => props.onPanel('activities')}
+        >
+          <Icon name="category" size={22} />
+          {props.activitiesDot && <span className="cdot" aria-hidden />}
+        </button>
+        {props.canManage && (
+          <button
+            type="button"
+            className="meet-mobile-icon"
+            aria-label={t('room.panels.host')}
+            onClick={() => props.onPanel('host')}
+          >
+            <Icon name="admin_panel_settings" size={22} />
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function MicPrompt({ wantsAudio, onError }: { wantsAudio: boolean; onError: (message: string) => void }) {
+  const t = useT();
+  const { localParticipant } = useLocalParticipant();
+  const [missing, setMissing] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const canPublish = localParticipant.permissions?.canPublish ?? false;
+
+  useEffect(() => {
+    if (!wantsAudio || !canPublish || dismissed) return;
+    if (localParticipant.isMicrophoneEnabled) {
+      setMissing(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      const publication = localParticipant.getTrackPublication(Track.Source.Microphone);
+      if (!publication) setMissing(true);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [wantsAudio, canPublish, dismissed, localParticipant, localParticipant.isMicrophoneEnabled]);
+
+  if (!missing || dismissed || !canPublish) return null;
+
+  async function enable() {
+    try {
+      await localParticipant.setMicrophoneEnabled(true);
+      setMissing(false);
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : '';
+      onError(name === 'NotAllowedError' ? t('room.device.micBlocked') : t('room.device.micMissing'));
+    }
+  }
+
+  return (
+    <div className="meet-mic-prompt" role="status">
+      <Icon name="mic_off" size={20} />
+      <span>{t('room.device.micMissing')}</span>
+      <button type="button" className="btn small" onClick={() => void enable()}>
+        {t('room.device.micEnable')}
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label={t('common.close')}
+        onClick={() => setDismissed(true)}
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  );
+}
+
 export function MeetRoom(props: {
   slug: string;
   /** The join token: proves who we are when asking the server to change our own attributes. */
   token: string;
   roomName: string;
   role: string;
+  /** The social level this participant joined with; speakers are promoted live. */
+  tier: ParticipantTier;
+  /** What the server granted at join (the LiveKit permissions are the source of truth). */
+  canChat: boolean;
+  /** May send questions to the production. */
+  canAsk: boolean;
+  /** The room has a questions panel at all. */
+  qaEnabled: boolean;
   signedIn: boolean;
   breakout: number;
+  /** Joined with the microphone enabled in the green room. */
+  wantsAudio: boolean;
   error: string;
   policies: RoomPolicies;
+  /** The room's live translation: mode, engine and the languages viewers may choose. */
+  translation: RoomTranslation;
   /** A live-show studio: the stage is what the producer puts on it, not everyone. */
   studio?: boolean;
   onSwitchRoom: (target: number) => void;
@@ -99,8 +273,44 @@ export function MeetRoom(props: {
   const room = useRoomContext();
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
+  const localSpeaking = useIsSpeaking(localParticipant);
+
+  // The hand is a LiveKit attribute; keep the button in sync with the server's value.
+  useEffect(() => {
+    const update = () => setHandUp(Boolean(room.localParticipant.attributes?.[HAND_ATTRIBUTE]));
+    update();
+    room.localParticipant.on(ParticipantEvent.AttributesChanged, update);
+    return () => {
+      room.localParticipant.off(ParticipantEvent.AttributesChanged, update);
+    };
+  }, [room]);
+
+  // iOS/Safari blocks remote audio until a gesture. Try immediately, then once the person taps.
+  useEffect(() => {
+    const unlock = () => {
+      void room.startAudio().catch(() => undefined);
+    };
+    unlock();
+    const timer = setTimeout(unlock, 1200);
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('touchstart', unlock, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+  }, [room]);
   const { prefs, update: updatePrefs } = useA11yPrefs();
   const surface = resolvePanelTheme(prefs.panelTheme, useSystemDark());
+  const [captionLanguage, setCaptionLanguage] = useState<CaptionLanguage>(() => {
+    if (typeof window === 'undefined') return 'original';
+    const saved = window.localStorage.getItem('impa.captionLang');
+    return saved === 'pt' || saved === 'en' || saved === 'es' ? saved : 'original';
+  });
+  const [speakerVoice, setSpeakerVoice] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return window.localStorage.getItem('impa.voice') ?? '';
+  });
   const { polite, urgent, announce } = useAnnouncer();
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -124,14 +334,29 @@ export function MeetRoom(props: {
   // The role lives in the participant's attributes, which the server changes when someone is
   // promoted or demoted; LiveKit's hooks do not re-render on that, so follow it here.
   const [localRole, setLocalRole] = useState(localParticipant.attributes?.role ?? props.role);
+  const [localTier, setLocalTier] = useState<ParticipantTier>(props.tier);
+  const [canChat, setCanChat] = useState(props.canChat);
   useEffect(() => {
-    const update = () => setLocalRole(room.localParticipant.attributes?.role ?? props.role);
+    const update = () => {
+      setLocalRole(room.localParticipant.attributes?.role ?? props.role);
+      setLocalTier(
+        tierOf(room.localParticipant.attributes?.role ?? props.role, room.localParticipant.attributes?.tier),
+      );
+    };
     update();
     room.localParticipant.on(ParticipantEvent.AttributesChanged, update);
     return () => {
       room.localParticipant.off(ParticipantEvent.AttributesChanged, update);
     };
-  }, [room, props.role]);
+  }, [room, props.role, props.tier]);
+  useEffect(() => {
+    const update = () => setCanChat(room.localParticipant.permissions?.canPublishData ?? props.canChat);
+    update();
+    room.localParticipant.on(ParticipantEvent.ParticipantPermissionsChanged, update);
+    return () => {
+      room.localParticipant.off(ParticipantEvent.ParticipantPermissionsChanged, update);
+    };
+  }, [room, props.canChat]);
   const isModerator = localRole === 'moderator';
   const policiesRef = useRef(policies);
   policiesRef.current = policies;
@@ -145,15 +370,30 @@ export function MeetRoom(props: {
     },
     [room, props.role],
   );
-  const applyPolicies = useCallback((change: { boardPolicy?: CollabPolicy; pollsPolicy?: CollabPolicy }) => {
-    if (change.boardPolicy || change.pollsPolicy) {
-      setPolicies((p) => ({ board: change.boardPolicy ?? p.board, polls: change.pollsPolicy ?? p.polls }));
-    }
-  }, []);
+  const applyPolicies = useCallback(
+    (change: {
+      boardPolicy?: CollabPolicy;
+      pollsPolicy?: CollabPolicy;
+      chatPolicy?: ChatPolicy;
+      publishPolicy?: PublishPolicy;
+      qaPolicy?: QaPolicy;
+    }) => {
+      setPolicies((p) => ({
+        board: change.boardPolicy ?? p.board,
+        polls: change.pollsPolicy ?? p.polls,
+        chat: change.chatPolicy ?? p.chat,
+        publish: change.publishPolicy ?? p.publish,
+        qa: change.qaPolicy ?? p.qa,
+      }));
+    },
+    [],
+  );
   const mayDraw = useCallback((identity: string) => allowedBy('board')(identity), [allowedBy]);
   const mayCreatePoll = useCallback((identity: string) => allowedBy('polls')(identity), [allowedBy]);
   const canDraw = policies.board === 'everyone' || isModerator;
   const canCreatePoll = policies.polls === 'everyone' || isModerator;
+  const qaEnabled = policies.qa !== 'off';
+  const canAskNow = canAsk(localTier, policies.qa);
 
   const boardDigest = useRef(new ChangeDigest());
   const boardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -183,7 +423,22 @@ export function MeetRoom(props: {
   );
   const board = useWhiteboard(room, mayDraw, onBoardChange);
   const insights = useInsights(room, participants);
-  const captions = useCaptions(room);
+  const captionLanguages = translatedCaptions(props.translation.mode) ? props.translation.languages : [];
+  const captionLanguageOffered =
+    captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
+  const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
+  const voiceOptions =
+    translatedAudio(props.translation.mode) && props.translation.engine === 'fish'
+      ? (props.translation.voices ?? []).map((voice) => ({
+          value: voice.voiceId,
+          label: voice.name || voice.voiceId,
+        }))
+      : [];
+  const effectiveSpeakerVoice = voiceOptions.some((voice) => voice.value === speakerVoice)
+    ? speakerVoice
+    : '';
+  const captions = useCaptions(room, effectiveCaptionLanguage);
+  useDubAudio(translatedAudio(props.translation.mode), effectiveCaptionLanguage);
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
   const background = useBackground(room);
@@ -192,6 +447,35 @@ export function MeetRoom(props: {
   const live = useLive(props.slug, props.signedIn, notify);
   const voice = useVoiceCommands(prefs.voiceCommands, prefs.wakeWord, announce);
   const captionerRunning = captionerPresent(participants);
+
+  // The captions worker reads this attribute and translates only the languages viewers asked for.
+  // Participants cannot write their own attributes, so the server writes this one for us.
+  useEffect(() => {
+    if (captionLanguages.length === 0) return;
+    void api(`/api/rooms/${encodeURIComponent(props.slug)}/caption-language`, {
+      method: 'POST',
+      body: { token: props.token, language: effectiveCaptionLanguage },
+    }).catch(() => undefined);
+    try {
+      window.localStorage.setItem('impa.captionLang', effectiveCaptionLanguage);
+    } catch {
+      // Private mode or a full quota: the choice just will not persist.
+    }
+  }, [captionLanguages.length, effectiveCaptionLanguage, props.slug, props.token]);
+
+  // The speaker can pick their own dubbing voice; listeners are never shown this selector.
+  useEffect(() => {
+    if (voiceOptions.length === 0) return;
+    void api(`/api/rooms/${encodeURIComponent(props.slug)}/translation-voice`, {
+      method: 'POST',
+      body: { token: props.token, voiceId: effectiveSpeakerVoice },
+    }).catch(() => undefined);
+    try {
+      window.localStorage.setItem('impa.voice', effectiveSpeakerVoice);
+    } catch {
+      // Private mode or a full quota: the choice just will not persist.
+    }
+  }, [effectiveSpeakerVoice, props.slug, props.token, voiceOptions.length]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
   const workspace = useWorkspace(room);
@@ -284,7 +568,15 @@ export function MeetRoom(props: {
       if (topic === POLICY_TOPIC) {
         try {
           const next = JSON.parse(new TextDecoder().decode(payload)) as RoomPolicies;
-          if (next.board && next.polls) setPolicies({ board: next.board, polls: next.polls });
+          if (next.board || next.polls || next.chat || next.publish || next.qa) {
+            setPolicies((p) => ({
+              board: next.board ?? p.board,
+              polls: next.polls ?? p.polls,
+              chat: next.chat ?? p.chat,
+              publish: next.publish ?? p.publish,
+              qa: next.qa ?? p.qa,
+            }));
+          }
         } catch {
           /* ignore malformed */
         }
@@ -415,19 +707,33 @@ export function MeetRoom(props: {
     await localParticipant.sendText(emoji, { topic: REACTION_TOPIC }).catch(() => undefined);
   }
 
-  const toggleHand = useCallback(async () => {
-    const next = !handUp;
-    setHandUp(next);
-    announce(next ? t('room.announce.youRaised') : t('room.announce.youLowered'));
-    try {
-      await api(`/api/rooms/${encodeURIComponent(props.slug)}/hand`, {
-        body: { token: props.token, raised: next },
-      });
-    } catch {
-      setHandUp(!next);
-      notify(t('room.announce.handFailed'));
-    }
-  }, [handUp, props.slug, props.token, announce, notify, t]);
+  const setHand = useCallback(
+    async (raised: boolean) => {
+      announce(raised ? t('room.announce.youRaised') : t('room.announce.youLowered'));
+      try {
+        await api(`/api/rooms/${encodeURIComponent(props.slug)}/hand`, {
+          body: { token: props.token, raised },
+        });
+      } catch {
+        notify(t('room.announce.handFailed'));
+      }
+    },
+    [announce, notify, props.slug, props.token, t],
+  );
+
+  const toggleHand = useCallback(() => {
+    void setHand(!handUp);
+  }, [handUp, setHand]);
+
+  const autoLowering = useRef(false);
+  useEffect(() => {
+    // Speaking is the signal: once the person actually talks, the raised hand is gone.
+    if (!localSpeaking || !handUp || autoLowering.current) return;
+    autoLowering.current = true;
+    void setHand(false).finally(() => {
+      autoLowering.current = false;
+    });
+  }, [localSpeaking, handUp, setHand]);
 
   async function copyInvite() {
     await navigator.clipboard
@@ -534,6 +840,15 @@ export function MeetRoom(props: {
     toggle: () => {
       if (captionerRunning) setCaptionsShown(!captionsShown);
     },
+    language: effectiveCaptionLanguage,
+    languages: captionLanguages.map((language) => ({
+      value: language,
+      label: TRANSLATION_LANGUAGE_LABEL[language],
+    })),
+    onLanguage: setCaptionLanguage,
+    voiceOptions,
+    speakerVoice: effectiveSpeakerVoice,
+    onSpeakerVoice: setSpeakerVoice,
   };
 
   const effectsAvailable = background.supported;
@@ -610,6 +925,13 @@ export function MeetRoom(props: {
         ]
       : []),
     {
+      id: 'hand',
+      icon: 'back_hand' as const,
+      label: handUp ? t('room.bar.lowerHand') : t('room.bar.raiseHand'),
+      onSelect: () => void toggleHand(),
+      active: handUp,
+    },
+    {
       id: 'invite',
       icon: 'link',
       label: t('room.more.copyLink'),
@@ -664,6 +986,15 @@ export function MeetRoom(props: {
         <LiveRegions polite={polite} urgent={urgent} />
         <div className="meet-body">
           <main className="meet-main" aria-label={t('room.stage.participants')}>
+            <MobileTopBar
+              roomName={props.roomName}
+              breakout={props.breakout}
+              people={participants.length}
+              unreadChat={unreadChat}
+              activitiesDot={board.unseen || unseenPolls}
+              canManage={canManage || isModerator}
+              onPanel={openPanel}
+            />
             {props.studio ? (
               <StudioMain
                 producer={isModerator}
@@ -701,6 +1032,9 @@ export function MeetRoom(props: {
                 )
               )}
               {captionerRunning && <span className="chip-soft">{t('room.stage.transcribing')}</span>}
+              {localTier !== 'member' && (
+                <span className={`chip-soft tier-chip tier-${localTier}`}>{t(TIER_LABEL[localTier])}</span>
+              )}
               {voice === 'listening' && (
                 <span className="chip-soft" title={t('voice.enableHelp')}>
                   <Icon name="record_voice_over" size={16} /> {t('voice.chip', { name: prefs.wakeWord })}
@@ -730,7 +1064,22 @@ export function MeetRoom(props: {
           </main>
 
           <SidePanel panel={panel} onPanel={openPanel} theme={surface}>
-            <ChatView visible={panel === 'chat'} onCount={setChatCount} onIncoming={onIncomingChat} />
+            <ChatView
+              visible={panel === 'chat'}
+              onCount={setChatCount}
+              onIncoming={onIncomingChat}
+              canSend={canChat}
+              readOnlyNote={
+                localTier === 'audience'
+                  ? t('room.chat.readOnly')
+                  : policies.chat === 'off'
+                    ? t('room.chat.disabled')
+                    : t('room.chat.noPermission')
+              }
+            />
+            {panel === 'questions' && qaEnabled && (
+              <QuestionsView slug={props.slug} token={props.token} canAsk={canAskNow} />
+            )}
             {panel === 'info' && (
               <InfoView
                 roomName={props.roomName}
@@ -816,6 +1165,7 @@ export function MeetRoom(props: {
           onPanel={togglePanel}
           people={participants.length}
           unreadChat={unreadChat}
+          qaEnabled={qaEnabled}
           activitiesDot={board.unseen || unseenPolls}
           captions={captionsControl}
           handUp={handUp}
@@ -823,6 +1173,7 @@ export function MeetRoom(props: {
           onReact={(emoji) => void react(emoji)}
           more={more}
           onEffects={effectsAvailable ? () => openPanel('effects') : undefined}
+          onError={notify}
           canManage={canManage || isModerator}
           producer={props.studio === true && isModerator}
           lobbyWaiting={lobbyWaiting}
@@ -834,6 +1185,7 @@ export function MeetRoom(props: {
             {toast}
           </div>
         )}
+        <MicPrompt wantsAudio={props.wantsAudio} onError={notify} />
         {shortcutsOpen && <ShortcutsDialog theme={surface} onClose={() => setShortcutsOpen(false)} />}
         <StartAudio label={t('room.stage.startAudio')} className="meet-start-audio" />
         <ConnectionStateToast />

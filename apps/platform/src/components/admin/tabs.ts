@@ -3,6 +3,7 @@ import type { IconName } from '../ui/Icon';
 
 export type AdminTab =
   | 'agents'
+  | 'translation'
   | 'knowledge'
   | 'integrations'
   | 'users'
@@ -18,6 +19,7 @@ export type AdminTab =
 
 export const ADMIN_TABS: Record<AdminTab, { label: MessageKey; icon: IconName }> = {
   agents: { label: 'shell.nav.tabs.agents', icon: 'smart_toy' },
+  translation: { label: 'shell.nav.tabs.translation', icon: 'language' },
   knowledge: { label: 'shell.nav.tabs.knowledge', icon: 'menu_book' },
   integrations: { label: 'shell.nav.tabs.integrations', icon: 'hub' },
   users: { label: 'shell.nav.tabs.users', icon: 'group' },
@@ -34,6 +36,7 @@ export const ADMIN_TABS: Record<AdminTab, { label: MessageKey; icon: IconName }>
 
 const TAB_PERM: Record<AdminTab, string> = {
   agents: 'agents.manage',
+  translation: 'agents.manage',
   knowledge: 'knowledge.manage',
   integrations: 'integrations.manage',
   users: 'users.view',
@@ -59,6 +62,7 @@ export function adminTabsFor(role: string): AdminTab[] {
   if (role === 'admin')
     return [
       'agents',
+      'translation',
       'knowledge',
       'integrations',
       'users',
@@ -87,7 +91,7 @@ export function pickAdminTab(
 }
 
 /** The platform's own pages (super admins): above every organization. */
-export type PlatformTab = 'overview' | 'organizations' | 'superadmins' | 'email' | 'google';
+export type PlatformTab = 'overview' | 'organizations' | 'superadmins' | 'email' | 'google' | 'translation';
 
 export const PLATFORM_TABS: Record<PlatformTab, { label: MessageKey; icon: IconName }> = {
   overview: { label: 'shell.nav.platformTabs.overview', icon: 'dashboard' },
@@ -95,6 +99,7 @@ export const PLATFORM_TABS: Record<PlatformTab, { label: MessageKey; icon: IconN
   superadmins: { label: 'shell.nav.platformTabs.superadmins', icon: 'shield_person' },
   email: { label: 'shell.nav.platformTabs.email', icon: 'mail' },
   google: { label: 'shell.nav.platformTabs.google', icon: 'hub' },
+  translation: { label: 'shell.nav.platformTabs.translation', icon: 'language' },
 };
 
 export function pickPlatformTab(requested: string | undefined): PlatformTab {

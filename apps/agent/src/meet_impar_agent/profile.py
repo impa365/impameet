@@ -43,6 +43,20 @@ MAX_AGENT_ID_LENGTH = 64
 
 
 @dataclass(frozen=True)
+class GoogleTranslationProvider:
+    """Voices per language; the access token comes from the platform's internal API."""
+
+    voices: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class AzureTranslationProvider:
+    key: str = field(repr=False)
+    region: str
+    voices: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class AgentProfile:
     name: str
     instructions: str
@@ -84,9 +98,21 @@ class AgentProfile:
     style_rules: str = ""
     examples: tuple[tuple[str, str], ...] = ()
     knowledge_bases: int = 0
+    # Platform-wide Google/Azure credentials, when the super admin configured them.
+    translation_google: GoogleTranslationProvider | None = None
+    translation_azure: AzureTranslationProvider | None = None
 
     def secrets(self) -> list[str]:
-        return [s for s in (self.llm_api_key, self.tts_api_key, self.stt_api_key) if s]
+        return [
+            s
+            for s in (
+                self.llm_api_key,
+                self.tts_api_key,
+                self.stt_api_key,
+                self.translation_azure.key if self.translation_azure else None,
+            )
+            if s
+        ]
 
 
 def _metadata(metadata: str | None) -> dict[str, Any]:
@@ -215,6 +241,26 @@ def profile_from_platform(remote: dict[str, Any]) -> AgentProfile | None:
     listen = remote.get("listenMode")
     respond = remote.get("respondMode")
     mute = remote.get("mutePolicy")
+    providers = _section(remote, "translationProviders")
+    google_raw = providers.get("google")
+    translation_google = (
+        GoogleTranslationProvider(voices=clean_voices(google_raw.get("voices")))
+        if isinstance(google_raw, dict)
+        else None
+    )
+    azure_raw = providers.get("azure")
+    azure_data = azure_raw if isinstance(azure_raw, dict) else {}
+    azure_key = _text(azure_data.get("key"))
+    azure_region = _text(azure_data.get("region"))
+    translation_azure = (
+        AzureTranslationProvider(
+            key=azure_key,
+            region=azure_region,
+            voices=clean_voices(azure_data.get("voices")),
+        )
+        if azure_key and azure_region
+        else None
+    )
     return AgentProfile(
         name=str(required["name"]),
         instructions=instructions,
@@ -247,6 +293,8 @@ def profile_from_platform(remote: dict[str, Any]) -> AgentProfile | None:
         style_rules=str(remote.get("styleRules") or "")[:2000],
         examples=clean_examples(remote.get("examples")),
         knowledge_bases=_count(remote.get("knowledgeBases")),
+        translation_google=translation_google,
+        translation_azure=translation_azure,
     )
 
 

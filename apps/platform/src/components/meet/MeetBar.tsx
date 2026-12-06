@@ -4,6 +4,7 @@ import { useLocalParticipantPermissions, useTrackToggle } from '@livekit/compone
 import { Track } from 'livekit-client';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import type { CaptionLanguage } from '@/lib/captions';
 import { REACTIONS, type Reaction } from '@/lib/reactions';
 import { Icon, type IconName } from '../ui/Icon';
 import { useDismiss } from '../ui/useDismiss';
@@ -13,6 +14,7 @@ export type PanelId =
   | 'info'
   | 'people'
   | 'chat'
+  | 'questions'
   | 'activities'
   | 'polls'
   | 'breakouts'
@@ -56,10 +58,14 @@ function BarButton(props: {
   badge?: ReactNode;
   dot?: boolean;
   expanded?: boolean;
+  /** Hide on phones: the action is still available in the More menu. */
+  mobileHide?: boolean;
   /** Only for controls whose label does not already say the state (the panel toggles). */
   pressed?: boolean;
 }) {
-  const cls = ['cbtn', props.variant ?? 'wide', props.on ? 'on' : ''].filter(Boolean).join(' ');
+  const cls = ['cbtn', props.variant ?? 'wide', props.on ? 'on' : '', props.mobileHide ? 'mobile-hide' : '']
+    .filter(Boolean)
+    .join(' ');
   return (
     <button
       className={cls}
@@ -106,13 +112,26 @@ export function MeetBar(props: {
   onPanel: (panel: PanelId) => void;
   people: number;
   unreadChat: number;
+  qaEnabled: boolean;
   activitiesDot: boolean;
-  captions: { available: boolean; on: boolean; toggle: () => void; label: string };
+  captions: {
+    available: boolean;
+    on: boolean;
+    toggle: () => void;
+    label: string;
+    language: CaptionLanguage;
+    languages: { value: CaptionLanguage; label: string }[];
+    onLanguage: (value: CaptionLanguage) => void;
+    voiceOptions: { value: string; label: string }[];
+    speakerVoice: string;
+    onSpeakerVoice: (value: string) => void;
+  };
   handUp: boolean;
   onHand: () => void;
   onReact: (emoji: Reaction) => void;
   more: MoreItem[];
   onEffects?: () => void;
+  onError?: (message: string) => void;
   canManage: boolean;
   /** A studio's producer: the studio panel (banners, brand) has its own button. */
   producer?: boolean;
@@ -122,6 +141,8 @@ export function MeetBar(props: {
   const t = useT();
   const permissions = useLocalParticipantPermissions();
   const canPublish = permissions?.canPublish ?? false;
+  /** Audience can read the chat but not send data (chat/reactions); the token enforces it. */
+  const canSendData = permissions?.canPublishData ?? false;
   const screen = useTrackToggle({
     source: Track.Source.ScreenShare,
     captureOptions: { audio: true, selfBrowserSurface: 'include' },
@@ -158,8 +179,8 @@ export function MeetBar(props: {
       </div>
 
       <div className="bar-center">
-        {canPublish && <DeviceControl kind="audio" />}
-        {canPublish && <DeviceControl kind="video" onEffects={props.onEffects} />}
+        {canPublish && <DeviceControl kind="audio" onError={props.onError} />}
+        {canPublish && <DeviceControl kind="video" onEffects={props.onEffects} onError={props.onError} />}
         <BarButton
           icon={props.captions.on ? 'closed_caption' : 'closed_caption_disabled'}
           label={props.captions.label}
@@ -167,31 +188,64 @@ export function MeetBar(props: {
           disabled={!props.captions.available}
           onClick={props.captions.toggle}
         />
-        <Popover
-          className="menu up reactions-pop"
-          trigger={(open, toggle) => (
-            <BarButton icon="mood" label={t('room.bar.react')} on={open} expanded={open} onClick={toggle} />
-          )}
-        >
-          {() =>
-            REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                className="reaction-pick"
-                aria-label={t('room.bar.reactWith', { emoji })}
-                onClick={() => props.onReact(emoji)}
-              >
-                {emoji}
-              </button>
-            ))
-          }
-        </Popover>
+        {props.captions.available && props.captions.languages.length > 0 && (
+          <select
+            className="caption-language"
+            aria-label={t('room.captions.language')}
+            value={props.captions.language}
+            onChange={(e) => props.captions.onLanguage(e.target.value as CaptionLanguage)}
+          >
+            <option value="original">{t('room.captions.original')}</option>
+            {props.captions.languages.map((language) => (
+              <option key={language.value} value={language.value}>
+                {language.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {canPublish && props.captions.voiceOptions.length > 0 && (
+          <select
+            className="caption-language speaker-voice"
+            aria-label={t('room.captions.myVoice')}
+            value={props.captions.speakerVoice}
+            onChange={(e) => props.captions.onSpeakerVoice(e.target.value)}
+          >
+            <option value="">{t('room.captions.voiceAuto')}</option>
+            {props.captions.voiceOptions.map((voice) => (
+              <option key={voice.value} value={voice.value}>
+                {voice.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {canSendData && (
+          <Popover
+            className="menu up reactions-pop"
+            trigger={(open, toggle) => (
+              <BarButton icon="mood" label={t('room.bar.react')} on={open} expanded={open} onClick={toggle} />
+            )}
+          >
+            {() =>
+              REACTIONS.map((emoji) => (
+                <button
+                  key={emoji}
+                  className="reaction-pick"
+                  aria-label={t('room.bar.reactWith', { emoji })}
+                  onClick={() => props.onReact(emoji)}
+                >
+                  {emoji}
+                </button>
+              ))
+            }
+          </Popover>
+        )}
         {canPublish && screenOk && (
           <BarButton
             icon={screen.enabled ? 'cancel_presentation' : 'present_to_all'}
             label={screen.enabled ? t('room.bar.stopPresenting') : t('room.bar.present')}
             on={screen.enabled}
             disabled={screen.pending}
+            mobileHide
             onClick={() => void screen.toggle().catch(() => undefined)}
           />
         )}
@@ -199,6 +253,7 @@ export function MeetBar(props: {
           icon="back_hand"
           label={props.handUp ? t('room.bar.lowerHand') : t('room.bar.raiseHand')}
           on={props.handUp}
+          mobileHide
           onClick={props.onHand}
         />
         <Popover
@@ -260,6 +315,7 @@ export function MeetBar(props: {
           },
         )}
         {panelButton('chat', 'chat', t('room.panels.chat'), { dot: props.unreadChat > 0 })}
+        {props.qaEnabled && panelButton('questions', 'forum', t('room.panels.questions'))}
         <BarButton
           icon="category"
           label={t('room.panels.activities')}

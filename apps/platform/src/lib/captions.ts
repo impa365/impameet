@@ -1,7 +1,11 @@
 export const CAPTIONS_TOPIC = 'impa.captions';
 export const CAPTIONER_ATTRIBUTE = 'impa.mode';
+export const CAPTION_LANGUAGE_ATTRIBUTE = 'impa.captionLang';
 export const CAPTION_TTL_MS = 8000;
 export const MAX_CAPTIONS = 3;
+
+/** What a viewer reads: the original speech or one of the room's translated languages. */
+export type CaptionLanguage = 'original' | 'pt' | 'en' | 'es';
 
 export interface Caption {
   id: string;
@@ -9,6 +13,10 @@ export interface Caption {
   name: string;
   text: string;
   final: boolean;
+  /** The language of this text ('und' when the speaker's language was not detected). */
+  lang: string;
+  /** True when this line was translated by the captions worker. */
+  translated: boolean;
   at: number;
 }
 
@@ -36,8 +44,16 @@ export function parseCaption(raw: string, now: number): Caption | null {
     name: (c.name as string).slice(0, 80),
     text: c.text as string,
     final: c.final as boolean,
+    lang: typeof c.lang === 'string' ? (c.lang as string).slice(0, 16) : 'und',
+    translated: c.translated === true,
     at: now,
   };
+}
+
+/** Whether a caption belongs in the viewer's chosen language. */
+export function captionMatches(caption: Caption, language: CaptionLanguage): boolean {
+  if (language === 'original') return !caption.translated;
+  return caption.lang === language;
 }
 
 /** Interim results replace their segment in place; old lines fade out. */

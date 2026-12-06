@@ -51,6 +51,9 @@ businesses.
 - Scheduling with e-mail invitations, calendar files (`.ics`) and **Google Calendar**: each
   person connects their own calendar, the meeting goes there with the link and Google invites
   the guests.
+- **Mobile and PWA**: a phone-first call layout, front/back camera, microphone/speaker
+  selection, and installation with the organization's branding (see
+  [`docs/mobile.md`](docs/mobile.md)).
 
 ### Studio and live streaming
 - **StreamYard-style studio**: stage and backstage, bring people on and off stage, layouts
@@ -88,6 +91,9 @@ businesses.
 - **Waiting room**: a moderator admits whoever asks to join.
 - Optional password, guests without an account and per-room permissions (who draws on the
   whiteboard and who creates polls).
+- **Participation tiers**: the audience watches, reads and sends questions; members chat; speakers
+  turn on the microphone and camera; production moderates, promotes and answers. There is a
+  **public class** preset.
 
 ### White-label SaaS platform
 - **Multiple organizations** on one installation, each with its own brand, colours, logo and

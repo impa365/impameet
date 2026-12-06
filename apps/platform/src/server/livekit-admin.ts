@@ -5,11 +5,14 @@ import {
   TrackSource,
   TrackType,
 } from 'livekit-server-sdk';
+import { tierOf, type ParticipantTier } from '@/lib/audience';
 
 export interface LiveParticipant {
   identity: string;
   name: string;
   role: string;
+  /** audience, member, speaker or moderator; older participants fall back to the role. */
+  tier?: ParticipantTier;
   isAgent: boolean;
   /** What an agent participant is doing (e.g. "captions"); null for people and the voice agent. */
   mode?: string | null;
@@ -21,6 +24,8 @@ export interface LiveParticipant {
   /** Camera tracks only (never a shared screen). */
   videoTrackSids?: string[];
   videoMuted?: boolean;
+  /** Whether this participant may publish at all; audience members cannot. */
+  canPublish?: boolean;
   joinedAt: number;
 }
 
@@ -38,6 +43,12 @@ export interface LiveKitAdmin {
   muteTrack(room: string, identity: string, trackSid: string): Promise<void>;
   remove(room: string, identity: string): Promise<void>;
   setRole(room: string, identity: string, role: string): Promise<void>;
+  /** Live promotion/demotion: change what a participant may publish and send without rejoining. */
+  setPermissions?(
+    room: string,
+    identity: string,
+    permissions: { canPublish: boolean; canPublishData: boolean },
+  ): Promise<void>;
   setAttributes(room: string, identity: string, attributes: Record<string, string>): Promise<void>;
   /** A running room's metadata (a studio's stage); nothing to do when the room is not open. */
   updateRoomMetadata?(room: string, metadata: string): Promise<void>;
@@ -64,6 +75,7 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
           identity: p.identity,
           name: p.name || p.identity,
           role: p.attributes?.role ?? 'participant',
+          tier: tierOf(p.attributes?.role, p.attributes?.tier),
           isAgent: Number(p.kind) === PARTICIPANT_KIND_AGENT,
           mode: p.attributes?.['impa.mode'] ?? null,
           agentId: p.attributes?.['impa.agent'] ?? null,
@@ -72,6 +84,7 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
           audioMuted: audio.length === 0 || audio.every((t) => t.muted),
           videoTrackSids: camera.map((t) => t.sid),
           videoMuted: camera.length === 0 || camera.every((t) => t.muted),
+          canPublish: p.permission?.canPublish ?? true,
           joinedAt: Number(p.joinedAt) * 1000,
         };
       });
@@ -92,6 +105,15 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
     },
     async setRole(room, identity, role) {
       await client.updateParticipant(room, identity, { attributes: { role } });
+    },
+    async setPermissions(room, identity, permissions) {
+      await client.updateParticipant(room, identity, {
+        permission: {
+          canPublish: permissions.canPublish,
+          canPublishData: permissions.canPublishData,
+          canSubscribe: true,
+        },
+      });
     },
     async setAttributes(room, identity, attributes) {
       await client.updateParticipant(room, identity, { attributes });

@@ -5,7 +5,9 @@ import { type RoomOptions, VideoPresets } from 'livekit-client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import type { ParticipantTier } from '@/lib/audience';
 import { SPEECH_LANG } from '@/lib/assisted-join';
+import type { RoomTranslation } from '@/lib/translation';
 import { ApiError, api } from './api';
 import { MeetPrejoin } from './meet/MeetPrejoin';
 import { MeetRoom, type RoomPolicies } from './meet/MeetRoom';
@@ -19,8 +21,14 @@ interface JoinResponse {
   serverUrl: string;
   token: string;
   role: 'moderator' | 'participant' | 'guest';
+  tier: ParticipantTier;
+  canChat: boolean;
+  canPublish: boolean;
+  canAsk: boolean;
+  qaEnabled: boolean;
   roomName: string;
   policies: RoomPolicies;
+  translation: RoomTranslation;
   studio?: boolean;
 }
 
@@ -195,6 +203,7 @@ export function MeetingRoom(props: {
     return (
       <MeetPrejoin
         roomName={props.roomName}
+        productName={props.productName}
         userName={props.userName}
         busy={joining}
         error={error}
@@ -241,11 +250,32 @@ export function MeetingRoom(props: {
         token={session.token}
         roomName={session.roomName}
         role={session.role}
+        tier={session.tier ?? 'member'}
+        canChat={session.canChat ?? true}
+        canAsk={session.canAsk ?? false}
+        qaEnabled={session.qaEnabled ?? false}
         signedIn={props.userName !== null}
         breakout={breakout}
+        wantsAudio={choices.audioEnabled}
         error={error}
-        policies={session.policies ?? { board: 'everyone', polls: 'everyone' }}
+        policies={
+          session.policies ?? {
+            board: 'everyone',
+            polls: 'everyone',
+            chat: 'everyone',
+            publish: 'everyone',
+            qa: 'off',
+          }
+        }
         studio={session.studio === true}
+        translation={
+          session.translation ?? {
+            mode: 'off',
+            engine: 'fish',
+            languages: [],
+            voices: [],
+          }
+        }
         onSwitchRoom={switchRoom}
       />
     </LiveKitRoom>

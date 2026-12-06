@@ -1,7 +1,8 @@
 import { AccessToken, TokenVerifier } from 'livekit-server-sdk';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { grantJoin } from '@/server/rooms/join';
-import { listAudit, liveRooms, updateBranding } from '@/server/admin/service';
+import { answerQuestion, askQuestion, listQuestions } from '@/server/rooms/questions';
+import { listAudit, liveRooms, updateBranding, assertAdmin } from '@/server/admin/service';
 import { signup } from '@/server/auth/service';
 import { type SessionUser, createSession, findSessionUser } from '@/server/auth/session';
 import type { Sql } from '@/server/db';
@@ -26,7 +27,7 @@ import {
   setMeetingControls,
   tokenVerifier,
 } from '@/server/moderation/service';
-import { tenantLimits } from '@/server/plans';
+import { PLAN_LIMITS, capParticipants, effectiveLimits, tenantLimits } from '@/server/plans';
 import {
   type Room,
   createRoom,
@@ -36,6 +37,15 @@ import {
   updateRoom,
 } from '@/server/rooms/service';
 import { hashPassword } from '@/server/security/password';
+import {
+  assertNotPlatformPermission,
+  grantSuperadmin,
+  isPlatformSuperadmin,
+  listSuperadmins,
+  maybeBootstrapSuperadmin,
+  revokeSuperadmin,
+  searchUsersForGrant,
+} from '@/server/superadmin/grants';
 import { listTenants, updateTenant } from '@/server/superadmin/service';
 import type { Tenant } from '@/server/tenants/repo';
 import { createUser, listUsers, updateUser } from '@/server/users/service';
@@ -51,6 +61,7 @@ import { EMPTY_STUDIO } from '@/lib/studio';
 import { type TestSql, freshDatabase } from './db';
 import { agentChoices } from './ready-agent';
 import { listAgents, updateAgent } from '@/server/agents/service';
+import { listTranslationVoices, replaceTranslationVoices } from '@/server/translation/voices';
 
 let sql: TestSql;
 const db = () => sql as unknown as Sql;
@@ -153,6 +164,32 @@ describe('plan limits', () => {
   });
 });
 
+describe('plan limit helpers', () => {
+  it('applies only valid overrides and falls back to free for unknown plans', async () => {
+    expect(effectiveLimits('pro', { maxParticipants: 40 })).toMatchObject({
+      maxRooms: 200,
+      maxParticipants: 40,
+    });
+    expect(effectiveLimits('desconhecido', null)).toEqual(PLAN_LIMITS.free);
+    expect(effectiveLimits('pro', { maxRooms: -1 })).toEqual(PLAN_LIMITS.pro);
+    expect(effectiveLimits('pro', 'nonsense')).toEqual(PLAN_LIMITS.pro);
+    expect(capParticipants(null, 25)).toBe(25);
+    expect(capParticipants(10, null)).toBe(10);
+    expect(capParticipants(10, 25)).toBe(10);
+    expect(capParticipants(null, null)).toBeNull();
+    expect(await tenantLimits(db(), '00000000-0000-4000-8000-000000000000')).toEqual(PLAN_LIMITS.free);
+  });
+
+  it('accepts admins by role or by permission and rejects everyone else', async () => {
+    const { user: admin, tenant } = await org('acme');
+    expect(() => assertAdmin(admin)).not.toThrow();
+    expect(() => assertAdmin({ ...admin, role: 'member', permissions: ['branding.manage'] })).not.toThrow();
+    expect(() => assertAdmin({ ...admin, role: 'member', permissions: [] })).toThrowError(/administradores/);
+    const manager = { ...admin, tenantId: tenant.id, role: 'manager' as const, permissions: [] };
+    expect(() => assertAdmin(manager)).toThrowError(/administradores/);
+  });
+});
+
 describe('join grants', () => {
   const cfg = {
     databaseUrl: 'postgres://x',
@@ -175,6 +212,99 @@ describe('join grants', () => {
     expect(grant).toMatchObject({ serverUrl: 'wss://lk.test', role: 'guest', roomName: 'Sala' });
     expect(claims.roomConfig?.maxParticipants).toBe(25);
     expect(claims.roomConfig?.agents ?? []).toHaveLength(0);
+  });
+
+  it('gives the audience read-only grants and members chat in a public class', async () => {
+    const { user } = await org('big');
+    const room = await createRoom(
+      db(),
+      user,
+      R({ name: 'Aula', allowGuests: true, chatPolicy: 'members', publishPolicy: 'speakers' }),
+      null,
+    );
+    const guest = await grantJoin(db(), cfg, room, {
+      identity: 'g-1',
+      displayName: 'Visitante',
+      role: 'guest',
+    });
+    const member = await grantJoin(db(), cfg, room, {
+      identity: 'u-1',
+      displayName: 'Aluno',
+      role: 'participant',
+    });
+    const moderator = await grantJoin(db(), cfg, room, {
+      identity: 'u-2',
+      displayName: 'Professor',
+      role: 'moderator',
+    });
+
+    expect(guest).toMatchObject({ tier: 'audience', canPublish: false, canChat: false });
+    expect(member).toMatchObject({ tier: 'member', canPublish: false, canChat: true });
+    expect(moderator).toMatchObject({ tier: 'moderator', canPublish: true, canChat: true });
+
+    const guestClaims = await new TokenVerifier(cfg.livekitApiKey, cfg.livekitApiSecret).verify(guest.token);
+    expect(guestClaims.video?.canPublish).toBe(false);
+    expect(guestClaims.video?.canPublishData).toBe(false);
+    expect(guestClaims.attributes).toMatchObject({ role: 'guest', tier: 'audience' });
+  });
+
+  it('lets the audience ask and the production answer, hiding pending questions', async () => {
+    const { user } = await org('big');
+    const room = await createRoom(
+      db(),
+      user,
+      R({ name: 'Aula Q&A', allowGuests: true, qaPolicy: 'everyone' }),
+      null,
+    );
+    const lk = new FakeLiveKit();
+    const lkRoom = `${room.tenantId}.${room.slug}`;
+    lk.rooms.set(lkRoom, [
+      lk.participant('g-ask', { role: 'guest', tier: 'audience', name: 'Visitante' }),
+      lk.participant('u-mod', { role: 'moderator', tier: 'moderator', name: 'Professor' }),
+    ]);
+    const guest = await grantJoin(db(), cfg, room, {
+      identity: 'g-ask',
+      displayName: 'Visitante',
+      role: 'guest',
+    });
+    const mod = await grantJoin(db(), cfg, room, {
+      identity: 'u-mod',
+      displayName: 'Professor',
+      role: 'moderator',
+    });
+    expect(guest.canAsk).toBe(true);
+    expect(mod.canAsk).toBe(true);
+
+    const asked = await askQuestion(db(), cfg, lk, room, guest.token, 'Qual é o horário?', '203.0.113.9');
+    expect(asked).toMatchObject({
+      question: 'Qual é o horário?',
+      authorName: 'Visitante',
+      status: 'pending',
+    });
+
+    const audience = await listQuestions(db(), cfg, lk, room, null, guest.token);
+    expect(audience.canModerate).toBe(false);
+    expect(audience.pending).toHaveLength(0);
+    expect(audience.mine).toHaveLength(1);
+
+    const production = await listQuestions(db(), cfg, lk, room, null, mod.token);
+    expect(production.canModerate).toBe(true);
+    expect(production.pending).toHaveLength(1);
+
+    const answered = await answerQuestion(
+      db(),
+      cfg,
+      lk,
+      room,
+      null,
+      mod.token,
+      { id: asked.id, status: 'answered', answer: 'Às 19h.' },
+      '203.0.113.9',
+    );
+    expect(answered).toMatchObject({ status: 'answered', answer: 'Às 19h.' });
+
+    const after = await listQuestions(db(), cfg, lk, room, null, guest.token);
+    expect(after.answered.some((q) => q.id === asked.id && q.answer === 'Às 19h.')).toBe(true);
   });
 
   it('dispatches the agent on plans that include it, only once it is fully configured', async () => {
@@ -234,6 +364,74 @@ describe('room settings', () => {
     await expectAppError(updateRoom(db(), admin, 'nope', { access: 'open' }, null), 404);
     const [entry] = await sql`select meta from audit_log where action = 'room.updated' order by id limit 1`;
     expect(entry.meta).toMatchObject({ password: 'changed', access: 'restricted' });
+  });
+
+  it('stores one translation engine and requires a language to turn it on', async () => {
+    const { user } = await org('acme');
+    const room = await createRoom(
+      db(),
+      user,
+      R({
+        name: 'Tradução',
+        translationMode: 'captions',
+        translationEngine: 'fish',
+        translationLanguages: ['pt', 'en', 'pt'],
+      }),
+      null,
+    );
+    expect(room).toMatchObject({
+      translationMode: 'captions',
+      translationEngine: 'fish',
+      translationLanguages: ['pt', 'en'],
+    });
+
+    const changed = await updateRoom(
+      db(),
+      user,
+      room.slug,
+      { translationEngine: 'google', translationLanguages: ['es'] },
+      null,
+    );
+    expect(changed).toMatchObject({
+      translationEngine: 'google',
+      translationLanguages: ['es'],
+    });
+
+    await expectAppError(
+      updateRoom(db(), user, room.slug, { translationLanguages: [] }, null),
+      400,
+      /idioma/,
+    );
+    const off = await updateRoom(db(), user, room.slug, { translationMode: 'off' }, null);
+    expect(off.translationMode).toBe('off');
+  });
+
+  it('stores an optional translation voice catalogue and lets only admins edit it', async () => {
+    const { tenant, user: admin } = await org('acme');
+    const member = await addUser(tenant, 'bia@acme.test', 'member');
+    const saved = await replaceTranslationVoices(
+      db(),
+      admin,
+      [
+        { name: 'Ana', voiceId: 'voz-ana-01', languages: ['pt', 'en'], isDefault: true },
+        { name: 'Bia', voiceId: 'voz-bia-01', languages: ['en', 'en'], isDefault: false },
+      ],
+      null,
+    );
+    expect(saved.map((voice) => [voice.name, voice.voiceId, voice.languages])).toEqual([
+      ['Ana', 'voz-ana-01', ['pt', 'en']],
+      ['Bia', 'voz-bia-01', ['en']],
+    ]);
+    expect(await listTranslationVoices(db(), tenant.id)).toHaveLength(2);
+    await expectAppError(
+      replaceTranslationVoices(
+        db(),
+        member,
+        [{ name: 'X', voiceId: 'voz-x-01', languages: ['pt'], isDefault: false }],
+        null,
+      ),
+      403,
+    );
   });
 
   it('refuses turning the agent on when the plan does not include it', async () => {
@@ -334,9 +532,9 @@ describe('moderation', () => {
     await moderate(db(), lk, room, admin, 'remove', 'g-123456789abc', null);
     expect(lk.calls).toEqual([
       'mute g-123456789abc TR_g-123456789abc',
-      `role u-${member.id}-bbbbbb moderator`,
-      'role g-123456789abc guest',
-      `role u-${member.id}-bbbbbb participant`,
+      `attributes ${lkRoom} u-${member.id}-bbbbbb {"role":"moderator","tier":"moderator"}`,
+      `attributes ${lkRoom} g-123456789abc {"role":"guest","tier":"audience"}`,
+      `attributes ${lkRoom} u-${member.id}-bbbbbb {"role":"participant","tier":"member"}`,
       'remove g-123456789abc',
     ]);
     const actions = await sql`select action from audit_log where action like 'moderation.%' order by id`;
@@ -916,6 +1114,92 @@ describe('super admin', () => {
     const [entry] =
       await sql`select tenant_id, action from audit_log where action = 'tenant.updated' limit 1`;
     expect(entry.tenant_id).toBe(client.id);
+  });
+});
+
+describe('platform super admin grants', () => {
+  it('grants, lists, searches and revokes with an audit trail', async () => {
+    const { user: root, tenant } = await org('raiz');
+    await sql`insert into platform_superadmins (user_id, granted_by) values (${root.id}, null) on conflict (user_id) do nothing`;
+    const superadmin = { ...root, isSuperadmin: true };
+    const target = await addUser(tenant, 'alvo@raiz.test', 'member');
+    const disabled = await addUser(tenant, 'off@raiz.test', 'member');
+    await sql`update users set status = 'disabled' where id = ${disabled.id}`;
+
+    expect((await searchUsersForGrant(db(), superadmin, 'ALVO')).map((u) => u.id)).toEqual([target.id]);
+    await expectAppError(searchUsersForGrant(db(), superadmin, ' a '), 400);
+    await expectAppError(searchUsersForGrant(db(), null, 'alvo'), 403);
+
+    await grantSuperadmin(db(), superadmin, target.id, '203.0.113.9');
+    expect(await isPlatformSuperadmin(db(), target.id)).toBe(true);
+    expect(await isPlatformSuperadmin(db(), disabled.id)).toBe(false);
+    // A granted user no longer appears in the search to grant again.
+    expect(await searchUsersForGrant(db(), superadmin, 'alvo')).toEqual([]);
+
+    const rows = await listSuperadmins(db(), superadmin);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: target.id, email: target.email, grantedByEmail: root.email }),
+        expect.objectContaining({ userId: root.id }),
+      ]),
+    );
+    await expectAppError(listSuperadmins(db(), target), 403);
+
+    await expectAppError(grantSuperadmin(db(), superadmin, disabled.id, null), 404);
+    await expectAppError(
+      grantSuperadmin(db(), superadmin, '00000000-0000-4000-8000-000000000000', null),
+      404,
+    );
+    await expectAppError(grantSuperadmin(db(), null, target.id, null), 403);
+
+    const [granted] =
+      await sql`select tenant_id, action, target from audit_log where action = 'platform.superadmin.granted' and target = ${target.email}`;
+    expect(granted).toMatchObject({
+      tenant_id: tenant.id,
+      action: 'platform.superadmin.granted',
+      target: target.email,
+    });
+
+    await revokeSuperadmin(db(), superadmin, target.id, null);
+    expect(await isPlatformSuperadmin(db(), target.id)).toBe(false);
+    // With another super admin present, revoking someone who is not one is a 404,
+    // not the last-admin guard.
+    const spare = await addUser(tenant, 'spare@raiz.test', 'member');
+    await grantSuperadmin(db(), superadmin, spare.id, null);
+    await expectAppError(revokeSuperadmin(db(), superadmin, target.id, null), 404);
+    await revokeSuperadmin(db(), superadmin, spare.id, null);
+    await expectAppError(revokeSuperadmin(db(), superadmin, superadmin.id, null), 400);
+
+    const [revoked] =
+      await sql`select action, target from audit_log where action = 'platform.superadmin.revoked' and target = ${target.email}`;
+    expect(revoked).toMatchObject({
+      action: 'platform.superadmin.revoked',
+      target: target.email,
+    });
+  });
+
+  it('keeps at least one super admin and bootstraps only the first one', async () => {
+    const { user: root, tenant } = await org('raiz');
+    await sql`delete from platform_superadmins`;
+    const [first] = await sql<{ id: string }[]>`
+      insert into users (tenant_id, email, name, password_hash, role)
+      values (${tenant.id}, 'first@raiz.test', 'First', ${await hashPassword(PASSWORD)}, 'admin')
+      returning id`;
+
+    expect(await maybeBootstrapSuperadmin(db(), first.id)).toBe(true);
+    expect(await isPlatformSuperadmin(db(), first.id)).toBe(true);
+    expect(await maybeBootstrapSuperadmin(db(), root.id)).toBe(false);
+    expect(await isPlatformSuperadmin(db(), root.id)).toBe(false);
+
+    // A stale flag may still let someone in; the table still protects the last row.
+    const stale = { ...root, isSuperadmin: true };
+    await expectAppError(revokeSuperadmin(db(), stale, first.id, null), 400);
+    expect(await isPlatformSuperadmin(db(), first.id)).toBe(true);
+  });
+
+  it('never accepts a platform permission inside an organization role', () => {
+    expect(() => assertNotPlatformPermission('platform.tenants')).toThrowError(/super admin/);
+    expect(() => assertNotPlatformPermission('rooms.manage')).not.toThrow();
   });
 });
 

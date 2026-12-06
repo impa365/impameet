@@ -168,15 +168,20 @@ def build_thinking_audio(volume: float, *, enabled: bool) -> ThinkingAudio | Non
 def build_turn_handling() -> TurnHandlingOptions:
     """The STT decides the end of each turn; the LLM starts on its eager end-of-turn signal.
 
-    The agent's speech is not interruptible by voice activity (see ``bargein``), but the
-    audio keeps flowing to the STT while it speaks, so a complete sentence can still stop it.
+    The agent yields to people immediately: speech activity pauses its voice, and a finished
+    turn interrupts it for good. If the noise was not a turn, the answer resumes after a short
+    silence (``resume_false_interruption``), so a cough does not cost the rest of the answer.
+    The STT keeps hearing while the agent speaks (``discard_audio_if_uninterruptible`` is off).
     """
     return TurnHandlingOptions(
         turn_detection="stt",
         interruption={
+            "enabled": True,
             "discard_audio_if_uninterruptible": False,
             "resume_false_interruption": True,
-            "false_interruption_timeout": 1.0,
+            "false_interruption_timeout": 2.0,
+            "min_duration": 0.25,
+            "min_words": 0,
         },
         preemptive_generation={"enabled": True, "max_retries": 3},
     )
