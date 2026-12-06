@@ -2280,6 +2280,11 @@ code.record {
   font-size: 18px;
 }
 
+.meet-panel-head h3:focus,
+.meet-panel-head h3:focus-visible {
+  outline: none;
+}
+
 .meet-panel-body {
   display: flex;
   flex-direction: column;
