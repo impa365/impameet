@@ -45,13 +45,7 @@ function DeviceList({
 }
 
 /** The mobile "flip camera" shortcut: cycles through the cameras the browser reports. */
-function FlipCamera({
-  onPicked,
-  onError,
-}: {
-  onPicked: (id: string) => void;
-  onError?: () => void;
-}) {
+function FlipCamera({ onPicked, onError }: { onPicked: (id: string) => void; onError?: () => void }) {
   const t = useT();
   const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: 'videoinput' });
   if (devices.length < 2) return null;
