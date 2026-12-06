@@ -30,8 +30,10 @@ export function PwaInstall({ productName, compact = false }: { productName: stri
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(false);
   const [help, setHelp] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     setInstalled(isStandalone());
     const onPrompt = (event: Event) => {
       event.preventDefault();
@@ -49,7 +51,7 @@ export function PwaInstall({ productName, compact = false }: { productName: stri
     };
   }, []);
 
-  if (installed) return null;
+  if (!mounted || installed) return null;
   const ios = isIos();
   const android = isAndroid();
 

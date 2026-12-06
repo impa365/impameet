@@ -53,6 +53,9 @@ para empresas.
 - Programación con invitación por correo, archivo de calendario (`.ics`) y **Google
   Calendar**: cada persona conecta su propio calendario, la reunión entra allí con el enlace y
   Google invita a los invitados.
+- **Móvil y PWA**: diseño propio para teléfono, cámara frontal/trasera, selección de
+  micrófono/altavoz e instalación con la marca de la organización (ver
+  [`docs/mobile.md`](docs/mobile.md)).
 
 ### Estudio y transmisiones en directo
 - **Estudio al estilo StreamYard**: escenario y bastidores, subir y bajar personas del

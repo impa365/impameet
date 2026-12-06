@@ -51,6 +51,9 @@ businesses.
 - Scheduling with e-mail invitations, calendar files (`.ics`) and **Google Calendar**: each
   person connects their own calendar, the meeting goes there with the link and Google invites
   the guests.
+- **Mobile and PWA**: a phone-first call layout, front/back camera, microphone/speaker
+  selection, and installation with the organization's branding (see
+  [`docs/mobile.md`](docs/mobile.md)).
 
 ### Studio and live streaming
 - **StreamYard-style studio**: stage and backstage, bring people on and off stage, layouts
