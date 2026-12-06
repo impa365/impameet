@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((response) => response)
         .catch(() => caches.match(OFFLINE).then((cached) => cached ?? Response.error())),
     );
