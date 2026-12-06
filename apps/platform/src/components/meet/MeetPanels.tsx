@@ -119,9 +119,7 @@ export function PeopleList() {
               {role(p, t) && <small>{role(p, t)}</small>}
             </span>
             <span className="person-actions">
-              {p.attributes?.[HAND_ATTRIBUTE] && (
-                <Icon name="back_hand" size={20} className="person-hand" />
-              )}
+              {p.attributes?.[HAND_ATTRIBUTE] && <Icon name="back_hand" size={20} className="person-hand" />}
               {!p.isLocal && <PersonVolumeControl identity={p.identity} name={nameOf(p)} />}
               <span
                 className="icon-btn ghost"
