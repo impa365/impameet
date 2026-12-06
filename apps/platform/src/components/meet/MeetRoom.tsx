@@ -5,6 +5,7 @@ import {
   RoomAudioRenderer,
   StartAudio,
   useLocalParticipant,
+  useMediaDeviceSelect,
   useParticipants,
   useRoomContext,
 } from '@livekit/components-react';
@@ -104,6 +105,135 @@ const isTyping = (e: KeyboardEvent) => {
 const isModeratorParticipant = (p: Participant | undefined) => p?.attributes?.role === 'moderator';
 
 /** Everything inside the call, laid out like Google Meet. Must render inside `LiveKitRoom`. */
+function MobileCameraFlip() {
+  const t = useT();
+  const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: 'videoinput' });
+  if (devices.length < 2) return null;
+  const index = Math.max(0, devices.findIndex((device) => device.deviceId === activeDeviceId));
+  const next = devices[(index + 1) % devices.length];
+  return (
+    <button
+      type="button"
+      className="meet-mobile-icon"
+      aria-label={t('room.device.flipCamera')}
+      onClick={() => void setActiveMediaDevice(next.deviceId).catch(() => undefined)}
+    >
+      <Icon name="refresh" size={22} />
+    </button>
+  );
+}
+
+function MobileTopBar(props: {
+  roomName: string;
+  breakout: number;
+  people: number;
+  unreadChat: number;
+  activitiesDot: boolean;
+  canManage: boolean;
+  onPanel: (panel: PanelId) => void;
+}) {
+  const t = useT();
+  return (
+    <header className="meet-mobile-top">
+      <span className="meet-mobile-title">
+        {props.roomName}
+        {props.breakout > 0 && ` · ${t('room.roomN', { n: props.breakout })}`}
+      </span>
+      <div className="meet-mobile-actions">
+        <MobileCameraFlip />
+        <button
+          type="button"
+          className="meet-mobile-icon"
+          aria-label={t('room.bar.peopleCount', { count: props.people })}
+          onClick={() => props.onPanel('people')}
+        >
+          <Icon name="group" size={22} />
+          <span className="meet-mobile-badge">{props.people}</span>
+        </button>
+        <button
+          type="button"
+          className="meet-mobile-icon"
+          aria-label={t('room.panels.chat')}
+          onClick={() => props.onPanel('chat')}
+        >
+          <Icon name="chat" size={22} />
+          {props.unreadChat > 0 && <span className="cdot" aria-hidden />}
+        </button>
+        <button
+          type="button"
+          className="meet-mobile-icon"
+          aria-label={t('room.panels.activities')}
+          onClick={() => props.onPanel('activities')}
+        >
+          <Icon name="category" size={22} />
+          {props.activitiesDot && <span className="cdot" aria-hidden />}
+        </button>
+        {props.canManage && (
+          <button
+            type="button"
+            className="meet-mobile-icon"
+            aria-label={t('room.panels.host')}
+            onClick={() => props.onPanel('host')}
+          >
+            <Icon name="admin_panel_settings" size={22} />
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function MicPrompt({ wantsAudio, onError }: { wantsAudio: boolean; onError: (message: string) => void }) {
+  const t = useT();
+  const { localParticipant } = useLocalParticipant();
+  const [missing, setMissing] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const canPublish = localParticipant.permissions?.canPublish ?? false;
+
+  useEffect(() => {
+    if (!wantsAudio || !canPublish || dismissed) return;
+    if (localParticipant.isMicrophoneEnabled) {
+      setMissing(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      const publication = localParticipant.getTrackPublication(Track.Source.Microphone);
+      if (!publication) setMissing(true);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [wantsAudio, canPublish, dismissed, localParticipant, localParticipant.isMicrophoneEnabled]);
+
+  if (!missing || dismissed || !canPublish) return null;
+
+  async function enable() {
+    try {
+      await localParticipant.setMicrophoneEnabled(true);
+      setMissing(false);
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : '';
+      onError(name === 'NotAllowedError' ? t('room.device.micBlocked') : t('room.device.micMissing'));
+    }
+  }
+
+  return (
+    <div className="meet-mic-prompt" role="status">
+      <Icon name="mic_off" size={20} />
+      <span>{t('room.device.micMissing')}</span>
+      <button type="button" className="btn small" onClick={() => void enable()}>
+        {t('room.device.micEnable')}
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label={t('common.close')}
+        onClick={() => setDismissed(true)}
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  );
+}
+
 export function MeetRoom(props: {
   slug: string;
   /** The join token: proves who we are when asking the server to change our own attributes. */
@@ -120,6 +250,8 @@ export function MeetRoom(props: {
   qaEnabled: boolean;
   signedIn: boolean;
   breakout: number;
+  /** Joined with the microphone enabled in the green room. */
+  wantsAudio: boolean;
   error: string;
   policies: RoomPolicies;
   /** The room's live translation: mode, engine and the languages viewers may choose. */
@@ -137,6 +269,22 @@ export function MeetRoom(props: {
   const room = useRoomContext();
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
+
+  // iOS/Safari blocks remote audio until a gesture. Try immediately, then once the person taps.
+  useEffect(() => {
+    const unlock = () => {
+      void room.startAudio().catch(() => undefined);
+    };
+    unlock();
+    const timer = setTimeout(unlock, 1200);
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('touchstart', unlock, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+  }, [room]);
   const { prefs, update: updatePrefs } = useA11yPrefs();
   const surface = resolvePanelTheme(prefs.panelTheme, useSystemDark());
   const [captionLanguage, setCaptionLanguage] = useState<CaptionLanguage>(() => {
@@ -748,6 +896,13 @@ export function MeetRoom(props: {
         ]
       : []),
     {
+      id: 'hand',
+      icon: 'back_hand' as const,
+      label: handUp ? t('room.bar.lowerHand') : t('room.bar.raiseHand'),
+      onSelect: () => void toggleHand(),
+      active: handUp,
+    },
+    {
       id: 'invite',
       icon: 'link',
       label: t('room.more.copyLink'),
@@ -802,6 +957,15 @@ export function MeetRoom(props: {
         <LiveRegions polite={polite} urgent={urgent} />
         <div className="meet-body">
           <main className="meet-main" aria-label={t('room.stage.participants')}>
+            <MobileTopBar
+              roomName={props.roomName}
+              breakout={props.breakout}
+              people={participants.length}
+              unreadChat={unreadChat}
+              activitiesDot={board.unseen || unseenPolls}
+              canManage={canManage || isModerator}
+              onPanel={openPanel}
+            />
             {props.studio ? (
               <StudioMain
                 producer={isModerator}
@@ -980,6 +1144,7 @@ export function MeetRoom(props: {
           onReact={(emoji) => void react(emoji)}
           more={more}
           onEffects={effectsAvailable ? () => openPanel('effects') : undefined}
+          onError={notify}
           canManage={canManage || isModerator}
           producer={props.studio === true && isModerator}
           lobbyWaiting={lobbyWaiting}
@@ -991,6 +1156,7 @@ export function MeetRoom(props: {
             {toast}
           </div>
         )}
+        <MicPrompt wantsAudio={props.wantsAudio} onError={notify} />
         {shortcutsOpen && <ShortcutsDialog theme={surface} onClose={() => setShortcutsOpen(false)} />}
         <StartAudio label={t('room.stage.startAudio')} className="meet-start-audio" />
         <ConnectionStateToast />

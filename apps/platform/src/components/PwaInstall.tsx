@@ -1,0 +1,98 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useT } from '@/i18n/client';
+import { Icon } from './ui/Icon';
+
+interface InstallPrompt extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const isIos = () => {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+};
+
+const isStandalone = () =>
+  typeof window !== 'undefined' &&
+  (window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true);
+
+/** A large, familiar "install" button; iOS gets the Share → Add to Home Screen steps. */
+export function PwaInstall({ productName, compact = false }: { productName: string; compact?: boolean }) {
+  const t = useT();
+  const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
+  const [installed, setInstalled] = useState(false);
+  const [help, setHelp] = useState(false);
+
+  useEffect(() => {
+    setInstalled(isStandalone());
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setPrompt(event as InstallPrompt);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  if (installed) return null;
+  const ios = isIos();
+
+  async function install() {
+    if (prompt) {
+      await prompt.prompt();
+      await prompt.userChoice.catch(() => undefined);
+      setPrompt(null);
+      return;
+    }
+    if (ios) setHelp(true);
+  }
+
+  if (!prompt && !ios) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        className={compact ? 'btn tonal pwa-install compact' : 'btn tonal pwa-install'}
+        onClick={() => void install()}
+      >
+        <Icon name="download" size={18} />
+        {t('room.pwa.install', { product: productName })}
+      </button>
+      {help && (
+        <div className="pwa-help-backdrop" onClick={() => setHelp(false)}>
+          <section
+            className="pwa-help"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pwa-help-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id="pwa-help-title">{t('room.pwa.iosTitle')}</h3>
+            <ol>
+              <li>{t('room.pwa.iosStep1')}</li>
+              <li>{t('room.pwa.iosStep2')}</li>
+              <li>{t('room.pwa.iosStep3', { product: productName })}</li>
+            </ol>
+            <button type="button" className="btn" onClick={() => setHelp(false)}>
+              {t('common.close')}
+            </button>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}

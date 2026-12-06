@@ -39,7 +39,27 @@ export default defineMessages(
       audioSettings: 'Configurações de áudio',
       videoSettings: 'Configurações de vídeo',
       applyEffects: 'Aplicar efeitos visuais',
+      flipCamera: 'Virar câmera',
+      speakerUnsupported:
+        'Este navegador deixa a saída de áudio para o sistema (alto-falante, telefone ou Bluetooth).',
+      speakerHint:
+        'No celular, use os controles de volume/saída do sistema para escolher alto-falante, telefone ou Bluetooth.',
+      micBlocked:
+        'O navegador bloqueou o microfone. Toque no cadeado do endereço, permita o microfone e tente de novo.',
+      micMissing: 'Seu microfone ainda não está ativo.',
+      micEnable: 'Ativar microfone',
+      micHelp: 'Permita o microfone para falar na reunião.',
     },
+    pwa: {
+      install: 'Instalar {product}',
+      iosTitle: 'Instalar no iPhone/iPad',
+      iosStep1: 'Toque no botão Compartilhar do Safari.',
+      iosStep2: 'Escolha “Adicionar à Tela de Início”.',
+      iosStep3: 'Confirme “Adicionar” para instalar {product}.',
+    },
+    inAppBrowser:
+      'Você está em um navegador dentro de outro aplicativo. Para usar microfone e câmera, abra este link no Safari ou no Chrome.',
+    openInBrowser: 'Copiar link para abrir no navegador',
     announce: {
       knock: 'Alguém está pedindo para participar. Abra Pessoas para responder (Ctrl + Alt + P).',
       joined: '{name} entrou na reunião',
@@ -184,6 +204,7 @@ export default defineMessages(
       blocked:
         'O navegador bloqueou a câmera ou o microfone. Libere o acesso no cadeado da barra de endereço.',
       mediaFailed: 'Não foi possível abrir a câmera ou o microfone.',
+      retry: 'Tentar novamente',
       cameraOff: 'A câmera está desativada',
       ready: 'Pronto para participar?',
       namePlaceholder: 'Qual é o seu nome?',
@@ -535,7 +556,27 @@ export default defineMessages(
         audioSettings: 'Audio settings',
         videoSettings: 'Video settings',
         applyEffects: 'Apply visual effects',
+        flipCamera: 'Flip camera',
+        speakerUnsupported:
+          'This browser leaves audio output to the system (speaker, phone or Bluetooth).',
+        speakerHint:
+          'On a phone, use the system volume/output controls to choose speaker, phone or Bluetooth.',
+        micBlocked:
+          'The browser blocked the microphone. Tap the address lock, allow the microphone, then try again.',
+        micMissing: 'Your microphone is not active yet.',
+        micEnable: 'Turn on microphone',
+        micHelp: 'Allow the microphone to speak in the meeting.',
       },
+      pwa: {
+        install: 'Install {product}',
+        iosTitle: 'Install on iPhone/iPad',
+        iosStep1: 'Tap the Share button in Safari.',
+        iosStep2: 'Choose “Add to Home Screen”.',
+        iosStep3: 'Confirm “Add” to install {product}.',
+      },
+      inAppBrowser:
+        'You are in another app’s browser. To use the microphone and camera, open this link in Safari or Chrome.',
+      openInBrowser: 'Copy link to open in the browser',
       announce: {
         knock: 'Someone wants to join. Open People to respond (Ctrl + Alt + P).',
         joined: '{name} joined the meeting',
@@ -679,6 +720,7 @@ export default defineMessages(
         blocked:
           'Your browser blocked the camera or microphone. Allow access from the lock icon in the address bar.',
         mediaFailed: 'Could not open the camera or microphone.',
+        retry: 'Try again',
         cameraOff: 'Camera is off',
         ready: 'Ready to join?',
         namePlaceholder: "What's your name?",
@@ -1029,7 +1071,27 @@ export default defineMessages(
         audioSettings: 'Configuración de audio',
         videoSettings: 'Configuración de video',
         applyEffects: 'Aplicar efectos visuales',
+        flipCamera: 'Girar cámara',
+        speakerUnsupported:
+          'Este navegador deja la salida de audio al sistema (altavoz, teléfono o Bluetooth).',
+        speakerHint:
+          'En el móvil, usa los controles de volumen/salida del sistema para elegir altavoz, teléfono o Bluetooth.',
+        micBlocked:
+          'El navegador bloqueó el micrófono. Toca el candado de la dirección, permite el micrófono y vuelve a intentarlo.',
+        micMissing: 'Tu micrófono aún no está activo.',
+        micEnable: 'Activar micrófono',
+        micHelp: 'Permite el micrófono para hablar en la reunión.',
       },
+      pwa: {
+        install: 'Instalar {product}',
+        iosTitle: 'Instalar en iPhone/iPad',
+        iosStep1: 'Toca el botón Compartir de Safari.',
+        iosStep2: 'Elige “Añadir a la pantalla de inicio”.',
+        iosStep3: 'Confirma “Añadir” para instalar {product}.',
+      },
+      inAppBrowser:
+        'Estás en el navegador de otra aplicación. Para usar el micrófono y la cámara, abre este enlace en Safari o Chrome.',
+      openInBrowser: 'Copiar enlace para abrir en el navegador',
       announce: {
         knock: 'Alguien quiere unirse. Abre Personas para responder (Ctrl + Alt + P).',
         joined: '{name} se unió a la reunión',
@@ -1174,6 +1236,7 @@ export default defineMessages(
         blocked:
           'El navegador bloqueó la cámara o el micrófono. Permite el acceso desde el candado de la barra de direcciones.',
         mediaFailed: 'No se pudo abrir la cámara o el micrófono.',
+        retry: 'Intentar de nuevo',
         cameraOff: 'La cámara está desactivada',
         ready: '¿Todo listo para unirte?',
         namePlaceholder: '¿Cuál es tu nombre?',

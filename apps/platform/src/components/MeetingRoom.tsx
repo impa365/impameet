@@ -203,6 +203,7 @@ export function MeetingRoom(props: {
     return (
       <MeetPrejoin
         roomName={props.roomName}
+        productName={props.productName}
         userName={props.userName}
         busy={joining}
         error={error}
@@ -255,6 +256,7 @@ export function MeetingRoom(props: {
         qaEnabled={session.qaEnabled ?? false}
         signedIn={props.userName !== null}
         breakout={breakout}
+        wantsAudio={choices.audioEnabled}
         error={error}
         policies={
           session.policies ?? {

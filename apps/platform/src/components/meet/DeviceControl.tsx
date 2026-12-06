@@ -11,10 +11,12 @@ function DeviceList({
   kind,
   title,
   onPicked,
+  onError,
 }: {
   kind: MediaDeviceKind;
   title: string;
   onPicked: (id: string) => void;
+  onError?: (message: string) => void;
 }) {
   const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind });
   if (devices.length === 0) return null;
@@ -28,7 +30,9 @@ function DeviceList({
           aria-checked={d.deviceId === activeDeviceId}
           className="menu-item"
           onClick={() => {
-            void setActiveMediaDevice(d.deviceId).catch(() => undefined);
+            void setActiveMediaDevice(d.deviceId).catch(() => {
+              onError?.(title);
+            });
             onPicked(d.deviceId);
           }}
         >
@@ -42,15 +46,50 @@ function DeviceList({
   );
 }
 
+/** The mobile "flip camera" shortcut: cycles through the cameras the browser reports. */
+function FlipCamera({ onPicked, onError }: { onPicked: (id: string) => void; onError?: (message: string) => void }) {
+  const t = useT();
+  const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: 'videoinput' });
+  if (devices.length < 2) return null;
+  const index = Math.max(0, devices.findIndex((device) => device.deviceId === activeDeviceId));
+  const next = devices[(index + 1) % devices.length];
+  return (
+    <button
+      className="menu-item"
+      onClick={() => {
+        void setActiveMediaDevice(next.deviceId).catch(() => onError?.(t('room.device.flipCamera')));
+        onPicked(next.deviceId);
+      }}
+    >
+      <span className="menu-check">
+        <Icon name="refresh" size={18} />
+      </span>
+      <span className="menu-text">{t('room.device.flipCamera')}</span>
+    </button>
+  );
+}
+
 const isTyping = (e: KeyboardEvent) => {
   const el = e.target as HTMLElement | null;
   return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 };
 
 /** Meet's microphone / camera control: the round toggle with a device chevron beside it. */
-export function DeviceControl({ kind, onEffects }: { kind: 'audio' | 'video'; onEffects?: () => void }) {
+export function DeviceControl({
+  kind,
+  onEffects,
+  onError,
+}: {
+  kind: 'audio' | 'video';
+  onEffects?: () => void;
+  onError?: (message: string) => void;
+}) {
   const t = useT();
   const audio = kind === 'audio';
+  const [canSink, setCanSink] = useState(false);
+  useEffect(() => {
+    setCanSink(typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype);
+  }, []);
   const { saveAudioInputEnabled, saveVideoInputEnabled, saveAudioInputDeviceId, saveVideoInputDeviceId } =
     usePersistentUserChoices();
   const onChange = useCallback(
@@ -75,16 +114,34 @@ export function DeviceControl({ kind, onEffects }: { kind: 'audio' | 'video'; on
     : `${enabled ? t('room.device.camOff') : t('room.device.camOn')} (Ctrl + E)`;
   const settings = audio ? t('room.device.audioSettings') : t('room.device.videoSettings');
 
+  const reportError = useCallback(
+    (err: unknown) => {
+      const name = err instanceof DOMException ? err.name : '';
+      const message =
+        audio && name === 'NotAllowedError'
+          ? t('room.device.micBlocked')
+          : audio
+            ? t('room.device.micMissing')
+            : t('room.prejoin.mediaFailed');
+      onError?.(message);
+    },
+    [audio, onError, t],
+  );
+
+  const doToggle = useCallback(() => {
+    void toggle().catch(reportError);
+  }, [toggle, reportError]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || isTyping(e)) return;
       if (e.key.toLowerCase() !== (audio ? 'd' : 'e')) return;
       e.preventDefault();
-      void toggle().catch(() => undefined);
+      doToggle();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [audio, toggle]);
+  }, [audio, doToggle]);
 
   return (
     <div ref={anchor} className={enabled ? 'split' : 'split off'}>
@@ -102,7 +159,7 @@ export function DeviceControl({ kind, onEffects }: { kind: 'audio' | 'video'; on
         aria-label={label}
         data-tip={label}
         disabled={pending}
-        onClick={() => void toggle().catch(() => undefined)}
+        onClick={doToggle}
       >
         <Icon name={audio ? (enabled ? 'mic' : 'mic_off') : enabled ? 'videocam' : 'videocam_off'} />
       </button>
@@ -114,15 +171,27 @@ export function DeviceControl({ kind, onEffects }: { kind: 'audio' | 'video'; on
                 kind="audioinput"
                 title={t('room.device.microphone')}
                 onPicked={saveAudioInputDeviceId}
+                onError={onError}
               />
-              <DeviceList kind="audiooutput" title={t('room.device.speaker')} onPicked={() => undefined} />
+              {canSink ? (
+                <DeviceList
+                  kind="audiooutput"
+                  title={t('room.device.speaker')}
+                  onPicked={() => undefined}
+                  onError={onError}
+                />
+              ) : (
+                <p className="menu-label">{t('room.device.speakerUnsupported')}</p>
+              )}
             </>
           ) : (
             <>
+              <FlipCamera onPicked={saveVideoInputDeviceId} onError={onError} />
               <DeviceList
                 kind="videoinput"
                 title={t('room.device.camera')}
                 onPicked={saveVideoInputDeviceId}
+                onError={onError}
               />
               {onEffects && (
                 <button

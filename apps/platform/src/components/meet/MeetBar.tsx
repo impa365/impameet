@@ -58,10 +58,14 @@ function BarButton(props: {
   badge?: ReactNode;
   dot?: boolean;
   expanded?: boolean;
+  /** Hide on phones: the action is still available in the More menu. */
+  mobileHide?: boolean;
   /** Only for controls whose label does not already say the state (the panel toggles). */
   pressed?: boolean;
 }) {
-  const cls = ['cbtn', props.variant ?? 'wide', props.on ? 'on' : ''].filter(Boolean).join(' ');
+  const cls = ['cbtn', props.variant ?? 'wide', props.on ? 'on' : '', props.mobileHide ? 'mobile-hide' : '']
+    .filter(Boolean)
+    .join(' ');
   return (
     <button
       className={cls}
@@ -127,6 +131,7 @@ export function MeetBar(props: {
   onReact: (emoji: Reaction) => void;
   more: MoreItem[];
   onEffects?: () => void;
+  onError?: (message: string) => void;
   canManage: boolean;
   /** A studio's producer: the studio panel (banners, brand) has its own button. */
   producer?: boolean;
@@ -143,8 +148,7 @@ export function MeetBar(props: {
     captureOptions: { audio: true, selfBrowserSurface: 'include' },
   });
   const [screenOk, setScreenOk] = useState(false);
-  useEffect(() => setScreenOk(canShareScreen()), []);
-  const panelButton = (
+  useEffect(() => setScreenOk(canShareScreen()), []);  const panelButton = (
     id: PanelId,
     icon: IconName,
     label: string,
@@ -174,8 +178,8 @@ export function MeetBar(props: {
       </div>
 
       <div className="bar-center">
-        {canPublish && <DeviceControl kind="audio" />}
-        {canPublish && <DeviceControl kind="video" onEffects={props.onEffects} />}
+        {canPublish && <DeviceControl kind="audio" onError={props.onError} />}
+        {canPublish && <DeviceControl kind="video" onEffects={props.onEffects} onError={props.onError} />}
         <BarButton
           icon={props.captions.on ? 'closed_caption' : 'closed_caption_disabled'}
           label={props.captions.label}
@@ -200,7 +204,7 @@ export function MeetBar(props: {
         )}
         {canPublish && props.captions.voiceOptions.length > 0 && (
           <select
-            className="caption-language"
+            className="caption-language speaker-voice"
             aria-label={t('room.captions.myVoice')}
             value={props.captions.speakerVoice}
             onChange={(e) => props.captions.onSpeakerVoice(e.target.value)}
@@ -240,6 +244,7 @@ export function MeetBar(props: {
             label={screen.enabled ? t('room.bar.stopPresenting') : t('room.bar.present')}
             on={screen.enabled}
             disabled={screen.pending}
+            mobileHide
             onClick={() => void screen.toggle().catch(() => undefined)}
           />
         )}
@@ -247,6 +252,7 @@ export function MeetBar(props: {
           icon="back_hand"
           label={props.handUp ? t('room.bar.lowerHand') : t('room.bar.raiseHand')}
           on={props.handUp}
+          mobileHide
           onClick={props.onHand}
         />
         <Popover

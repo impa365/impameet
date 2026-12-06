@@ -13,9 +13,17 @@ import { A11Y_STORAGE_KEY, parseA11yPrefs } from '@/lib/a11y';
 import { wantsAssistance } from '@/lib/assisted-join';
 import { DEFAULT_WAKE_WORD } from '@/lib/voice-commands';
 import { LanguageSwitcher } from '../LanguageSwitcher';
+import { PwaInstall } from '../PwaInstall';
 import { Icon } from '../ui/Icon';
 import { AssistedJoin } from './AssistedJoin';
 import { avatarColor, initial } from './Avatar';
+
+const IN_APP = /FBAN|FBAV|Instagram|Line|WhatsApp|Twitter|LinkedIn|Snapchat|TikTok/i;
+
+function inAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return IN_APP.test(navigator.userAgent);
+}
 
 function DevicePicker(props: {
   kind: MediaDeviceKind;
@@ -43,6 +51,7 @@ function DevicePicker(props: {
 /** Meet's green room: your camera on the left, "ready to join?" on the right. */
 export function MeetPrejoin(props: {
   roomName: string;
+  productName: string;
   userName: string | null;
   busy: boolean;
   error: string;
@@ -77,7 +86,13 @@ export function MeetPrejoin(props: {
   const [videoDeviceId, setVideoDeviceId] = useState(userChoices.videoDeviceId);
   const [username, setUsername] = useState(props.userName ?? userChoices.username);
   const [mediaError, setMediaError] = useState<'blocked' | 'failed' | null>(null);
+  const [inApp, setInApp] = useState(false);
+  const [copied, setCopied] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    setInApp(inAppBrowser());
+  }, []);
 
   const options = useMemo(
     () => ({
@@ -137,6 +152,32 @@ export function MeetPrejoin(props: {
   function submit(e: FormEvent) {
     e.preventDefault();
     join();
+  }
+
+  async function retryMedia() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: audioEnabled,
+        video: videoEnabled,
+      });
+      stream.getTracks().forEach((track) => track.stop());
+      setMediaError(null);
+      // Re-run the preview hook with the same choices after the browser granted access.
+      setAudioEnabled(false);
+      setVideoEnabled(false);
+      requestAnimationFrame(() => {
+        setAudioEnabled(audioEnabled);
+        setVideoEnabled(videoEnabled);
+      });
+    } catch (err) {
+      setMediaError((err as DOMException).name === 'NotAllowedError' ? 'blocked' : 'failed');
+    }
+  }
+
+  async function copyLink() {
+    await navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   }
 
   if (!mounted) return <main className="green-room theme-dark" aria-busy="true" />;
@@ -200,9 +241,14 @@ export function MeetPrejoin(props: {
           />
         </div>
         {mediaError && (
-          <p className="error" role="alert">
-            {mediaError === 'blocked' ? t('room.prejoin.blocked') : t('room.prejoin.mediaFailed')}
-          </p>
+          <div className="media-error" role="alert">
+            <p className="error">
+              {mediaError === 'blocked' ? t('room.prejoin.blocked') : t('room.prejoin.mediaFailed')}
+            </p>
+            <button type="button" className="btn small tonal" onClick={() => void retryMedia()}>
+              {t('room.prejoin.retry')}
+            </button>
+          </div>
         )}
       </section>
 
@@ -226,6 +272,15 @@ export function MeetPrejoin(props: {
         />
       ) : (
         <form className="green-join" onSubmit={submit}>
+          {inApp && (
+            <div className="call-notice" role="status">
+              <p>{t('room.inAppBrowser')}</p>
+              <button type="button" className="btn small tonal" onClick={() => void copyLink()}>
+                <Icon name={copied ? 'check' : 'content_copy'} size={16} />
+                {copied ? t('room.info.linkCopied') : t('room.openInBrowser')}
+              </button>
+            </div>
+          )}
           <h1 id="green-title">{t('room.prejoin.ready')}</h1>
           <p className="muted">{props.roomName}</p>
           <button type="button" className="btn tonal" onClick={() => setAssisted(true)}>
@@ -248,6 +303,7 @@ export function MeetPrejoin(props: {
           <button className="btn large" disabled={!name || props.busy}>
             {props.busy ? t('room.prejoin.joining') : t('room.prejoin.joinNow')}
           </button>
+          <PwaInstall productName={props.productName} />
           <div className="error" role="alert">
             {props.error}
           </div>

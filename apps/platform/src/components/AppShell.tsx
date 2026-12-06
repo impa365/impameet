@@ -8,6 +8,7 @@ import { Brand } from './Brand';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { LogoutButton } from './LogoutButton';
 import { NavDrawerToggle } from './NavDrawerToggle';
+import { PwaInstall } from './PwaInstall';
 import { ThemeToggle } from './ThemeToggle';
 import {
   ADMIN_TABS,
@@ -106,6 +107,7 @@ export async function AppShell(props: {
           <h1>{props.title}</h1>
           <div className="shell-tools">
             <LanguageSwitcher compact />
+            <PwaInstall productName={props.branding.productName} compact />
             <ThemeToggle />
             <Link
               href="/account"
