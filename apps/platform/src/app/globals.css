@@ -7098,6 +7098,13 @@ a.shell-user[aria-current='page'] {
 }
 /* --- Phones and the installable app ------------------------------------------------ */
 
+.green-language {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  z-index: 3;
+}
+
 .meet-mobile-top {
   display: none;
 }
@@ -7477,6 +7484,10 @@ a.shell-user[aria-current='page'] {
   .round {
     width: 52px;
     height: 52px;
+  }
+
+  .shell-tools .pwa-install.compact {
+    display: none;
   }
 }
 

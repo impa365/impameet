@@ -56,6 +56,9 @@ export default defineMessages(
       iosStep1: 'Toque no botão Compartilhar do Safari.',
       iosStep2: 'Escolha “Adicionar à Tela de Início”.',
       iosStep3: 'Confirme “Adicionar” para instalar {product}.',
+      androidTitle: 'Instalar no Android',
+      androidStep1: 'Abra o menu do navegador (⋮) no canto superior.',
+      androidStep2: 'Toque em “Instalar aplicativo” ou “Adicionar à tela inicial”.',
     },
     inAppBrowser:
       'Você está em um navegador dentro de outro aplicativo. Para usar microfone e câmera, abra este link no Safari ou no Chrome.',
@@ -572,6 +575,9 @@ export default defineMessages(
         iosStep1: 'Tap the Share button in Safari.',
         iosStep2: 'Choose “Add to Home Screen”.',
         iosStep3: 'Confirm “Add” to install {product}.',
+        androidTitle: 'Install on Android',
+        androidStep1: 'Open the browser menu (⋮) in the top corner.',
+        androidStep2: 'Tap “Install app” or “Add to Home screen”.',
       },
       inAppBrowser:
         'You are in another app’s browser. To use the microphone and camera, open this link in Safari or Chrome.',
@@ -1087,6 +1093,9 @@ export default defineMessages(
         iosStep1: 'Toca el botón Compartir de Safari.',
         iosStep2: 'Elige “Añadir a la pantalla de inicio”.',
         iosStep3: 'Confirma “Añadir” para instalar {product}.',
+        androidTitle: 'Instalar en Android',
+        androidStep1: 'Abre el menú del navegador (⋮) en la esquina superior.',
+        androidStep2: 'Toca “Instalar aplicación” o “Añadir a la pantalla de inicio”.',
       },
       inAppBrowser:
         'Estás en el navegador de otra aplicación. Para usar el micrófono y la cámara, abre este enlace en Safari o Chrome.',

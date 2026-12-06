@@ -184,7 +184,7 @@ export function MeetPrejoin(props: {
 
   return (
     <main className="green-room theme-dark" aria-labelledby="green-title" style={{ position: 'relative' }}>
-      <div style={{ position: 'absolute', top: 16, right: 16 }}>
+      <div className="green-language">
         <LanguageSwitcher compact />
       </div>
       <section className="green-preview">

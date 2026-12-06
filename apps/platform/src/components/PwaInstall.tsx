@@ -17,6 +17,8 @@ const isIos = () => {
   );
 };
 
+const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
 const isStandalone = () =>
   typeof window !== 'undefined' &&
   (window.matchMedia('(display-mode: standalone)').matches ||
@@ -49,6 +51,7 @@ export function PwaInstall({ productName, compact = false }: { productName: stri
 
   if (installed) return null;
   const ios = isIos();
+  const android = isAndroid();
 
   async function install() {
     if (prompt) {
@@ -57,10 +60,10 @@ export function PwaInstall({ productName, compact = false }: { productName: stri
       setPrompt(null);
       return;
     }
-    if (ios) setHelp(true);
+    if (ios || android) setHelp(true);
   }
 
-  if (!prompt && !ios) return null;
+  if (!prompt && !ios && !android) return null;
 
   return (
     <>
@@ -81,11 +84,22 @@ export function PwaInstall({ productName, compact = false }: { productName: stri
             aria-labelledby="pwa-help-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id="pwa-help-title">{t('room.pwa.iosTitle')}</h3>
+            <h3 id="pwa-help-title">
+              {ios ? t('room.pwa.iosTitle') : t('room.pwa.androidTitle')}
+            </h3>
             <ol>
-              <li>{t('room.pwa.iosStep1')}</li>
-              <li>{t('room.pwa.iosStep2')}</li>
-              <li>{t('room.pwa.iosStep3', { product: productName })}</li>
+              {ios ? (
+                <>
+                  <li>{t('room.pwa.iosStep1')}</li>
+                  <li>{t('room.pwa.iosStep2')}</li>
+                  <li>{t('room.pwa.iosStep3', { product: productName })}</li>
+                </>
+              ) : (
+                <>
+                  <li>{t('room.pwa.androidStep1')}</li>
+                  <li>{t('room.pwa.androidStep2', { product: productName })}</li>
+                </>
+              )}
             </ol>
             <button type="button" className="btn" onClick={() => setHelp(false)}>
               {t('common.close')}
