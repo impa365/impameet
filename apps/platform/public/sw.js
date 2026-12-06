@@ -36,7 +36,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/r/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -46,6 +45,8 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/r/')) return;
 
   if (!staticAsset(url)) return;
   event.respondWith(
