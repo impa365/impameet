@@ -15,6 +15,7 @@ import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
 import type { Sql } from '../db';
 import { type ParticipantRole, issueJoinToken } from '../livekit';
+import { micBlocked } from './mic-blocks';
 import { capParticipants, tenantLimits } from '../plans';
 import { roomStateOf } from '../room-state';
 import type { CollabPolicy, Room } from './service';
@@ -28,6 +29,8 @@ export interface JoinGrant {
   tier: ParticipantTier;
   /** What the room decided for this tier (the LiveKit token carries the real grants). */
   canPublish: boolean;
+  /** A moderator locked this microphone until another moderator releases it. */
+  micBlocked: boolean;
   canChat: boolean;
   /** May send questions to the production (answered over HTTP, not the data channel). */
   canAsk: boolean;
@@ -128,7 +131,10 @@ export async function grantJoin(
   const agents = withAgent ? await roomAgents(sql, room) : [];
   const tier = who.tier ?? baseTier(who.role);
   const capabilities = tierCapabilities(room, tier);
-  const sources = publishSourcesFor(room, tier);
+  const blocked = await micBlocked(sql, room.id, who.identity);
+  const sources = publishSourcesFor(room, tier).filter(
+    (source) => !blocked || source !== TrackSource.MICROPHONE,
+  );
   const canPublishNow = capabilities.canPublish && sources.length > 0;
   const voices =
     translatedAudio(room.translationMode) && room.translationEngine === 'fish'
@@ -146,6 +152,7 @@ export async function grantJoin(
     canPublish: canPublishNow,
     publishSources: sources,
     canPublishData: capabilities.canChat,
+    micBlocked: blocked,
     orgRole: who.orgRole,
     owner: room.ownerId !== null && who.identity.startsWith(`u-${room.ownerId}-`),
     agentName: agents.length > 0 ? cfg.agentName : undefined,
@@ -161,6 +168,7 @@ export async function grantJoin(
     tier,
     ...capabilities,
     canPublish: canPublishNow,
+    micBlocked: blocked,
     qaEnabled: room.qaPolicy !== 'off',
     roomName: room.name,
     policies: roomPolicies(room),

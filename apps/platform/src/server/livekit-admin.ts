@@ -27,6 +27,8 @@ export interface LiveParticipant {
   /** Screen-share video and its optional audio. */
   screenTrackSids?: string[];
   screenAudioTrackSids?: string[];
+  /** A moderator locked the microphone until another moderator releases it. */
+  micBlocked?: boolean;
   /** Whether this participant may publish at all; audience members cannot. */
   canPublish?: boolean;
   joinedAt: number;
@@ -97,6 +99,7 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
           videoMuted: camera.length === 0 || camera.every((t) => t.muted),
           screenTrackSids: screen.map((t) => t.sid),
           screenAudioTrackSids: screenAudio.map((t) => t.sid),
+          micBlocked: p.attributes?.['impa.mic_blocked'] === '1',
           canPublish: p.permission?.canPublish ?? true,
           joinedAt: Number(p.joinedAt) * 1000,
         };

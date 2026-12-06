@@ -56,6 +56,7 @@ export async function GET(
           handRaised,
           audioMuted,
           videoMuted,
+          micBlocked,
           screenTrackSids,
           screenAudioTrackSids,
         }) => ({
@@ -67,6 +68,7 @@ export async function GET(
           handRaised,
           audioMuted,
           videoMuted: videoMuted ?? true,
+          micBlocked: micBlocked ?? false,
           sharingScreen: Boolean(screenTrackSids?.length) || Boolean(screenAudioTrackSids?.length),
         }),
       ),

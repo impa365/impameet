@@ -1,7 +1,8 @@
 'use client';
 
-import { formatChatMessageLinks, useChat } from '@livekit/components-react';
+import { formatChatMessageLinks, useChat, useRoomContext } from '@livekit/components-react';
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
+import { RoomEvent, type Participant } from 'livekit-client';
 import { serverMessage, useLocale, useT } from '@/i18n/client';
 import { parseChatImageMessage } from '@/lib/chat';
 import { Icon } from '../ui/Icon';
@@ -25,6 +26,7 @@ export function ChatView({
   onIncoming,
   canSend,
   canImages,
+  canModerate,
   readOnlyNote,
 }: {
   slug: string;
@@ -37,14 +39,19 @@ export function ChatView({
   canSend: boolean;
   /** The room allows image attachments and this person may send them. */
   canImages: boolean;
+  /** Organizers and moderators may remove a message for everyone. */
+  canModerate: boolean;
   /** Why the input is hidden; defaults to the audience note. */
   readOnlyNote?: string;
 }) {
   const t = useT();
   const locale = useLocale();
+  const room = useRoomContext();
   const { chatMessages, send, isSending } = useChat();
   const [text, setText] = useState('');
   const [imageError, setImageError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [deleted, setDeleted] = useState<Set<string>>(new Set());
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<{ url: string; alt: string } | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -79,6 +86,43 @@ export function ChatView({
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [preview]);
+
+  useEffect(() => {
+    const onData = (payload: Uint8Array, from?: Participant, _k?: unknown, topic?: string) => {
+      if (from || topic !== 'impa.chat.deleted') return;
+      try {
+        const data = JSON.parse(new TextDecoder().decode(payload)) as { id?: unknown };
+        if (typeof data.id === 'string' && data.id) {
+          setDeleted((current) => new Set(current).add(data.id as string));
+        }
+      } catch {
+        /* ignore malformed control messages */
+      }
+    };
+    room.on(RoomEvent.DataReceived, onData);
+    return () => {
+      room.off(RoomEvent.DataReceived, onData);
+    };
+  }, [room]);
+
+  async function deleteMessage(id: string) {
+    if (!window.confirm(t('room.chat.deleteConfirm'))) return;
+    setActionError('');
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(slug)}/chat/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { 'x-room-token': token },
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+        throw new Error(serverMessage(body.error?.message ?? '') || t('room.chat.deleteFailed'));
+      }
+      setDeleted((current) => new Set(current).add(id));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t('room.chat.deleteFailed'));
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -124,12 +168,14 @@ export function ChatView({
     }
   }
 
+  const shown = chatMessages.filter((m) => !m.id || !deleted.has(m.id));
+
   return (
     <div className="chat" hidden={!visible}>
       <p className="chat-note">{t('room.chat.note')}</p>
       <div className="chat-list" ref={list} role="log" aria-label={t('room.chat.log')}>
-        {chatMessages.map((m, i) => {
-          const prev = chatMessages[i - 1];
+        {shown.map((m, i) => {
+          const prev = shown[i - 1];
           const grouped =
             prev && prev.from?.identity === m.from?.identity && m.timestamp - prev.timestamp < 60_000;
           const who = m.from?.isLocal
@@ -145,19 +191,34 @@ export function ChatView({
                   <strong>{who}</strong> <span>{time(m.timestamp, locale)}</span>
                 </div>
               )}
-              {image ? (
-                <button
-                  type="button"
-                  className="chat-image"
-                  aria-label={t('room.chat.openImage', { name: who })}
-                  onClick={() => setPreview({ url: image.url, alt: t('room.chat.imageAlt', { name: who }) })}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- served by this app under a signed link */}
-                  <img src={image.url} alt={t('room.chat.imageAlt', { name: who })} loading="lazy" />
-                </button>
-              ) : (
-                <div className="chat-text">{formatChatMessageLinks(m.message)}</div>
-              )}
+              <div className="chat-body">
+                {image ? (
+                  <button
+                    type="button"
+                    className="chat-image"
+                    aria-label={t('room.chat.openImage', { name: who })}
+                    onClick={() =>
+                      setPreview({ url: image.url, alt: t('room.chat.imageAlt', { name: who }) })
+                    }
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- served by this app under a signed link */}
+                    <img src={image.url} alt={t('room.chat.imageAlt', { name: who })} loading="lazy" />
+                  </button>
+                ) : (
+                  <div className="chat-text">{formatChatMessageLinks(m.message)}</div>
+                )}
+                {canModerate && m.id && (
+                  <button
+                    type="button"
+                    className="icon-btn chat-delete"
+                    title={t('room.chat.deleteMessage')}
+                    aria-label={t('room.chat.deleteMessage')}
+                    onClick={() => void deleteMessage(m.id!)}
+                  >
+                    <Icon name="delete" size={16} />
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}
@@ -165,6 +226,11 @@ export function ChatView({
       {imageError && (
         <p className="chat-image-error" role="alert">
           {imageError}
+        </p>
+      )}
+      {actionError && (
+        <p className="chat-image-error" role="alert">
+          {actionError}
         </p>
       )}
       {canSend ? (

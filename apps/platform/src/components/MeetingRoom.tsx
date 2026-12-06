@@ -24,6 +24,7 @@ interface JoinResponse {
   tier: ParticipantTier;
   canChat: boolean;
   canPublish: boolean;
+  micBlocked?: boolean;
   canAsk: boolean;
   qaEnabled: boolean;
   roomName: string;
@@ -252,6 +253,7 @@ export function MeetingRoom(props: {
         role={session.role}
         tier={session.tier ?? 'member'}
         canChat={session.canChat ?? true}
+        micBlocked={session.micBlocked ?? false}
         canAsk={session.canAsk ?? false}
         qaEnabled={session.qaEnabled ?? false}
         signedIn={props.userName !== null}

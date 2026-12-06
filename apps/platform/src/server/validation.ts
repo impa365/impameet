@@ -510,6 +510,9 @@ export const moderationInput = z.object({
     'stop_screen',
     'stop_screen_all',
     'stop_video',
+    'block_mic',
+    'unblock_mic',
+    'close_room',
   ]),
   identity: z.string().min(1).max(200).optional(),
 });

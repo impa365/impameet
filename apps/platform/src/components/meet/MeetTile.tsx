@@ -18,6 +18,7 @@ import { useParticipantVolumeOptional } from './ParticipantVolume';
 
 export const HAND_ATTRIBUTE = 'hand';
 export const AGENT_MUTED_ATTRIBUTE = 'impa.muted';
+export const MIC_BLOCKED_ATTRIBUTE = 'impa.mic_blocked';
 export const AGENT_HEALTH_ATTRIBUTE = 'impa.health';
 export const AGENT_SKIP_ATTRIBUTE = 'impa.skip';
 export const AGENT_ERR_ATTRIBUTE = 'impa.err';

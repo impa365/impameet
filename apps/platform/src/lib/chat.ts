@@ -5,6 +5,9 @@ export interface ChatImageMessage {
   url: string;
 }
 
+/** Data topic of a private message; the packet is addressed to one participant only. */
+export const PRIVATE_CHAT_TOPIC = 'impa.dm';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Only this app's signed image links: a message must not make viewers load a foreign URL. */
 const OWN_IMAGE_URL =
