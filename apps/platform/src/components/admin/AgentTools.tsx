@@ -8,6 +8,7 @@ import { messageOf, useLoad } from './useLoad';
 
 type Kind = 'http' | 'mcp';
 type Access = 'moderators' | 'members';
+type Risk = 'read' | 'write' | 'destructive';
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 type ParamType = 'string' | 'number' | 'integer' | 'boolean';
 
@@ -25,12 +26,14 @@ export interface AgentTool {
   description: string;
   enabled: boolean;
   access: Access;
+  writeAccess: Access;
   confirm: boolean;
   url: string;
   method: Method | null;
   params: Param[];
   bodyTemplate: string | null;
   mcpTools: string[];
+  mcpToolPolicies: Record<string, Risk>;
   timeoutMs: number;
   headerNames: string[];
 }
@@ -42,12 +45,14 @@ interface Draft {
   description: string;
   enabled: boolean;
   access: Access;
+  writeAccess: Access;
   confirm: boolean;
   url: string;
   method: Method;
   params: Param[];
   bodyTemplate: string;
   mcpTools: string[];
+  mcpToolPolicies: Record<string, Risk>;
   timeoutS: number;
   /** Saved headers show an empty value: leaving it empty keeps the secret. */
   headers: { name: string; value: string; saved: boolean }[];
@@ -73,12 +78,14 @@ const blank = (kind: Kind): Draft => ({
   description: '',
   enabled: true,
   access: 'moderators',
+  writeAccess: 'moderators',
   confirm: true,
   url: '',
   method: 'GET',
   params: [],
   bodyTemplate: '',
   mcpTools: [],
+  mcpToolPolicies: {},
   timeoutS: 10,
   headers: [],
 });
@@ -91,12 +98,14 @@ function fromTool(tool: AgentTool): Draft {
     description: tool.description,
     enabled: tool.enabled,
     access: tool.access,
+    writeAccess: tool.writeAccess,
     confirm: tool.confirm,
     url: tool.url,
     method: tool.method ?? 'GET',
     params: tool.params,
     bodyTemplate: tool.bodyTemplate ?? '',
     mcpTools: tool.mcpTools,
+    mcpToolPolicies: tool.mcpToolPolicies,
     timeoutS: Math.round(tool.timeoutMs / 1000),
     headers: tool.headerNames.map((name) => ({ name, value: '', saved: true })),
   };
@@ -134,6 +143,7 @@ export function AgentTools({ agentId }: { agentId: string }) {
       description: draft.description,
       enabled: draft.enabled,
       access: draft.access,
+      writeAccess: draft.writeAccess,
       confirm: draft.confirm,
       url: draft.url.trim(),
       timeoutMs: Math.round(draft.timeoutS * 1000),
@@ -150,7 +160,13 @@ export function AgentTools({ agentId }: { agentId: string }) {
             bodyTemplate:
               WITH_BODY.has(draft.method) && draft.bodyTemplate.trim() ? draft.bodyTemplate : null,
           }
-        : { ...common, mcpTools: draft.mcpTools };
+        : {
+            ...common,
+            mcpTools: draft.mcpTools,
+            mcpToolPolicies: Object.fromEntries(
+              Object.entries(draft.mcpToolPolicies).filter(([name]) => draft.mcpTools.includes(name)),
+            ),
+          };
     try {
       const saved = draft.id
         ? await api<{ tool: AgentTool }>(`${path}/${draft.id}`, { method: 'PUT', body })
@@ -476,26 +492,55 @@ export function AgentTools({ agentId }: { agentId: string }) {
               )}
               {result && !result.ok && testing === null && <div className="error">{result.output}</div>}
               {offered?.length === 0 && <p className="muted">{t('admin.tools.noMcpTools')}</p>}
-              {[...new Set([...(offered ?? []).map((x) => x.name), ...draft.mcpTools])].map((name) => (
-                <label key={name} className="switch">
-                  <input
-                    type="checkbox"
-                    checked={draft.mcpTools.includes(name)}
-                    onChange={(e) =>
-                      set(
-                        'mcpTools',
-                        e.target.checked
-                          ? [...draft.mcpTools, name]
-                          : draft.mcpTools.filter((x) => x !== name),
-                      )
-                    }
-                  />
-                  <span>
-                    <code>{name}</code>
-                    <small>{offered?.find((x) => x.name === name)?.description}</small>
-                  </span>
-                </label>
-              ))}
+              {[...new Set([...(offered ?? []).map((x) => x.name), ...draft.mcpTools])].map((name) => {
+                const selected = draft.mcpTools.includes(name);
+                return (
+                  <div key={name} style={{ display: 'grid', gap: 6, marginBottom: 10 }}>
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            mcpTools: e.target.checked
+                              ? [...draft.mcpTools, name]
+                              : draft.mcpTools.filter((x) => x !== name),
+                            mcpToolPolicies:
+                              e.target.checked && !draft.mcpToolPolicies[name]
+                                ? { ...draft.mcpToolPolicies, [name]: 'write' }
+                                : draft.mcpToolPolicies,
+                          })
+                        }
+                      />
+                      <span>
+                        <code>{name}</code>
+                        <small>{offered?.find((x) => x.name === name)?.description}</small>
+                      </span>
+                    </label>
+                    {selected && (
+                      <label className="field-row">
+                        <span>{t('admin.tools.riskLabel')}</span>
+                        <select
+                          value={draft.mcpToolPolicies[name] ?? 'write'}
+                          onChange={(e) =>
+                            set('mcpToolPolicies', {
+                              ...draft.mcpToolPolicies,
+                              [name]: e.target.value as Risk,
+                            })
+                          }
+                        >
+                          {(['read', 'write', 'destructive'] as Risk[]).map((risk) => (
+                            <option key={risk} value={risk}>
+                              {t(`admin.tools.risk.${risk}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                );
+              })}
             </fieldset>
           )}
 
@@ -572,6 +617,19 @@ export function AgentTools({ agentId }: { agentId: string }) {
               </label>
             ))}
             <p className="muted small-print">{t('admin.tools.accessHelp')}</p>
+            <p className="menu-label">{t('admin.tools.writeAccessLegend')}</p>
+            {(['moderators', 'members'] as Access[]).map((access) => (
+              <label key={access} className="switch">
+                <input
+                  type="radio"
+                  name="tool-write-access"
+                  checked={draft.writeAccess === access}
+                  onChange={() => set('writeAccess', access)}
+                />
+                <span>{t(`admin.tools.access.${access}`)}</span>
+              </label>
+            ))}
+            <p className="muted small-print">{t('admin.tools.writeAccessHelp')}</p>
             <label className="switch">
               <input
                 type="checkbox"

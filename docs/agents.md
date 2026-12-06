@@ -7,13 +7,13 @@ vale também para as salas paralelas.
 
 ## Moderação
 
-| Ação | Quem pode pedir | Regras do administrador valem? |
-| --- | --- | --- |
-| Remover participante | Moderador presente na chamada | Sim |
-| Silenciar microfone | Moderador presente na chamada | Sim |
-| Responder à sala de espera | Moderador presente na chamada | Sim |
-| Desligar câmera | Só moderador presente na chamada | **Não** |
-| Iniciar / parar gravação | Só moderador presente na chamada | **Não** |
+| Ação                       | Quem pode pedir                  | Regras do administrador valem? |
+| -------------------------- | -------------------------------- | ------------------------------ |
+| Remover participante       | Moderador presente na chamada    | Sim                            |
+| Silenciar microfone        | Moderador presente na chamada    | Sim                            |
+| Responder à sala de espera | Moderador presente na chamada    | Sim                            |
+| Desligar câmera            | Só moderador presente na chamada | **Não**                        |
+| Iniciar / parar gravação   | Só moderador presente na chamada | **Não**                        |
 
 - A IA **nunca** age sobre moderadores, o dono da sala, administradores, gestores ou outros assistentes.
 - Antes de **remover** alguém, ela pergunta em voz alta e só remove se o **mesmo moderador** que pediu
@@ -27,13 +27,13 @@ vale também para as salas paralelas.
 
 Liga-se por agente em **Administração → Agentes**:
 
-| Recurso | O que faz |
-| --- | --- |
-| Ata automática | Guarda a conversa e gera resumo, decisões, tarefas e próximos passos ao fim |
-| O que eu perdi? | Resumo privado de quem chegou atrasado |
-| Copiloto privado | Perguntas em texto só para quem pergunta |
-| Métricas | Tempo de fala ao vivo e no relatório |
-| Quadro de trabalho | Plano, decisões, tarefas e notas que todos veem na call; vai para a ata |
+| Recurso            | O que faz                                                                   |
+| ------------------ | --------------------------------------------------------------------------- |
+| Ata automática     | Guarda a conversa e gera resumo, decisões, tarefas e próximos passos ao fim |
+| O que eu perdi?    | Resumo privado de quem chegou atrasado                                      |
+| Copiloto privado   | Perguntas em texto só para quem pergunta                                    |
+| Métricas           | Tempo de fala ao vivo e no relatório                                        |
+| Quadro de trabalho | Plano, decisões, tarefas e notas que todos veem na call; vai para a ata     |
 
 A **transcrição completa** da reunião (independente de alguém olhar as legendas) liga-se na **sala**:
 **Configurações → Transcrever a reunião automaticamente**. O botão de legendas na call só mostra ou oculta o texto ao vivo.
@@ -74,9 +74,17 @@ Em **editar agente → Ferramentas externas**, o administrador cadastra:
 - "Só moderadores" (padrão): o dono da sala, administradores e gestores da organização, ou um membro com
   login que está moderando a chamada.
 - "Membros": qualquer membro **com login e ativo** da organização.
+- A permissão é separada por tipo de operação: **leitura/consulta** (GET e ferramentas MCP marcadas como
+  leitura), **criação/alteração** (POST, PUT, PATCH e MCP marcadas como escrita) e **exclusão/destrutiva**
+  (DELETE e MCP marcadas como destrutivas). A leitura pode ficar aberta a membros; a escrita tem a própria
+  lista; operações destrutivas continuam **sempre** restritas a moderadores.
 - Quem pediu é sempre quem **falou** no turno, identificado pelo LiveKit. A IA não pode escolher nem
   inventar quem pediu. Se alguém sem permissão falou no mesmo turno, a ferramenta não roda.
-- **Confirmação** (ligada por padrão): a IA diz o que vai fazer e só executa depois do "sim" da mesma pessoa.
+- **Confirmação**: a IA pede uma única vez, espera o "sim" da mesma pessoa e executa exatamente os valores
+  confirmados. Operações de escrita e destrutivas sempre confirmam; a leitura segue a configuração do
+  administrador. Depois do resultado, a IA responde em uma frase curta e não repete a chamada no mesmo turno.
+- Cada tentativa negada também vai para a auditoria (`agent.tool.denied`), com o motivo e o nível de risco,
+  sem registrar segredos nem argumentos sensíveis.
 
 ### Segurança
 

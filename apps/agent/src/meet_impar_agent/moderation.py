@@ -33,6 +33,43 @@ TIMEOUT_S = 5.0
 AFFIRMATIVE = frozenset(
     {"sim", "pode", "confirmo", "confirma", "confirmado", "isso", "claro", "positivo", "manda"}
     | {"yes", "yeah", "yep", "sure", "ok", "okay", "si", "sí", "dale"}
+    | {
+        "faz",
+        "fazer",
+        "faça",
+        "faca",
+        "autorizo",
+        "autorizado",
+        "autorizada",
+        "aprovado",
+        "prossiga",
+        "prosseguir",
+        "procede",
+        "executa",
+        "execute",
+        "executar",
+        "agende",
+        "agendar",
+        "crie",
+        "criar",
+        "marque",
+        "marcar",
+        "confirmamos",
+        "do",
+        "go",
+        "proceed",
+        "approved",
+        "authorized",
+        "create",
+        "make",
+        "send",
+        "haz",
+        "hacer",
+        "crea",
+        "crear",
+        "agenda",
+        "adelante",
+    }
 )
 NEGATIVE = frozenset({"não", "nao", "no", "nope", "cancela", "cancele", "espera", "deixa", "nem"})
 EVERYONE = frozenset({"todos", "todas", "todo mundo", "everyone", "all", "todo el mundo"})

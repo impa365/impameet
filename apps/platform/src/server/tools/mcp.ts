@@ -173,6 +173,7 @@ export class McpSession {
     let result: { protocolVersion?: unknown } | undefined;
     let lastError: unknown;
     for (const protocol of [PROTOCOL, ...FALLBACK_PROTOCOLS]) {
+      this.protocol = protocol;
       try {
         result = (await this.request('initialize', {
           protocolVersion: protocol,
