@@ -64,8 +64,11 @@ class Platform:
 
 
 class Host:
-    def __init__(self, speaker: Talker | None = None) -> None:
+    def __init__(
+        self, speaker: Talker | None = None, authors: tuple[Talker, ...] | None = None
+    ) -> None:
         self.speaker = speaker
+        self.authors = authors
         self.heard: Heard | None = None
         self.actions = True
 
@@ -74,6 +77,11 @@ class Host:
 
     def current_speaker(self) -> Talker | None:
         return self.speaker
+
+    def turn_authors(self) -> tuple[Talker, ...]:
+        if self.authors is not None:
+            return self.authors
+        return (self.speaker,) if self.speaker is not None else ()
 
     def last_heard(self) -> Heard | None:
         return self.heard
@@ -214,6 +222,22 @@ async def test_admin_manager_and_owner_count_as_moderators() -> None:
         )
         assert platform.posts[-1]["requestedBy"] == who.identity
     assert len(platform.posts) == 3
+
+
+async def test_a_moderator_authorises_even_when_the_audio_link_is_on_someone_else() -> None:
+    platform = Platform()
+    admin = Talker(name="Admin", role="participant", identity="u-admin", org_role="admin")
+    guest = Talker(name="Bia", role="guest", identity="g-bia")
+    # The audio link still points at Bia while the turn belongs to the admin.
+    assert await tools(platform, Host(guest, (admin,)))["silenciar_participante"]("José") == (
+        "Feito: g-jose ok."
+    )
+    assert platform.posts[-1]["requestedBy"] == admin.identity
+
+    # A guest speaking in the same turn must not ride on the admin's authority.
+    assert "Só posso fazer isso" in await tools(platform, Host(admin, (admin, guest)))[
+        "silenciar_participante"
+    ]("José")
 
 
 async def test_mute_all_is_a_single_tool_call() -> None:

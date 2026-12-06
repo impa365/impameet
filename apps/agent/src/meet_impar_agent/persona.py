@@ -474,12 +474,13 @@ class VoiceAgent(Agent):
     def may_change_mute(self) -> bool:
         if self._profile.mute_policy == "everyone":
             return True
+        if self._profile.mute_policy != "moderators":
+            return False
+        authors = self.turn_authors()
+        if authors:
+            return all(is_moderator(a.role, a.org_role, a.owner) for a in authors)
         who = self._speaker()
-        return (
-            self._profile.mute_policy == "moderators"
-            and who is not None
-            and is_moderator(who.role, who.org_role, who.owner)
-        )
+        return who is not None and is_moderator(who.role, who.org_role, who.owner)
 
     async def set_muted(self, muted: bool) -> None:
         self.muted = muted

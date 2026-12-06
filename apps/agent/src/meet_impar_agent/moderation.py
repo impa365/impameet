@@ -112,6 +112,8 @@ class Host(Protocol):
 
     def current_speaker(self) -> Any: ...
 
+    def turn_authors(self) -> tuple[Any, ...]: ...
+
     def last_heard(self) -> Heard | None: ...
 
     def actions_allowed(self) -> bool: ...
@@ -257,6 +259,16 @@ def moderation_tools(  # noqa: PLR0915 - one closure per tool keeps each one sel
     pending: dict[str, tuple[float, str]] = {}  # identity -> (asked at, moderator identity)
 
     def moderator() -> str | None:
+        # Use everyone who spoke in the turn being answered, not just whoever the audio is
+        # linked to right now: the link can lag behind the person who actually gave the order.
+        authors = tuple(host.turn_authors())
+        if authors:
+            if not all(is_moderator(a.role, a.org_role, a.owner) for a in authors):
+                return None
+            for author in authors:
+                if author.identity:
+                    return str(author.identity)
+            return None
         who = host.current_speaker()
         if who is not None and is_moderator(who.role, who.org_role, who.owner) and who.identity:
             return str(who.identity)
