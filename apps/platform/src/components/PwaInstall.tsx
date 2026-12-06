@@ -84,9 +84,7 @@ export function PwaInstall({ productName, compact = false }: { productName: stri
             aria-labelledby="pwa-help-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id="pwa-help-title">
-              {ios ? t('room.pwa.iosTitle') : t('room.pwa.androidTitle')}
-            </h3>
+            <h3 id="pwa-help-title">{ios ? t('room.pwa.iosTitle') : t('room.pwa.androidTitle')}</h3>
             <ol>
               {ios ? (
                 <>
