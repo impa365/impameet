@@ -11,6 +11,7 @@ import {
   ROOM_TOKEN_HEADER,
   roomModerator,
   setMeetingControls,
+  syncMediaPermissions,
   tokenVerifier,
 } from '@/server/moderation/service';
 import { currentTenant, currentUser } from '@/server/request';
@@ -53,6 +54,10 @@ export async function GET(
       thinkingSound: room.thinkingSound,
       agentActions: room.agentActions,
       autoTranscript: room.autoTranscript,
+      allowAudio: room.allowAudio,
+      allowVideo: room.allowVideo,
+      allowScreen: room.allowScreen,
+      chatImages: room.chatImages,
     });
   });
 }
@@ -74,11 +79,18 @@ export async function POST(
       patch.pollsPolicy !== undefined ||
       patch.chatPolicy !== undefined ||
       patch.publishPolicy !== undefined ||
-      patch.qaPolicy !== undefined
+      patch.qaPolicy !== undefined ||
+      patch.allowAudio !== undefined ||
+      patch.allowVideo !== undefined ||
+      patch.allowScreen !== undefined ||
+      patch.chatImages !== undefined
     ) {
       void lk()
         .sendData(main, JSON.stringify(roomPolicies(updated)), POLICY_TOPIC)
         .catch(() => undefined);
+    }
+    if (patch.allowAudio !== undefined || patch.allowVideo !== undefined || patch.allowScreen !== undefined) {
+      await syncMediaPermissions(lk(), updated).catch(() => undefined);
     }
     if (patch.thinkingSound !== undefined || patch.agentActions !== undefined) {
       const settings = { thinkingSound: updated.thinkingSound, agentActions: updated.agentActions };
@@ -103,6 +115,10 @@ export async function POST(
       thinkingSound: updated.thinkingSound,
       agentActions: updated.agentActions,
       autoTranscript: updated.autoTranscript,
+      allowAudio: updated.allowAudio,
+      allowVideo: updated.allowVideo,
+      allowScreen: updated.allowScreen,
+      chatImages: updated.chatImages,
     });
   });
 }

@@ -132,6 +132,9 @@ export function MeetBar(props: {
   more: MoreItem[];
   onEffects?: () => void;
   onError?: (message: string) => void;
+  audioAllowed: boolean;
+  videoAllowed: boolean;
+  screenAllowed: boolean;
   canManage: boolean;
   /** A studio's producer: the studio panel (banners, brand) has its own button. */
   producer?: boolean;
@@ -179,8 +182,15 @@ export function MeetBar(props: {
       </div>
 
       <div className="bar-center">
-        {canPublish && <DeviceControl kind="audio" onError={props.onError} />}
-        {canPublish && <DeviceControl kind="video" onEffects={props.onEffects} onError={props.onError} />}
+        {canPublish && <DeviceControl kind="audio" disabled={!props.audioAllowed} onError={props.onError} />}
+        {canPublish && (
+          <DeviceControl
+            kind="video"
+            disabled={!props.videoAllowed}
+            onEffects={props.onEffects}
+            onError={props.onError}
+          />
+        )}
         <BarButton
           icon={props.captions.on ? 'closed_caption' : 'closed_caption_disabled'}
           label={props.captions.label}
@@ -242,9 +252,15 @@ export function MeetBar(props: {
         {canPublish && screenOk && (
           <BarButton
             icon={screen.enabled ? 'cancel_presentation' : 'present_to_all'}
-            label={screen.enabled ? t('room.bar.stopPresenting') : t('room.bar.present')}
+            label={
+              props.screenAllowed
+                ? screen.enabled
+                  ? t('room.bar.stopPresenting')
+                  : t('room.bar.present')
+                : t('room.bar.screenBlocked')
+            }
             on={screen.enabled}
-            disabled={screen.pending}
+            disabled={screen.pending || !props.screenAllowed}
             mobileHide
             onClick={() => void screen.toggle().catch(() => undefined)}
           />

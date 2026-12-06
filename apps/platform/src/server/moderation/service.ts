@@ -1,4 +1,4 @@
-import { TokenVerifier } from 'livekit-server-sdk';
+import { TokenVerifier, TrackSource } from 'livekit-server-sdk';
 import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
 import type { Sql } from '../db';
@@ -15,7 +15,23 @@ export type ModerationAction =
   | 'promote'
   | 'demote'
   | 'promote_speaker'
-  | 'demote_speaker';
+  | 'demote_speaker'
+  | 'stop_screen'
+  | 'stop_screen_all'
+  | 'stop_video';
+
+/** Moderators ask a sharer's browser to stop its screen share on this data topic. */
+export const MEDIA_TOPIC = 'impa.media';
+
+/** The sources a tier may publish, after the room's global media switches. */
+export function publishSources(room: Room, tier: 'audience' | 'member' | 'speaker' | 'moderator') {
+  if (!tierCapabilities(room, tier).canPublish) return [];
+  return [
+    ...(room.allowAudio ? [TrackSource.MICROPHONE] : []),
+    ...(room.allowVideo ? [TrackSource.CAMERA] : []),
+    ...(room.allowScreen ? [TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO] : []),
+  ];
+}
 
 /** Header with the caller's LiveKit token: how a promoted guest (no account) proves who they are. */
 export const ROOM_TOKEN_HEADER = 'x-room-token';
@@ -30,6 +46,8 @@ export interface TokenClaims {
   identity: string;
   room: string;
   name: string;
+  role?: string | null;
+  tier?: string | null;
 }
 export type VerifyToken = (token: string) => Promise<TokenClaims | null>;
 
@@ -38,7 +56,13 @@ export function tokenVerifier(apiKey: string, apiSecret: string): VerifyToken {
   return async (token) => {
     const claims = await verifier.verify(token).catch(() => null);
     if (!claims?.sub || !claims.video?.room) return null;
-    return { identity: claims.sub, room: claims.video.room, name: claims.name || claims.sub };
+    return {
+      identity: claims.sub,
+      room: claims.video.room,
+      name: claims.name || claims.sub,
+      role: claims.attributes?.role ?? null,
+      tier: claims.attributes?.tier ?? null,
+    };
   };
 }
 
@@ -119,6 +143,50 @@ export interface MeetingControls {
   thinkingSound?: boolean;
   agentActions?: boolean;
   autoTranscript?: boolean;
+  allowAudio?: boolean;
+  allowVideo?: boolean;
+  allowScreen?: boolean;
+  chatImages?: boolean;
+}
+
+/** Re-applies the global media switches to everyone already in the room and its breakouts. */
+export async function syncMediaPermissions(lk: LiveKitAdmin, room: Room): Promise<void> {
+  const main = livekitRoomName(room.tenantId, room.slug);
+  const rooms = (await lk.listRooms().catch(() => []))
+    .map((r) => r.name)
+    .filter((name) => name === main || name.startsWith(`${main}~`));
+  if (!rooms.includes(main)) rooms.unshift(main);
+  for (const lkRoom of rooms) {
+    const participants = await lk.listParticipants(lkRoom);
+    for (const p of participants) {
+      if (p.isAgent) continue;
+      const tier = p.tier ?? 'member';
+      const capabilities = tierCapabilities(room, tier);
+      const sources = publishSources(room, tier);
+      await lk.setPermissions?.(lkRoom, p.identity, {
+        canPublish: capabilities.canPublish && sources.length > 0,
+        canPublishData: capabilities.canChat,
+        canPublishSources: sources,
+      });
+      if (!room.allowAudio) {
+        for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
+      }
+      if (!room.allowVideo) {
+        for (const sid of p.videoTrackSids ?? []) await lk.muteTrack(lkRoom, p.identity, sid);
+      }
+      if (!room.allowScreen) {
+        if (p.screenTrackSids?.length || p.screenAudioTrackSids?.length) {
+          await lk.sendData(
+            lkRoom,
+            JSON.stringify({ action: 'stop_screen', identity: p.identity }),
+            MEDIA_TOPIC,
+          );
+        }
+        for (const sid of p.screenTrackSids ?? []) await lk.muteTrack(lkRoom, p.identity, sid);
+        for (const sid of p.screenAudioTrackSids ?? []) await lk.muteTrack(lkRoom, p.identity, sid);
+      }
+    }
+  }
 }
 
 /**
@@ -142,7 +210,11 @@ export async function setMeetingControls(
       qa_policy = coalesce(${patch.qaPolicy ?? null}::text, qa_policy),
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
-      auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript)
+      auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript),
+      allow_audio = coalesce(${patch.allowAudio ?? null}::boolean, allow_audio),
+      allow_video = coalesce(${patch.allowVideo ?? null}::boolean, allow_video),
+      allow_screen = coalesce(${patch.allowScreen ?? null}::boolean, allow_screen),
+      chat_images = coalesce(${patch.chatImages ?? null}::boolean, chat_images)
     where id = ${room.id}`;
   await audit(sql, {
     tenantId: room.tenantId,
@@ -178,6 +250,12 @@ export async function moderate(
     throw forbidden('Só o organizador da sala pode promover ou remover moderadores');
   const isSelf = (identity: string) =>
     identity === who.identity || (who.userId !== null && isUsersIdentity(identity, who.userId));
+  /** Ends a share both ways: the track is muted now and its browser is told to stop capturing. */
+  const stopSharing = async (p: LiveParticipant) => {
+    await lk.sendData(lkRoom, JSON.stringify({ action: 'stop_screen', identity: p.identity }), MEDIA_TOPIC);
+    for (const sid of p.screenTrackSids ?? []) await lk.muteTrack(lkRoom, p.identity, sid);
+    for (const sid of p.screenAudioTrackSids ?? []) await lk.muteTrack(lkRoom, p.identity, sid);
+  };
 
   let affected = 0;
   if (action === 'mute_all') {
@@ -185,6 +263,13 @@ export async function moderate(
       if (p.isAgent || isSelf(p.identity)) continue;
       for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
       affected += p.audioTrackSids.length > 0 ? 1 : 0;
+    }
+  } else if (action === 'stop_screen_all') {
+    for (const p of participants) {
+      if (p.isAgent) continue;
+      if (!p.screenTrackSids?.length && !p.screenAudioTrackSids?.length) continue;
+      await stopSharing(p);
+      affected += 1;
     }
   } else {
     if (!target) throw badRequest('Informe o participante');
@@ -200,28 +285,50 @@ export async function moderate(
       case 'remove':
         await lk.remove(lkRoom, p.identity);
         break;
+      case 'stop_screen':
+        if (!p.screenTrackSids?.length && !p.screenAudioTrackSids?.length)
+          throw badRequest('Esta pessoa não está compartilhando a tela');
+        await stopSharing(p);
+        break;
+      case 'stop_video':
+        if (!p.videoTrackSids?.length) throw badRequest('Esta pessoa não está com a câmera ligada');
+        await lk.sendData(
+          lkRoom,
+          JSON.stringify({ action: 'stop_camera', identity: p.identity }),
+          MEDIA_TOPIC,
+        );
+        for (const sid of p.videoTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
+        break;
       case 'promote':
         await lk.setAttributes(lkRoom, p.identity, { role: 'moderator', tier: 'moderator' });
-        await lk.setPermissions?.(lkRoom, p.identity, { canPublish: true, canPublishData: true });
+        await lk.setPermissions?.(lkRoom, p.identity, {
+          canPublish: true,
+          canPublishData: true,
+          canPublishSources: publishSources(room, 'moderator'),
+        });
         break;
       case 'demote': {
         const role = p.identity.startsWith('g-') ? 'guest' : 'participant';
         const tier = role === 'guest' ? 'audience' : 'member';
         const capabilities = tierCapabilities(room, tier);
+        const sources = publishSources(room, tier);
         await lk.setAttributes(lkRoom, p.identity, { role, tier });
         await lk.setPermissions?.(lkRoom, p.identity, {
-          canPublish: capabilities.canPublish,
+          canPublish: capabilities.canPublish && sources.length > 0,
           canPublishData: capabilities.canChat,
+          canPublishSources: sources,
         });
         break;
       }
       case 'promote_speaker': {
         if (p.role === 'moderator') throw badRequest('Esta pessoa já é moderadora');
         const capabilities = tierCapabilities(room, 'speaker');
+        const sources = publishSources(room, 'speaker');
         await lk.setAttributes(lkRoom, p.identity, { role: p.role, tier: 'speaker' });
         await lk.setPermissions?.(lkRoom, p.identity, {
-          canPublish: capabilities.canPublish,
+          canPublish: capabilities.canPublish && sources.length > 0,
           canPublishData: capabilities.canChat,
+          canPublishSources: sources,
         });
         break;
       }
@@ -229,12 +336,14 @@ export async function moderate(
         if (p.role === 'moderator') throw badRequest('Esta pessoa é moderadora, não apresentadora');
         const tier = p.identity.startsWith('g-') ? 'audience' : 'member';
         const capabilities = tierCapabilities(room, tier);
+        const sources = publishSources(room, tier);
         for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
         for (const sid of p.videoTrackSids ?? []) await lk.muteTrack(lkRoom, p.identity, sid);
         await lk.setAttributes(lkRoom, p.identity, { role: p.role, tier });
         await lk.setPermissions?.(lkRoom, p.identity, {
-          canPublish: capabilities.canPublish,
+          canPublish: capabilities.canPublish && sources.length > 0,
           canPublishData: capabilities.canChat,
+          canPublishSources: sources,
         });
         break;
       }

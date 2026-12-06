@@ -68,6 +68,10 @@ interface Settings {
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
+  allowAudio: boolean;
+  allowVideo: boolean;
+  allowScreen: boolean;
+  chatImages: boolean;
   translationMode: TranslationMode;
   translationEngine: TranslationEngine;
   translationLanguages: TranslationLanguage[];
@@ -455,6 +459,53 @@ export function RoomSettingsEditor(props: {
           </div>
         </fieldset>
       )}
+      <fieldset className="group" disabled={busy}>
+        <legend>{t('dashboard.roomSettings.mediaLegend')}</legend>
+        <p className="muted small-print">{t('dashboard.roomSettings.mediaHint')}</p>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={settings.allowAudio}
+            onChange={(e) =>
+              void patch({ allowAudio: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>{t('dashboard.roomSettings.allowAudio')}</span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={settings.allowVideo}
+            onChange={(e) =>
+              void patch({ allowVideo: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>{t('dashboard.roomSettings.allowVideo')}</span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={settings.allowScreen}
+            onChange={(e) =>
+              void patch({ allowScreen: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>{t('dashboard.roomSettings.allowScreen')}</span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={settings.chatImages}
+            onChange={(e) =>
+              void patch({ chatImages: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>
+            {t('dashboard.roomSettings.chatImages')}
+            <small>{t('dashboard.roomSettings.chatImagesHint')}</small>
+          </span>
+        </label>
+      </fieldset>
       {!props.showAgent && (
         <fieldset className="group" disabled={busy}>
           <legend>{t('studio.kind.title')}</legend>

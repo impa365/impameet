@@ -26,6 +26,8 @@ interface Participant {
   isAgent: boolean;
   handRaised: boolean;
   audioMuted: boolean;
+  videoMuted: boolean;
+  sharingScreen: boolean;
 }
 
 interface LobbyRequest {
@@ -138,6 +140,12 @@ export function ModerationView({
                 <Icon name="mic_off" size={18} />
                 {t('room.moderation.muteAll')}
               </button>
+              {state.participants.some((p) => p.sharingScreen) && (
+                <button className="btn text small" onClick={() => act('stop_screen_all')}>
+                  <Icon name="cancel_presentation" size={18} />
+                  {t('room.moderation.stopAllScreens')}
+                </button>
+              )}
             </div>
             <p className="muted small-print">{t('room.volume.hint')}</p>
             {[...state.participants]
@@ -155,6 +163,16 @@ export function ModerationView({
                       <PersonVolumeControl identity={p.identity} name={p.name} />
                     )}
                     {p.handRaised && <Icon name="back_hand" size={20} className="person-hand" />}
+                    {p.sharingScreen && (
+                      <button
+                        className="icon-btn"
+                        title={t('room.moderation.stopScreen')}
+                        aria-label={t('room.moderation.stopScreenName', { name: p.name })}
+                        onClick={() => act('stop_screen', p.identity)}
+                      >
+                        <Icon name="cancel_presentation" size={20} />
+                      </button>
+                    )}
                     {p.audioMuted ? (
                       <span className="icon-btn ghost" title={t('room.status.micOff')}>
                         <Icon name="mic_off" size={20} />
@@ -169,6 +187,21 @@ export function ModerationView({
                         <Icon name="mic" size={20} />
                       </button>
                     )}
+                    {!p.isAgent &&
+                      (p.videoMuted ? (
+                        <span className="icon-btn ghost" title={t('room.status.camOff')}>
+                          <Icon name="videocam_off" size={20} />
+                        </span>
+                      ) : (
+                        <button
+                          className="icon-btn"
+                          title={t('room.moderation.stopVideo')}
+                          aria-label={t('room.moderation.stopVideoName', { name: p.name })}
+                          onClick={() => act('stop_video', p.identity)}
+                        >
+                          <Icon name="videocam" size={20} />
+                        </button>
+                      ))}
                     {!p.isAgent && p.tier !== 'moderator' && p.tier === 'speaker' && (
                       <button
                         className="icon-btn"

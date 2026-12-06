@@ -2369,6 +2369,66 @@ code.record {
   overflow-wrap: anywhere;
 }
 
+.chat-image {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.chat-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+}
+
+.chat-image-error {
+  margin: 0 20px 6px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.chat-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 82%);
+  cursor: zoom-out;
+}
+
+.chat-preview img {
+  max-width: min(1200px, 100%);
+  max-height: 100%;
+  border-radius: 12px;
+  object-fit: contain;
+  cursor: default;
+}
+
+.chat-preview-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  cursor: pointer;
+}
+
 .chat-form {
   display: flex;
   align-items: center;
@@ -2380,6 +2440,8 @@ code.record {
 }
 
 .chat-form input {
+  flex: 1;
+  min-width: 0;
   border: 0;
   padding: 0;
   background: transparent;

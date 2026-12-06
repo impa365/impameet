@@ -86,6 +86,10 @@ export interface RoomPolicies {
   chat: ChatPolicy;
   publish: PublishPolicy;
   qa: QaPolicy;
+  audio: boolean;
+  video: boolean;
+  screen: boolean;
+  chatImages: boolean;
 }
 
 interface ShownReaction {
@@ -187,7 +191,16 @@ function MobileTopBar(props: {
   );
 }
 
-function MicPrompt({ wantsAudio, onError }: { wantsAudio: boolean; onError: (message: string) => void }) {
+function MicPrompt({
+  wantsAudio,
+  onError,
+  hidden = false,
+}: {
+  wantsAudio: boolean;
+  onError: (message: string) => void;
+  /** A full-height side panel on top of the call: the prompt would cover its own input. */
+  hidden?: boolean;
+}) {
   const t = useT();
   const { localParticipant } = useLocalParticipant();
   const [missing, setMissing] = useState(false);
@@ -207,7 +220,7 @@ function MicPrompt({ wantsAudio, onError }: { wantsAudio: boolean; onError: (mes
     return () => clearTimeout(timer);
   }, [wantsAudio, canPublish, dismissed, localParticipant, localParticipant.isMicrophoneEnabled]);
 
-  if (!missing || dismissed || !canPublish) return null;
+  if (!missing || dismissed || !canPublish || hidden) return null;
 
   async function enable() {
     try {
@@ -300,6 +313,10 @@ export function MeetRoom(props: {
       window.removeEventListener('touchstart', unlock);
     };
   }, [room]);
+
+  // Global media switches: stop this browser's own source as soon as production turns it off.
+  // (Moved below the policies state so it can react to live updates.)
+
   const { prefs, update: updatePrefs } = useA11yPrefs();
   const surface = resolvePanelTheme(prefs.panelTheme, useSystemDark());
   const [captionLanguage, setCaptionLanguage] = useState<CaptionLanguage>(() => {
@@ -361,7 +378,7 @@ export function MeetRoom(props: {
   const policiesRef = useRef(policies);
   policiesRef.current = policies;
   const allowedBy = useCallback(
-    (kind: keyof RoomPolicies) => (identity: string) => {
+    (kind: 'board' | 'polls' | 'chat' | 'publish' | 'qa') => (identity: string) => {
       if (policiesRef.current[kind] === 'everyone') return true;
       if (identity === room.localParticipant.identity) {
         return (room.localParticipant.attributes?.role ?? props.role) === 'moderator';
@@ -377,6 +394,10 @@ export function MeetRoom(props: {
       chatPolicy?: ChatPolicy;
       publishPolicy?: PublishPolicy;
       qaPolicy?: QaPolicy;
+      allowAudio?: boolean;
+      allowVideo?: boolean;
+      allowScreen?: boolean;
+      chatImages?: boolean;
     }) => {
       setPolicies((p) => ({
         board: change.boardPolicy ?? p.board,
@@ -384,10 +405,21 @@ export function MeetRoom(props: {
         chat: change.chatPolicy ?? p.chat,
         publish: change.publishPolicy ?? p.publish,
         qa: change.qaPolicy ?? p.qa,
+        audio: change.allowAudio ?? p.audio,
+        video: change.allowVideo ?? p.video,
+        screen: change.allowScreen ?? p.screen,
+        chatImages: change.chatImages ?? p.chatImages,
       }));
     },
     [],
   );
+
+  // Global media switches: stop this browser's own source as soon as production turns it off.
+  useEffect(() => {
+    if (!policies.audio) void localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+    if (!policies.video) void localParticipant.setCameraEnabled(false).catch(() => undefined);
+    if (!policies.screen) void localParticipant.setScreenShareEnabled(false).catch(() => undefined);
+  }, [policies.audio, policies.video, policies.screen, localParticipant]);
   const mayDraw = useCallback((identity: string) => allowedBy('board')(identity), [allowedBy]);
   const mayCreatePoll = useCallback((identity: string) => allowedBy('polls')(identity), [allowedBy]);
   const canDraw = policies.board === 'everyone' || isModerator;
@@ -565,16 +597,47 @@ export function MeetRoom(props: {
         notify(message, true);
         return;
       }
+      if (topic === 'impa.media' && !from) {
+        try {
+          const data = JSON.parse(new TextDecoder().decode(payload)) as {
+            action?: string;
+            identity?: string;
+          };
+          if (data.action === 'stop_screen' && data.identity === localParticipant.identity) {
+            void localParticipant.setScreenShareEnabled(false).catch(() => undefined);
+          }
+          if (data.action === 'stop_camera' && data.identity === localParticipant.identity) {
+            void localParticipant.setCameraEnabled(false).catch(() => undefined);
+          }
+        } catch {
+          /* ignore malformed */
+        }
+        return;
+      }
       if (topic === POLICY_TOPIC) {
         try {
           const next = JSON.parse(new TextDecoder().decode(payload)) as RoomPolicies;
-          if (next.board || next.polls || next.chat || next.publish || next.qa) {
+          if (
+            next.board ||
+            next.polls ||
+            next.chat ||
+            next.publish ||
+            next.qa ||
+            next.audio !== undefined ||
+            next.video !== undefined ||
+            next.screen !== undefined ||
+            next.chatImages !== undefined
+          ) {
             setPolicies((p) => ({
               board: next.board ?? p.board,
               polls: next.polls ?? p.polls,
               chat: next.chat ?? p.chat,
               publish: next.publish ?? p.publish,
               qa: next.qa ?? p.qa,
+              audio: next.audio ?? p.audio,
+              video: next.video ?? p.video,
+              screen: next.screen ?? p.screen,
+              chatImages: next.chatImages ?? p.chatImages,
             }));
           }
         } catch {
@@ -586,7 +649,7 @@ export function MeetRoom(props: {
     return () => {
       room.off(RoomEvent.DataReceived, onData);
     };
-  }, [room, notify, tr]);
+  }, [room, notify, tr, localParticipant]);
 
   // Screen reader announcements and sounds for what happens in the room.
   useEffect(() => {
@@ -1065,10 +1128,13 @@ export function MeetRoom(props: {
 
           <SidePanel panel={panel} onPanel={openPanel} theme={surface}>
             <ChatView
+              slug={props.slug}
+              token={props.token}
               visible={panel === 'chat'}
               onCount={setChatCount}
               onIncoming={onIncomingChat}
               canSend={canChat}
+              canImages={canChat && policies.chatImages}
               readOnlyNote={
                 localTier === 'audience'
                   ? t('room.chat.readOnly')
@@ -1174,6 +1240,9 @@ export function MeetRoom(props: {
           more={more}
           onEffects={effectsAvailable ? () => openPanel('effects') : undefined}
           onError={notify}
+          audioAllowed={policies.audio}
+          videoAllowed={policies.video}
+          screenAllowed={policies.screen}
           canManage={canManage || isModerator}
           producer={props.studio === true && isModerator}
           lobbyWaiting={lobbyWaiting}
@@ -1185,7 +1254,7 @@ export function MeetRoom(props: {
             {toast}
           </div>
         )}
-        <MicPrompt wantsAudio={props.wantsAudio} onError={notify} />
+        <MicPrompt wantsAudio={props.wantsAudio} onError={notify} hidden={panel !== null} />
         {shortcutsOpen && <ShortcutsDialog theme={surface} onClose={() => setShortcutsOpen(false)} />}
         <StartAudio label={t('room.stage.startAudio')} className="meet-start-audio" />
         <ConnectionStateToast />

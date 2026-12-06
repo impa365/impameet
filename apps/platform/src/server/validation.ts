@@ -197,6 +197,12 @@ export const createRoomInput = z.object({
   agentActions: z.boolean().default(true),
   /** Transcribe the whole meeting; live captions stay optional per viewer. */
   autoTranscript: z.boolean().default(false),
+  /** Global source switches; the tier publish policy still applies on top. */
+  allowAudio: z.boolean().default(true),
+  allowVideo: z.boolean().default(true),
+  allowScreen: z.boolean().default(true),
+  /** Image attachments in the in-call chat. */
+  chatImages: z.boolean().default(true),
   /** Live translation: one engine per room, languages offered to viewers. */
   translationMode: z.enum(TRANSLATION_MODES).default('off'),
   translationEngine: z.enum(TRANSLATION_ENGINES).default('fish'),
@@ -223,6 +229,10 @@ export const updateRoomInput = z
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
+    allowAudio: z.boolean(),
+    allowVideo: z.boolean(),
+    allowScreen: z.boolean(),
+    chatImages: z.boolean(),
     translationMode: z.enum(TRANSLATION_MODES),
     translationEngine: z.enum(TRANSLATION_ENGINES),
     translationLanguages: z.array(z.enum(VOICE_LANGUAGES)).max(VOICE_LANGUAGES.length),
@@ -479,13 +489,28 @@ export const meetingControlsInput = z
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
+    allowAudio: z.boolean(),
+    allowVideo: z.boolean(),
+    allowScreen: z.boolean(),
+    chatImages: z.boolean(),
   })
   .partial()
   .strict()
   .refine((p) => Object.keys(p).length > 0, 'Nada para alterar');
 
 export const moderationInput = z.object({
-  action: z.enum(['mute', 'mute_all', 'remove', 'promote', 'demote', 'promote_speaker', 'demote_speaker']),
+  action: z.enum([
+    'mute',
+    'mute_all',
+    'remove',
+    'promote',
+    'demote',
+    'promote_speaker',
+    'demote_speaker',
+    'stop_screen',
+    'stop_screen_all',
+    'stop_video',
+  ]),
   identity: z.string().min(1).max(200).optional(),
 });
 

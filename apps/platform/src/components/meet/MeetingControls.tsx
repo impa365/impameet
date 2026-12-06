@@ -24,6 +24,10 @@ interface Controls {
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
+  allowAudio: boolean;
+  allowVideo: boolean;
+  allowScreen: boolean;
+  chatImages: boolean;
 }
 
 /**
@@ -167,6 +171,50 @@ export function MeetingControls(props: {
           </select>
         </label>
         <p className="muted small-print">{t('dashboard.roomSettings.audienceNote')}</p>
+      </fieldset>
+      <fieldset className="group" disabled={busy}>
+        <legend>{t('dashboard.roomSettings.mediaLegend')}</legend>
+        <p className="muted small-print">{t('dashboard.roomSettings.mediaHint')}</p>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={controls.allowAudio}
+            onChange={(e) =>
+              void change({ allowAudio: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>{t('dashboard.roomSettings.allowAudio')}</span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={controls.allowVideo}
+            onChange={(e) =>
+              void change({ allowVideo: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>{t('dashboard.roomSettings.allowVideo')}</span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={controls.allowScreen}
+            onChange={(e) =>
+              void change({ allowScreen: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>{t('dashboard.roomSettings.allowScreen')}</span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={controls.chatImages}
+            onChange={(e) =>
+              void change({ chatImages: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+            }
+          />
+          <span>{t('dashboard.roomSettings.chatImages')}</span>
+        </label>
       </fieldset>
       <fieldset className="group" disabled={busy}>
         <legend>{t('dashboard.roomSettings.agentsLegend')}</legend>

@@ -39,3 +39,16 @@ No celular, a chamada usa uma barra superior com o nome da sala, pessoas, chat e
 uma barra inferior compacta com microfone, câmera, legendas, reações, mais opções e sair. Os
 painéis abrem em tela cheia e os menus de dispositivo viram folhas inferiores, com respeito à
 área segura do aparelho (notch e barra de gestos).
+
+## Controles de mídia e imagens no chat
+
+- Dono da sala, administradores, gestores e moderadores promovidos na chamada podem desligar
+  **microfone**, **câmera** e **compartilhamento de tela** para a sala inteira em **Controles do
+  organizador** (ou **Configurações da sala**). A mudança vale na hora, inclusive nas salas
+  paralelas, e o botão do participante mostra que a produção desativou aquele recurso.
+- No painel **Pessoas**, o moderador vê quem está com a câmera ou a tela ligada e pode desligar
+  aquele participante individualmente. **Parar todas as telas** encerra os compartilhamentos
+  ativos de uma vez.
+- Quando o organizador permite, o chat aceita imagens **JPEG, PNG ou WebP de até 3 MB**. A
+  imagem aparece na conversa e pode ser aberta em tela cheia; o link é assinado e temporário.
+  Imagens ficam no máximo 7 dias e o chat continua sumindo quando a chamada termina.

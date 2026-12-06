@@ -265,6 +265,10 @@ export function MeetingRoom(props: {
             chat: 'everyone',
             publish: 'everyone',
             qa: 'off',
+            audio: true,
+            video: true,
+            screen: true,
+            chatImages: true,
           }
         }
         studio={session.studio === true}

@@ -24,6 +24,9 @@ export interface LiveParticipant {
   /** Camera tracks only (never a shared screen). */
   videoTrackSids?: string[];
   videoMuted?: boolean;
+  /** Screen-share video and its optional audio. */
+  screenTrackSids?: string[];
+  screenAudioTrackSids?: string[];
   /** Whether this participant may publish at all; audience members cannot. */
   canPublish?: boolean;
   joinedAt: number;
@@ -47,7 +50,7 @@ export interface LiveKitAdmin {
   setPermissions?(
     room: string,
     identity: string,
-    permissions: { canPublish: boolean; canPublishData: boolean },
+    permissions: { canPublish: boolean; canPublishData: boolean; canPublishSources?: TrackSource[] },
   ): Promise<void>;
   setAttributes(room: string, identity: string, attributes: Record<string, string>): Promise<void>;
   /** A running room's metadata (a studio's stage); nothing to do when the room is not open. */
@@ -71,6 +74,12 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
       return list.map((p) => {
         const audio = p.tracks.filter((t) => t.type === TrackType.AUDIO);
         const camera = p.tracks.filter((t) => t.type === TrackType.VIDEO && t.source === TrackSource.CAMERA);
+        const screen = p.tracks.filter(
+          (t) => t.type === TrackType.VIDEO && t.source === TrackSource.SCREEN_SHARE,
+        );
+        const screenAudio = p.tracks.filter(
+          (t) => t.type === TrackType.AUDIO && t.source === TrackSource.SCREEN_SHARE_AUDIO,
+        );
         return {
           identity: p.identity,
           name: p.name || p.identity,
@@ -84,6 +93,8 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
           audioMuted: audio.length === 0 || audio.every((t) => t.muted),
           videoTrackSids: camera.map((t) => t.sid),
           videoMuted: camera.length === 0 || camera.every((t) => t.muted),
+          screenTrackSids: screen.map((t) => t.sid),
+          screenAudioTrackSids: screenAudio.map((t) => t.sid),
           canPublish: p.permission?.canPublish ?? true,
           joinedAt: Number(p.joinedAt) * 1000,
         };
@@ -112,6 +123,7 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
           canPublish: permissions.canPublish,
           canPublishData: permissions.canPublishData,
           canSubscribe: true,
+          ...(permissions.canPublishSources ? { canPublishSources: permissions.canPublishSources } : {}),
         },
       });
     },

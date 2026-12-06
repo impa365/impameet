@@ -191,6 +191,15 @@ export default defineMessages(
         'Grava a fala de todos do começo ao fim. No fim, a transcrição fica em Transcrições. Cada pessoa escolhe se quer ver as legendas ao vivo.',
       autoTranscriptOn: 'Transcrição automática ligada nesta sala.',
       autoTranscriptOff: 'Transcrição automática desligada nesta sala.',
+      mediaLegend: 'Mídia e compartilhamento',
+      mediaHint:
+        'Bloqueie microfone, câmera ou tela para todos os participantes. A produção pode reativar durante a reunião.',
+      allowAudio: 'Permitir microfone',
+      allowVideo: 'Permitir câmera',
+      allowScreen: 'Permitir compartilhamento de tela',
+      chatImages: 'Permitir imagens no chat',
+      chatImagesHint: 'Participantes podem anexar imagens nas mensagens.',
+      mediaUpdated: 'Mídia da sala atualizada.',
       translationLegend: 'Tradução ao vivo',
       translationHint:
         'Uma única engine por sala. Cada pessoa escolhe o idioma que quer ler; na dublagem, quem fala escolhe a própria voz.',
@@ -502,6 +511,15 @@ export default defineMessages(
           'Records everyone’s speech from start to finish. After the call, the transcript is in Transcripts. Each person chooses whether to see live captions.',
         autoTranscriptOn: 'Automatic transcription turned on for this room.',
         autoTranscriptOff: 'Automatic transcription turned off for this room.',
+        mediaLegend: 'Media and sharing',
+        mediaHint:
+          'Block microphone, camera or screen for every participant. Production can turn them back on during the meeting.',
+        allowAudio: 'Allow microphone',
+        allowVideo: 'Allow camera',
+        allowScreen: 'Allow screen sharing',
+        chatImages: 'Allow images in chat',
+        chatImagesHint: 'Participants can attach images to messages.',
+        mediaUpdated: 'Room media updated.',
         translationLegend: 'Live translation',
         translationHint:
           'One engine per room. Each person chooses the language they want to read; for dubbing, speakers choose their own voice.',
@@ -812,6 +830,15 @@ export default defineMessages(
           'Graba el habla de todos de principio a fin. Al terminar, la transcripción queda en Transcripciones. Cada persona elige si quiere ver los subtítulos en vivo.',
         autoTranscriptOn: 'Transcripción automática activada en esta sala.',
         autoTranscriptOff: 'Transcripción automática desactivada en esta sala.',
+        mediaLegend: 'Medios y compartición',
+        mediaHint:
+          'Bloquea micrófono, cámara o pantalla para todos los participantes. La producción puede reactivarlos durante la reunión.',
+        allowAudio: 'Permitir micrófono',
+        allowVideo: 'Permitir cámara',
+        allowScreen: 'Permitir compartir pantalla',
+        chatImages: 'Permitir imágenes en el chat',
+        chatImagesHint: 'Los participantes pueden adjuntar imágenes a los mensajes.',
+        mediaUpdated: 'Medios de la sala actualizados.',
         translationLegend: 'Traducción en vivo',
         translationHint:
           'Un solo motor por sala. Cada persona elige el idioma que quiere leer; en el doblaje, quien habla elige su propia voz.',

@@ -47,7 +47,7 @@ export async function GET(
       canModerate: live.canModerate,
       organizer: live.organizer,
       participants: live.participants.map(
-        ({ identity, name, role, tier, isAgent, handRaised, audioMuted }) => ({
+        ({
           identity,
           name,
           role,
@@ -55,6 +55,19 @@ export async function GET(
           isAgent,
           handRaised,
           audioMuted,
+          videoMuted,
+          screenTrackSids,
+          screenAudioTrackSids,
+        }) => ({
+          identity,
+          name,
+          role,
+          tier,
+          isAgent,
+          handRaised,
+          audioMuted,
+          videoMuted: videoMuted ?? true,
+          sharingScreen: Boolean(screenTrackSids?.length) || Boolean(screenAudioTrackSids?.length),
         }),
       ),
       lobby: live.canModerate ? await pendingRequests(db(), room) : [],

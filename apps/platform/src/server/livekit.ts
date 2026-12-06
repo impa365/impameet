@@ -1,4 +1,4 @@
-import { AccessToken, RoomAgentDispatch, RoomConfiguration } from 'livekit-server-sdk';
+import { AccessToken, RoomAgentDispatch, RoomConfiguration, TrackSource } from 'livekit-server-sdk';
 import { baseTier, type ParticipantTier } from '@/lib/audience';
 
 export type ParticipantRole = 'moderator' | 'participant' | 'guest';
@@ -25,6 +25,8 @@ export interface JoinTokenRequest {
   tier?: ParticipantTier;
   /** May publish audio/video/screen (the room's policy decides; default true for old callers). */
   canPublish?: boolean;
+  /** Exact sources this participant may publish; omitted means every source. */
+  publishSources?: TrackSource[];
   /** May send chat/reactions through LiveKit data (the room's chat policy decides). */
   canPublishData?: boolean;
   /** The signed-in person's role in the organization (admin, manager, member); none for guests. */
@@ -58,6 +60,7 @@ export async function issueJoinToken(req: JoinTokenRequest): Promise<string> {
     canPublish: req.canPublish ?? true,
     canSubscribe: true,
     canPublishData: req.canPublishData ?? true,
+    ...(req.publishSources ? { canPublishSources: req.publishSources } : {}),
     // Role and hand live in attributes: only the server may change them (see rooms/hand.ts).
     canUpdateOwnMetadata: false,
   });
