@@ -36,7 +36,7 @@ KNOWLEDGE_HEADER = (
     "aqui nem for conhecimento geral seguro, diga que não sabe):\n"
 )
 LOOKUP_TIMEOUT_S = 5.0
-MODERATION_TOOLS = ("remove", "mute", "lobby", "camera", "record")
+MODERATION_TOOLS = ("remove", "mute", "mute_all", "lobby", "camera", "record")
 MAX_RULES_CHARS = 4000
 PERCEPTION = ("board", "polls", "screen", "present")
 MAX_AGENT_ID_LENGTH = 64

@@ -7,15 +7,18 @@ vale também para as salas paralelas.
 
 ## Moderação
 
-| Ação                       | Quem pode pedir                  | Regras do administrador valem? |
-| -------------------------- | -------------------------------- | ------------------------------ |
-| Remover participante       | Moderador presente na chamada    | Sim                            |
-| Silenciar microfone        | Moderador presente na chamada    | Sim                            |
-| Responder à sala de espera | Moderador presente na chamada    | Sim                            |
-| Desligar câmera            | Só moderador presente na chamada | **Não**                        |
-| Iniciar / parar gravação   | Só moderador presente na chamada | **Não**                        |
+| Ação                       | Quem pode pedir                           | Regras do administrador valem? |
+| -------------------------- | ----------------------------------------- | ------------------------------ |
+| Remover participante       | Moderador, admin, gestor ou dono presente | Sim                            |
+| Silenciar microfone        | Moderador, admin, gestor ou dono presente | Sim                            |
+| Silenciar todos            | Moderador, admin, gestor ou dono presente | Sim                            |
+| Responder à sala de espera | Moderador, admin, gestor ou dono presente | Sim                            |
+| Desligar câmera            | Só moderador, admin, gestor ou dono       | **Não**                        |
+| Iniciar / parar gravação   | Só moderador, admin, gestor ou dono       | **Não**                        |
 
 - A IA **nunca** age sobre moderadores, o dono da sala, administradores, gestores ou outros assistentes.
+- Administradores, gestores e o dono da sala contam como moderadores para pedir ações, mesmo que o papel
+  de sala seja "participante".
 - Antes de **remover** alguém, ela pergunta em voz alta e só remove se o **mesmo moderador** que pediu
   disser "sim" em até 90 segundos. O "sim" de outra pessoa não vale.
 - No máximo 10 ações a cada 10 minutos, por agente e por sala.

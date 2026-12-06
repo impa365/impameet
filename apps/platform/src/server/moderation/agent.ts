@@ -18,6 +18,7 @@ const agentActions = new RateLimiter(10, 10 * 60_000);
 const TOOL_FOR = {
   remove: 'remove',
   mute: 'mute',
+  mute_all: 'mute_all',
   camera: 'camera',
   admit: 'lobby',
   deny: 'lobby',
@@ -180,6 +181,30 @@ export async function agentModerate(
     }
     await endRecording(recorder, room, actorId, null, meta);
     return { done: 'A gravação foi encerrada' };
+  }
+
+  if (input.action === 'mute_all') {
+    const targets = people.filter(
+      (p) => !p.isAgent && !shielded.has(p.identity) && p.identity !== requester?.identity,
+    );
+    let affected = 0;
+    for (const p of targets) {
+      for (const sid of p.audioTrackSids) await lk.muteTrack(input.room, p.identity, sid);
+      affected += p.audioTrackSids.length > 0 ? 1 : 0;
+    }
+    await audit(sql, {
+      tenantId: room.tenantId,
+      actorId,
+      action: 'moderation.mute_all',
+      target: room.slug,
+      meta: { ...meta, affected },
+    });
+    return {
+      done:
+        affected === 1
+          ? '1 pessoa teve o microfone silenciado'
+          : `${affected} pessoas tiveram o microfone silenciado`,
+    };
   }
 
   if (input.action === 'admit' || input.action === 'deny') {

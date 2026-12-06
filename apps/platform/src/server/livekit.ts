@@ -31,6 +31,8 @@ export interface JoinTokenRequest {
   canPublishData?: boolean;
   /** The signed-in person's role in the organization (admin, manager, member); none for guests. */
   orgRole?: string;
+  /** The person owns this room; moderators and the AI treat them as protected. */
+  owner?: boolean;
   agentName?: string;
   /** One dispatch per agent in the room (see `agentDispatchMetadata`). */
   agentMetadata?: string[];
@@ -52,6 +54,7 @@ export async function issueJoinToken(req: JoinTokenRequest): Promise<string> {
       role: req.role,
       tier,
       ...(req.orgRole ? { 'impa.org': req.orgRole } : {}),
+      ...(req.owner ? { 'impa.owner': '1' } : {}),
     },
   });
   token.addGrant({

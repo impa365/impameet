@@ -1419,6 +1419,20 @@ describe('moderation by an AI agent', () => {
     expect((await agentModerationView(db(), lk, kaiser.id, lkRoom)).actions).toBe(false);
   });
 
+  it('mutes everyone at once, skipping protected people and the assistant', async () => {
+    const { act, mod, lk } = await setup(['mute_all']);
+    expect(await act({ action: 'mute_all', target: 'room', requestedBy: mod.identity })).toEqual({
+      done: '2 pessoas tiveram o microfone silenciado',
+    });
+    expect(lk.calls.sort()).toEqual(['mute g-john TR_g-john', 'mute g-mary TR_g-mary']);
+    expect(
+      (
+        await sql<{ action: string; meta: Record<string, unknown> }[]>`
+        select action, meta from audit_log where action = 'moderation.mute_all'`
+      )[0].meta,
+    ).toMatchObject({ via: 'ai', affected: 2, requestedBy: 'Ana' });
+  });
+
   it('only works in rooms the agent was put in, of its own organization', async () => {
     const { kaiser, lk, tenant } = await setup(['remove']);
     await expectAppError(agentModerationView(db(), lk, kaiser.id, `${tenant.id}.outra-sala`), 404);

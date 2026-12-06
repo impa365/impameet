@@ -202,28 +202,35 @@ export function ModerationView({
                           <Icon name="videocam" size={20} />
                         </button>
                       ))}
-                    {!p.isAgent && p.tier !== 'moderator' && p.tier === 'speaker' && (
-                      <button
-                        className="icon-btn"
-                        title={t('room.moderation.demoteSpeaker')}
-                        aria-label={t('room.moderation.demoteSpeakerName', { name: p.name })}
-                        onClick={() => act('demote_speaker', p.identity)}
-                      >
-                        <Icon name="person" size={20} />
-                      </button>
-                    )}
-                    {!p.isAgent && p.tier !== 'moderator' && p.tier !== 'speaker' && (
-                      <button
-                        className="icon-btn"
-                        title={t('room.moderation.promoteSpeaker')}
-                        aria-label={t('room.moderation.promoteSpeakerName', { name: p.name })}
-                        onClick={() => act('promote_speaker', p.identity)}
-                      >
-                        <Icon name="record_voice_over" size={20} />
-                      </button>
-                    )}
+                    {!p.isAgent &&
+                      p.identity !== localParticipant.identity &&
+                      p.tier !== 'moderator' &&
+                      p.tier === 'speaker' && (
+                        <button
+                          className="icon-btn"
+                          title={t('room.moderation.demoteSpeaker')}
+                          aria-label={t('room.moderation.demoteSpeakerName', { name: p.name })}
+                          onClick={() => act('demote_speaker', p.identity)}
+                        >
+                          <Icon name="person" size={20} />
+                        </button>
+                      )}
+                    {!p.isAgent &&
+                      p.identity !== localParticipant.identity &&
+                      p.tier !== 'moderator' &&
+                      p.tier !== 'speaker' && (
+                        <button
+                          className="icon-btn"
+                          title={t('room.moderation.promoteSpeaker')}
+                          aria-label={t('room.moderation.promoteSpeakerName', { name: p.name })}
+                          onClick={() => act('promote_speaker', p.identity)}
+                        >
+                          <Icon name="record_voice_over" size={20} />
+                        </button>
+                      )}
                     {!p.isAgent &&
                       state.organizer &&
+                      p.identity !== localParticipant.identity &&
                       (p.role === 'moderator' ? (
                         <button
                           className="icon-btn"
@@ -243,19 +250,20 @@ export function ModerationView({
                           <Icon name="shield_person" size={20} />
                         </button>
                       ))}
-                    {(state.organizer || p.role !== 'moderator') && (
-                      <button
-                        className="icon-btn danger"
-                        title={t('room.moderation.remove')}
-                        aria-label={t('room.moderation.removeName', { name: p.name })}
-                        onClick={() =>
-                          window.confirm(t('room.moderation.removeConfirm', { name: p.name })) &&
-                          act('remove', p.identity)
-                        }
-                      >
-                        <Icon name="person_remove" size={20} />
-                      </button>
-                    )}
+                    {p.identity !== localParticipant.identity &&
+                      (state.organizer || p.role !== 'moderator') && (
+                        <button
+                          className="icon-btn danger"
+                          title={t('room.moderation.remove')}
+                          aria-label={t('room.moderation.removeName', { name: p.name })}
+                          onClick={() =>
+                            window.confirm(t('room.moderation.removeConfirm', { name: p.name })) &&
+                            act('remove', p.identity)
+                          }
+                        >
+                          <Icon name="person_remove" size={20} />
+                        </button>
+                      )}
                   </span>
                 </div>
               ))}
