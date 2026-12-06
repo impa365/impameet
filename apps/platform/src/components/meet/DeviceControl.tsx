@@ -16,7 +16,7 @@ function DeviceList({
   kind: MediaDeviceKind;
   title: string;
   onPicked: (id: string) => void;
-  onError?: (message: string) => void;
+  onError?: () => void;
 }) {
   const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind });
   if (devices.length === 0) return null;
@@ -30,9 +30,7 @@ function DeviceList({
           aria-checked={d.deviceId === activeDeviceId}
           className="menu-item"
           onClick={() => {
-            void setActiveMediaDevice(d.deviceId).catch(() => {
-              onError?.(title);
-            });
+            void setActiveMediaDevice(d.deviceId).catch(() => onError?.());
             onPicked(d.deviceId);
           }}
         >
@@ -52,7 +50,7 @@ function FlipCamera({
   onError,
 }: {
   onPicked: (id: string) => void;
-  onError?: (message: string) => void;
+  onError?: () => void;
 }) {
   const t = useT();
   const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: 'videoinput' });
@@ -66,7 +64,7 @@ function FlipCamera({
     <button
       className="menu-item"
       onClick={() => {
-        void setActiveMediaDevice(next.deviceId).catch(() => onError?.(t('room.device.flipCamera')));
+        void setActiveMediaDevice(next.deviceId).catch(() => onError?.());
         onPicked(next.deviceId);
       }}
     >
@@ -180,14 +178,14 @@ export function DeviceControl({
                 kind="audioinput"
                 title={t('room.device.microphone')}
                 onPicked={saveAudioInputDeviceId}
-                onError={onError}
+                onError={() => onError?.(t('room.prejoin.mediaFailed'))}
               />
               {canSink ? (
                 <DeviceList
                   kind="audiooutput"
                   title={t('room.device.speaker')}
                   onPicked={() => undefined}
-                  onError={onError}
+                  onError={() => onError?.(t('room.device.speakerUnsupported'))}
                 />
               ) : (
                 <p className="menu-label">{t('room.device.speakerUnsupported')}</p>
@@ -195,12 +193,15 @@ export function DeviceControl({
             </>
           ) : (
             <>
-              <FlipCamera onPicked={saveVideoInputDeviceId} onError={onError} />
+              <FlipCamera
+                onPicked={saveVideoInputDeviceId}
+                onError={() => onError?.(t('room.prejoin.mediaFailed'))}
+              />
               <DeviceList
                 kind="videoinput"
                 title={t('room.device.camera')}
                 onPicked={saveVideoInputDeviceId}
-                onError={onError}
+                onError={() => onError?.(t('room.prejoin.mediaFailed'))}
               />
               {onEffects && (
                 <button
