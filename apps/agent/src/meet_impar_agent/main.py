@@ -88,10 +88,13 @@ def prewarm(proc: JobProcess) -> None:
 
 
 def _speaker(p: rtc.Participant) -> Speaker:
+    attributes = p.attributes or {}
     return Speaker(
         identity=p.identity,
-        role=(p.attributes or {}).get("role", "participant"),
+        role=attributes.get("role", "participant"),
         is_agent=p.kind == rtc.ParticipantKind.PARTICIPANT_KIND_AGENT,
+        org_role=attributes.get("impa.org", ""),
+        owner=attributes.get("impa.owner") == "1",
     )
 
 
@@ -125,8 +128,13 @@ def speaker_lookup(session: AgentSession[Any]) -> Callable[[], Talker | None]:
         if participant is None:
             return None
         role = (participant.attributes or {}).get("role", "participant")
+        attributes = participant.attributes or {}
         return Talker(
-            name=participant.name or participant.identity, role=role, identity=participant.identity
+            name=participant.name or participant.identity,
+            role=role,
+            identity=participant.identity,
+            org_role=attributes.get("impa.org", ""),
+            owner=attributes.get("impa.owner") == "1",
         )
 
     return lookup
@@ -308,7 +316,7 @@ def _voice_session(profile: AgentProfile, vad: Any) -> AgentSession[None]:
         conn_options=build_conn_options(profile.llm_timeout_s),
         tts_text_transforms=["filter_emoji", "filter_markdown"],
         # AEC in the browser converges quickly; a person must be able to barge in early.
-        aec_warmup_duration=1.0,
+        aec_warmup_duration=0.3,
         # Showing a page, looking, scrolling and clicking chain several tools in one answer.
         max_tool_steps=MAX_TOOL_STEPS,
     )

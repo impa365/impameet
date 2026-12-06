@@ -205,6 +205,9 @@ export default defineMessages(
       modRemoveHelp: 'Ex.: “Kaiser, remove o João da chamada”. Ele confirma antes de remover.',
       modMute: 'Silenciar microfones',
       modMuteHelp: 'Ex.: “Kaiser, muta a Maria”. A pessoa pode ligar de novo quando quiser.',
+      modMuteAll: 'Silenciar todos os microfones',
+      modMuteAllHelp:
+        'Ex.: “Kaiser, silencia todo mundo”. Age só a pedido de moderador, administrador, gestor ou dono da sala; protegidos ficam de fora.',
       modLobby: 'Responder à sala de espera',
       modLobbyHelp: 'Aprova ou recusa quem pede para entrar, e avisa quando alguém está esperando.',
       modCamera: 'Desligar câmeras',
@@ -873,6 +876,9 @@ export default defineMessages(
         modRemoveHelp: 'E.g. “Kaiser, remove John from the call”. It confirms before removing.',
         modMute: 'Mute microphones',
         modMuteHelp: 'E.g. “Kaiser, mute Mary”. The person can unmute whenever they want.',
+        modMuteAll: 'Mute every microphone',
+        modMuteAllHelp:
+          'E.g. “Kaiser, mute everyone”. Only when a moderator, admin, manager or room owner asks; protected people are skipped.',
         modLobby: 'Answer the waiting room',
         modLobbyHelp: 'Lets people in or turns them away, and says when someone is waiting.',
         modCamera: 'Switch cameras off',
@@ -1545,6 +1551,9 @@ export default defineMessages(
         modRemoveHelp: 'Ej.: “Kaiser, saca a Juan de la llamada”. Confirma antes de quitar.',
         modMute: 'Silenciar micrófonos',
         modMuteHelp: 'Ej.: “Kaiser, silencia a María”. La persona puede volver a activarlo cuando quiera.',
+        modMuteAll: 'Silenciar todos los micrófonos',
+        modMuteAllHelp:
+          'Ej.: “Kaiser, silencia a todos”. Solo cuando lo pide un moderador, administrador, gestor o dueño de la sala; los protegidos quedan fuera.',
         modLobby: 'Responder a la sala de espera',
         modLobbyHelp: 'Admite o rechaza a quien pide entrar, y avisa cuando alguien está esperando.',
         modCamera: 'Apagar cámaras',

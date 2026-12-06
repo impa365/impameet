@@ -96,10 +96,11 @@ interface Draft {
 const KNOWLEDGE_MAX = 100000;
 const RULES_MAX = 4000;
 
-type ModerationTool = 'remove' | 'mute' | 'camera' | 'lobby' | 'record';
+type ModerationTool = 'remove' | 'mute' | 'mute_all' | 'camera' | 'lobby' | 'record';
 const MODERATION = {
   remove: ['admin.agents.modRemove', 'admin.agents.modRemoveHelp'],
   mute: ['admin.agents.modMute', 'admin.agents.modMuteHelp'],
+  mute_all: ['admin.agents.modMuteAll', 'admin.agents.modMuteAllHelp'],
   camera: ['admin.agents.modCamera', 'admin.agents.modCameraHelp'],
   lobby: ['admin.agents.modLobby', 'admin.agents.modLobbyHelp'],
   record: ['admin.agents.modRecord', 'admin.agents.modRecordHelp'],

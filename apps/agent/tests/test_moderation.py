@@ -202,6 +202,29 @@ async def test_a_moderator_mutes_by_name_and_the_platform_has_the_last_word() ->
     assert await refused("José") == "Não foi possível: Sem permissão."
 
 
+async def test_admin_manager_and_owner_count_as_moderators() -> None:
+    platform = Platform()
+    for who in (
+        Talker(name="Admin", role="participant", identity="u-admin", org_role="admin"),
+        Talker(name="Gestor", role="participant", identity="u-manager", org_role="manager"),
+        Talker(name="Dono", role="participant", identity="u-owner", owner=True),
+    ):
+        assert await tools(platform, Host(who))["silenciar_participante"]("José") == (
+            "Feito: g-jose ok."
+        )
+        assert platform.posts[-1]["requestedBy"] == who.identity
+    assert len(platform.posts) == 3
+
+
+async def test_mute_all_is_a_single_tool_call() -> None:
+    platform = Platform()
+    mute_all = tools(platform, Host(ANA), ("mute_all",))["silenciar_todos"]
+    assert await mute_all() == "Feito: room ok."
+    assert platform.posts == [
+        {"room": "t1.sala", "action": "mute_all", "target": "room", "requestedBy": "u-ana"}
+    ]
+
+
 async def test_removing_waits_for_the_same_moderator_to_say_yes() -> None:
     platform, host, clock = Platform(), Host(ANA), Clock()
     remove = tools(platform, host, clock=clock)["remover_participante"]

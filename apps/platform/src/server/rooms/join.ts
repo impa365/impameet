@@ -147,6 +147,7 @@ export async function grantJoin(
     publishSources: sources,
     canPublishData: capabilities.canChat,
     orgRole: who.orgRole,
+    owner: room.ownerId !== null && who.identity.startsWith(`u-${room.ownerId}-`),
     agentName: agents.length > 0 ? cfg.agentName : undefined,
     agentMetadata: agents.map((a) => agentDispatchMetadata(room.tenantId, a, room)),
     maxParticipants: capParticipants(room.maxParticipants, limits.maxParticipants),

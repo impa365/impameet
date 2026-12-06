@@ -604,7 +604,7 @@ export const tenantAdminInput = z
   .refine((p) => Object.keys(p).length > 0, 'Nada para alterar');
 
 /** Remove people, mute microphones, answer the waiting room, switch cameras off, record. */
-export const AGENT_MODERATION_TOOLS = ['remove', 'mute', 'lobby', 'camera', 'record'] as const;
+export const AGENT_MODERATION_TOOLS = ['remove', 'mute', 'mute_all', 'lobby', 'camera', 'record'] as const;
 /** What in the meeting an agent may look at when asked. */
 /** What the agent may look at, and "present": writing its own topics on the whiteboard. */
 export const AGENT_PERCEPTION = ['board', 'polls', 'screen', 'present'] as const;
@@ -615,7 +615,7 @@ export const INSIGHTS_ACCESS = ['moderators', 'managers'] as const;
 
 export const agentModerationInput = z.object({
   room: z.string().min(3).max(200),
-  action: z.enum(['remove', 'mute', 'camera', 'admit', 'deny', 'record_start', 'record_stop']),
+  action: z.enum(['remove', 'mute', 'mute_all', 'camera', 'admit', 'deny', 'record_start', 'record_stop']),
   /** A participant identity (remove, mute) or a waiting-room request id (admit, deny). */
   target: z.string().min(1).max(200),
   /** The moderator who asked, when someone asked. */

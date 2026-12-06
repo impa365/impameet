@@ -19,13 +19,20 @@ class Speaker:
     identity: str
     role: str
     is_agent: bool
+    org_role: str = ""
+    owner: bool = False
+
+
+def is_moderator(role: str, org_role: str = "", owner: bool = False) -> bool:
+    """Room moderators plus the organization's admins/managers and the room owner."""
+    return role == "moderator" or owner or org_role in ("admin", "manager")
 
 
 def may_listen(speaker: Speaker, mode: ListenMode) -> bool:
     if speaker.is_agent:
         return False
     if mode == "moderators":
-        return speaker.role == "moderator"
+        return is_moderator(speaker.role, speaker.org_role, speaker.owner)
     if mode == "members":
         return speaker.role in ("moderator", "participant")
     return True

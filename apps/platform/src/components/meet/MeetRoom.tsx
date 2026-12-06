@@ -692,13 +692,23 @@ export function MeetRoom(props: {
   }, [room, announce, cue, tr, nameOf]);
 
   const raisedKey = raisedPeople.map((p) => p.identity).join();
-  const lastRaised = useRef<Set<string>>(new Set());
+  const lastRaised = useRef<Map<string, string>>(new Map());
   useEffect(() => {
-    const now = new Set(raisedPeople.map((p) => p.identity));
-    for (const p of raisedPeople) {
-      if (!lastRaised.current.has(p.identity) && !p.isLocal) {
+    const now = new Map(raisedPeople.filter((p) => !p.isLocal).map((p) => [p.identity, nameOf(p)] as const));
+    for (const [identity, name] of now) {
+      if (!lastRaised.current.has(identity)) {
         cue('hand');
-        if (prefsRef.current.announceActivity) announce(tr('room.announce.handRaised', { name: nameOf(p) }));
+        if (prefsRef.current.announceActivity) announce(tr('room.announce.handRaised', { name }));
+      }
+    }
+    // Lowering a hand is a state change too: screen readers must hear it, not only the raise.
+    for (const [identity, name] of lastRaised.current) {
+      if (
+        !now.has(identity) &&
+        participants.some((p) => p.identity === identity) &&
+        prefsRef.current.announceActivity
+      ) {
+        announce(tr('room.announce.handLowered', { name }));
       }
     }
     lastRaised.current = now;

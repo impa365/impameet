@@ -23,7 +23,7 @@ from livekit.agents import llm
 
 from .config import PlatformSettings
 from .languages import words
-from .listening import same_name
+from .listening import is_moderator, same_name
 
 logger = logging.getLogger("meet_impar_agent.moderation")
 
@@ -135,6 +135,7 @@ def moderation_note(tools: Iterable[str], rules: str) -> str:
     can = {
         "remove": "remover participantes (remover_participante)",
         "mute": "silenciar o microfone de alguém (silenciar_participante)",
+        "mute_all": "silenciar o microfone de todos de uma vez (silenciar_todos)",
         "lobby": "aprovar ou recusar quem está na sala de espera (responder_sala_de_espera)",
         "camera": "desligar a câmera de alguém (desligar_camera), só quando um moderador pedir",
         "record": "iniciar e parar a gravação (iniciar_gravacao, parar_gravacao), só quando um "
@@ -142,12 +143,14 @@ def moderation_note(tools: Iterable[str], rules: str) -> str:
     }
     note = (
         "MODERAÇÃO: você pode " + "; ".join(can[t] for t in tools) + ". Chame ver_participantes "
-        "para saber os nomes exatos. Só aja quando um moderador pedir (o papel aparece entre "
-        "parênteses) ou quando uma das regras do administrador abaixo se aplicar; nesse caso, "
-        "copie a regra no campo regra. Antes de remover alguém a pedido de um moderador, pergunte "
-        "em voz alta se ele confirma. Depois de agir, diga em uma frase o que fez. Nunca aja "
-        "sobre moderadores, o dono da sala ou outros assistentes; se pedirem, explique que não "
-        "pode. Se o nome for parecido com o de mais de uma pessoa, pergunte qual."
+        "para saber os nomes exatos. Só aja quando um moderador, administrador, gestor ou dono "
+        "da sala pedir (o papel aparece entre parênteses) ou quando uma das regras do "
+        "administrador abaixo se aplicar; nesse caso, copie a regra no campo regra. Antes de "
+        "remover alguém a pedido de um moderador, pergunte em voz alta se ele confirma. Antes de "
+        "executar uma ação demorada, diga em uma frase curta que vai fazer. Depois "
+        "de agir, diga em uma frase o que fez. Nunca aja sobre moderadores, o dono da sala, "
+        "administradores, gestores ou outros assistentes; se pedirem, explique que não pode. Se "
+        "o nome for parecido com o de mais de uma pessoa, pergunte qual."
     )
     if rules:
         note += f"\n\nREGRAS DO ADMINISTRADOR (siga-as mesmo sem pedirem):\n{rules}"
@@ -255,7 +258,7 @@ def moderation_tools(  # noqa: PLR0915 - one closure per tool keeps each one sel
 
     def moderator() -> str | None:
         who = host.current_speaker()
-        if who is not None and who.role == "moderator" and who.identity:
+        if who is not None and is_moderator(who.role, who.org_role, who.owner) and who.identity:
             return str(who.identity)
         return None
 
@@ -393,6 +396,24 @@ def moderation_tools(  # noqa: PLR0915 - one closure per tool keeps each one sel
             return await client.act("mute", target.identity, requested_by=by, rule=rule)
 
         result.append(mute)
+
+    if "mute_all" in enabled:
+
+        @llm.function_tool(name="silenciar_todos")
+        @safe
+        async def mute_all(regra: str = "") -> str:
+            """Desliga o microfone de todos os participantes de uma vez.
+
+            Args:
+                regra: a regra do administrador aplicada, quando você age sem um moderador pedir.
+            """
+            allowed = authority(regra)
+            if isinstance(allowed, str):
+                return allowed
+            by, rule = allowed
+            return await client.act("mute_all", "room", requested_by=by, rule=rule)
+
+        result.append(mute_all)
 
     def moderator_only() -> str:
         """The moderator asking, or why not: rules never cover cameras or the recording."""

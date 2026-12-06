@@ -22,7 +22,7 @@ from .health import (
 )
 from .knowledge import KNOWLEDGE_NOTE, KnowledgeClient, knowledge_tools, training_note
 from .languages import guess_language, languages_note, main_language, pick_language, words
-from .listening import is_addressed
+from .listening import is_addressed, is_moderator
 from .moderation import KNOCK_PROMPT, Heard, ModerationClient, moderation_note, moderation_tools
 from .perception import Perception, perception_note, perception_tools
 from .profile import AgentProfile, MutePolicy
@@ -84,9 +84,16 @@ class Talker:
     name: str
     role: str
     identity: str = ""
+    org_role: str = ""
+    owner: bool = False
 
     def label(self) -> str:
-        return f"{self.name} ({ROLE_LABELS.get(self.role, 'participante')})"
+        extra = ""
+        if self.owner:
+            extra = ", dono da sala"
+        elif self.org_role in ("admin", "manager"):
+            extra = f", {self.org_role}"
+        return f"{self.name} ({ROLE_LABELS.get(self.role, 'participante')}{extra})"
 
 
 SpeakerLookup = Callable[[], Talker | None]
@@ -471,7 +478,7 @@ class VoiceAgent(Agent):
         return (
             self._profile.mute_policy == "moderators"
             and who is not None
-            and (who.role == "moderator")
+            and is_moderator(who.role, who.org_role, who.owner)
         )
 
     async def set_muted(self, muted: bool) -> None:
