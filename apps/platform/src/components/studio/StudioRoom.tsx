@@ -657,9 +657,9 @@ function Producer(props: {
                 className="btn text small"
                 onClick={() => pullProgram()}
                 title={t('studio.pullProgramHelp')}
+                aria-label={t('studio.pullProgram')}
               >
                 <Icon name="content_copy" size={16} />
-                {t('studio.pullProgram')}
               </button>
               <button
                 type="button"
@@ -669,7 +669,7 @@ function Producer(props: {
                 title={t('studio.goLiveHelp')}
               >
                 <Icon name="play_arrow" size={18} />
-                {t('studio.goLive')}
+                {t('studio.cutToProgram')}
               </button>
             </header>
             <div className="studio-preview">

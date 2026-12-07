@@ -1891,6 +1891,11 @@ code.record {
   pointer-events: none;
 }
 
+/* The studio has its own toolbar (live/recording); floating chips would cover the monitors. */
+.meet-chips.studio {
+  display: none;
+}
+
 .meet-board + .meet-chips {
   top: 58px;
 }
@@ -6525,7 +6530,8 @@ a.shell-user[aria-current='page'] {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   min-height: 28px;
 }
 
