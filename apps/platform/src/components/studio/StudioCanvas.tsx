@@ -224,6 +224,16 @@ export function StudioCanvas(props: {
   fadeKey?: string;
 }) {
   const { state, tracks } = props;
+  const [fade, setFade] = useState(false);
+  useEffect(() => {
+    if (!props.fadeKey) {
+      setFade(false);
+      return;
+    }
+    setFade(true);
+    const timer = window.setTimeout(() => setFade(false), 500);
+    return () => window.clearTimeout(timer);
+  }, [props.fadeKey]);
   const shape = layoutShape(state.layout);
   const people = state.stage
     .map((id) => cameraOf(tracks, id))
@@ -322,7 +332,9 @@ export function StudioCanvas(props: {
           <span>{banner.text}</span>
         </div>
       )}
-      {props.fadeKey && <span key={props.fadeKey} className="studio-fade" aria-hidden />}
+      {fade && props.fadeKey && (
+        <span key={props.fadeKey} className="studio-fade" aria-hidden onAnimationEnd={() => setFade(false)} />
+      )}
     </div>
   );
 }
