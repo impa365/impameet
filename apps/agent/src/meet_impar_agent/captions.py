@@ -411,7 +411,7 @@ def _llm_translator(
         and profile.llm_api_key
     ):
         return None
-    translation_model = os.environ.get("TRANSLATION_MODEL", "").strip() or profile.llm_model
+    translation_model = profile.llm_model or os.environ.get("TRANSLATION_MODEL", "").strip()
     return Translator(
         base_url=profile.llm_base_url,
         api_key=profile.llm_api_key,

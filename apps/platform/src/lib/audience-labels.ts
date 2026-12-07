@@ -22,3 +22,22 @@ export const QA_LABEL: Record<QaPolicy, MessageKey> = {
   everyone: 'dashboard.roomSettings.qa.everyone',
   members: 'dashboard.roomSettings.qa.members',
 };
+
+/** The short note under the chat/publish controls, matching the current policies. */
+export function audienceHintKeys(chat: ChatPolicy, publish: PublishPolicy): [MessageKey, MessageKey] {
+  const chatKey: MessageKey =
+    chat === 'everyone'
+      ? 'dashboard.roomSettings.audienceChatEveryone'
+      : chat === 'off'
+        ? 'dashboard.roomSettings.audienceChatOff'
+        : 'dashboard.roomSettings.audienceChatRead';
+  const publishKey: MessageKey =
+    publish === 'everyone'
+      ? 'dashboard.roomSettings.audiencePublishEveryone'
+      : publish === 'speakers'
+        ? 'dashboard.roomSettings.audiencePublishSpeakers'
+        : publish === 'moderators'
+          ? 'dashboard.roomSettings.audiencePublishModerators'
+          : 'dashboard.roomSettings.audiencePublishOff';
+  return [chatKey, publishKey];
+}

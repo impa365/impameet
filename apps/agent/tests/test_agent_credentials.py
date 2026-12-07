@@ -204,6 +204,22 @@ async def test_transcriber_loads_without_an_ai_agent(
     assert await profile.load_transcriber(load_settings(env), "t1.sala") is None
 
 
+def test_translation_uses_the_room_agent_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TRANSLATION_MODEL", "worker-default")
+    agent = profile_from_platform(REMOTE)
+    assert agent is not None
+    captured: dict[str, object] = {}
+
+    class FakeTranslator:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+    monkeypatch.setattr(captions, "Translator", FakeTranslator)
+    translation = captions.TranslationConfig(mode="captions", engine="fish", languages=("en",))
+    assert captions._llm_translator(agent, translation) is not None
+    assert captured["model"] == agent.llm_model
+
+
 async def test_captions_transcribe_with_the_room_agent_account_and_model(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
