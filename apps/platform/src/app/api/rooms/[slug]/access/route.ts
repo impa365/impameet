@@ -41,6 +41,7 @@ export async function GET(
     return json({
       canManage: true,
       access: room.access,
+      locked: room.locked,
       allowGuests: room.allowGuests,
       boardPolicy: room.boardPolicy,
       pollsPolicy: room.pollsPolicy,

@@ -36,6 +36,8 @@ export interface Room {
   hasPassword: boolean;
   allowGuests: boolean;
   access: RoomAccess;
+  /** No new participant joins until a moderator unlocks the room. */
+  locked: boolean;
   boardPolicy: CollabPolicy;
   pollsPolicy: CollabPolicy;
   /** Who may send chat messages (and reactions) in this room. */
@@ -84,7 +86,7 @@ export const MAX_ROOM_AGENTS = 4;
 const ROOM_COLUMNS = (sql: Sql) => sql`
   id, tenant_id as "tenantId", owner_id as "ownerId", slug, name,
   password_hash is not null as "hasPassword", allow_guests as "allowGuests",
-  access, board_policy as "boardPolicy", polls_policy as "pollsPolicy",
+  access, locked, board_policy as "boardPolicy", polls_policy as "pollsPolicy",
   chat_policy as "chatPolicy", publish_policy as "publishPolicy", qa_policy as "qaPolicy",
   thinking_sound as "thinkingSound", agent_actions as "agentActions",
   auto_transcript as "autoTranscript", auto_history as "autoHistory",
@@ -296,6 +298,7 @@ export async function updateRoom(
       name = coalesce(${patch.name ?? null}::text, name),
       allow_guests = coalesce(${patch.allowGuests ?? null}::boolean, allow_guests),
       access = coalesce(${patch.access ?? null}::text, access),
+      locked = coalesce(${patch.locked ?? null}::boolean, locked),
       board_policy = coalesce(${patch.boardPolicy ?? null}::text, board_policy),
       polls_policy = coalesce(${patch.pollsPolicy ?? null}::text, polls_policy),
       chat_policy = coalesce(${patch.chatPolicy ?? null}::text, chat_policy),
@@ -320,6 +323,11 @@ export async function updateRoom(
       password_hash = case when ${passwordHash !== undefined}::boolean
                            then ${passwordHash ?? null}::text else password_hash end
     where id = ${room.id}`;
+  if (patch.locked === true) {
+    await sql`
+      update lobby_requests set status = 'denied', decided_at = now()
+      where room_id = ${room.id} and status = 'pending'`;
+  }
   await audit(sql, {
     tenantId: user.tenantId,
     actorId: user.id,
@@ -419,8 +427,11 @@ export async function authorizeJoin(
   password: string | undefined,
 ): Promise<JoinDecision> {
   const suffix = randomBytes(3).toString('hex');
+  const moderator = !!user && (room.ownerId === user.id || canManageAllRooms(user));
+  if (room.locked && !moderator) {
+    throw forbidden('A sala está trancada. Peça a um moderador para destrancar.');
+  }
   if (user) {
-    const moderator = room.ownerId === user.id || canManageAllRooms(user);
     if (!moderator) await checkRoomPassword(sql, room, password);
     const role = moderator ? 'moderator' : 'participant';
     return {

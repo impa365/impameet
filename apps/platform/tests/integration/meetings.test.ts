@@ -4,7 +4,8 @@ import type { SessionUser } from '@/server/auth/session';
 import type { Sql } from '@/server/db';
 import { AppError } from '@/server/errors';
 import { cancelMeeting, createMeeting, findVisibleMeeting, listMeetings } from '@/server/meetings/service';
-import { createRoom } from '@/server/rooms/service';
+import { setMeetingControls } from '@/server/moderation/service';
+import { authorizeJoin, createRoom } from '@/server/rooms/service';
 import { hashPassword } from '@/server/security/password';
 import { createRoomInput, meetingInput } from '@/server/validation';
 import { type TestSql, freshDatabase } from './db';
@@ -59,6 +60,26 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await sql`truncate tenants, audit_log restart identity cascade`;
+});
+
+describe('locked rooms', () => {
+  it('keeps new people out until a moderator unlocks, and clears the lobby', async () => {
+    const { bia, caio, room } = await setup();
+    await sql`
+      insert into lobby_requests (room_id, secret_hash, display_name)
+      values (${room.id}, ${Buffer.from('secret')}, 'Visitante')`;
+    const who = { userId: bia.id, identity: null, name: 'bia', organizer: true };
+    const locked = await setMeetingControls(db(), room, who, { locked: true }, null);
+    expect(locked.locked).toBe(true);
+    const [pending] = await sql<{ status: string }[]>`
+      select status from lobby_requests where room_id = ${room.id}`;
+    expect(pending.status).toBe('denied');
+    await expectAppError(authorizeJoin(db(), locked, caio, undefined), 403);
+    await expectAppError(authorizeJoin(db(), locked, null, undefined), 403);
+    expect((await authorizeJoin(db(), locked, bia, undefined)).role).toBe('moderator');
+    const open = await setMeetingControls(db(), locked, who, { locked: false }, null);
+    expect((await authorizeJoin(db(), open, caio, undefined)).role).toBe('participant');
+  });
 });
 
 describe('scheduled meetings', () => {
