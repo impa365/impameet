@@ -4,13 +4,14 @@ import {
   ConnectionStateToast,
   RoomAudioRenderer,
   StartAudio,
+  useConnectionState,
   useLocalParticipant,
   useMediaDeviceSelect,
   useParticipants,
   useRoomContext,
   useIsSpeaking,
 } from '@livekit/components-react';
-import { type Participant, ParticipantEvent, RoomEvent, Track } from 'livekit-client';
+import { ConnectionState, type Participant, ParticipantEvent, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type T, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
@@ -297,6 +298,7 @@ export function MeetRoom(props: {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
   const localSpeaking = useIsSpeaking(localParticipant);
+  const connectionState = useConnectionState();
   const [audioPrefs] = useAudioPrefs();
 
   // The hand is a LiveKit attribute; keep the button in sync with the server's value.
@@ -499,8 +501,9 @@ export function MeetRoom(props: {
 
   // The captions worker reads this attribute and translates only the languages viewers asked for.
   // Participants cannot write their own attributes, so the server writes this one for us.
+  // Wait for the connection: the server only accepts it after the participant is in the room.
   useEffect(() => {
-    if (translationLanguages.length === 0) return;
+    if (translationLanguages.length === 0 || connectionState !== ConnectionState.Connected) return;
     void api(`/api/rooms/${encodeURIComponent(props.slug)}/caption-language`, {
       method: 'POST',
       body: { token: props.token, language: effectiveCaptionLanguage },
@@ -510,11 +513,11 @@ export function MeetRoom(props: {
     } catch {
       // Private mode or a full quota: the choice just will not persist.
     }
-  }, [translationLanguages.length, effectiveCaptionLanguage, props.slug, props.token]);
+  }, [translationLanguages.length, effectiveCaptionLanguage, props.slug, props.token, connectionState]);
 
   // The speaker can pick their own dubbing voice; listeners are never shown this selector.
   useEffect(() => {
-    if (voiceOptions.length === 0) return;
+    if (voiceOptions.length === 0 || connectionState !== ConnectionState.Connected) return;
     void api(`/api/rooms/${encodeURIComponent(props.slug)}/translation-voice`, {
       method: 'POST',
       body: { token: props.token, voiceId: effectiveSpeakerVoice },
@@ -524,7 +527,7 @@ export function MeetRoom(props: {
     } catch {
       // Private mode or a full quota: the choice just will not persist.
     }
-  }, [effectiveSpeakerVoice, props.slug, props.token, voiceOptions.length]);
+  }, [effectiveSpeakerVoice, props.slug, props.token, voiceOptions.length, connectionState]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
   const workspace = useWorkspace(room);
