@@ -44,12 +44,24 @@ export function MicMeter({ track, label }: { track?: MediaStreamTrack | null; la
     analyser.smoothingTimeConstant = 0.6;
     source.connect(analyser);
     void context.resume().catch(() => undefined);
+    // iOS keeps the context suspended until a gesture; resume on the next tap or key press.
+    const resume = () => {
+      void context.resume().catch(() => undefined);
+    };
+    window.addEventListener('pointerdown', resume, { once: true });
+    window.addEventListener('keydown', resume, { once: true });
     const samples = new Float32Array(analyser.fftSize);
     let frame = 0;
     let painted = 0;
     lastLoud.current = performance.now();
 
     const tick = (now: number) => {
+      // A suspended context returns zeros; that is not silence from the microphone.
+      if (context.state !== 'running') {
+        lastLoud.current = now;
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       analyser.getFloatTimeDomainData(samples);
       const next = levelOf(samples);
       if (now - painted > 60) {
@@ -67,6 +79,8 @@ export function MicMeter({ track, label }: { track?: MediaStreamTrack | null; la
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener('pointerdown', resume);
+      window.removeEventListener('keydown', resume);
       source.disconnect();
       void context.close().catch(() => undefined);
     };
