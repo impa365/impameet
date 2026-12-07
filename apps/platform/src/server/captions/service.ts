@@ -1,4 +1,9 @@
-import { translatedAudio, translatedCaptions, translationEnabled } from '@/lib/translation';
+import {
+  translatedAudio,
+  translatedCaptions,
+  translationEnabled,
+  TRANSLATION_TOPIC,
+} from '@/lib/translation';
 import type { TranslationVoice } from '@/lib/translation';
 import { roomAgents } from '../agents/service';
 import { audit } from '../audit';
@@ -13,8 +18,6 @@ import type { Room } from '../rooms/service';
 import { listTranslationVoices } from '../translation/voices';
 
 export const CAPTIONS_MODE = 'captions';
-/** The platform sends the room's live translation settings on this data topic. */
-export const TRANSLATION_TOPIC = 'impa.translation';
 
 const isCaptioner = (p: LiveParticipant) => p.isAgent && p.mode === CAPTIONS_MODE;
 
