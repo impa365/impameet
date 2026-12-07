@@ -6,7 +6,7 @@ import {
   isTrackReference,
   useTracks,
 } from '@livekit/components-react';
-import { type Participant, RoomEvent, Track } from 'livekit-client';
+import { type Participant, Track } from 'livekit-client';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { displayName } from '@/lib/a11y';
 import { useLocale } from '@/i18n/client';
@@ -29,13 +29,10 @@ export function useStudioState(): StudioState {
 
 /** Cameras and screen shares of everyone in the room, refreshed as people come and go. */
 export function useStudioTracks(): TrackReferenceOrPlaceholder[] {
-  return useTracks(
-    [
-      { source: Track.Source.Camera, withPlaceholder: true },
-      { source: Track.Source.ScreenShare, withPlaceholder: false },
-    ],
-    { updateOnlyOn: [RoomEvent.ActiveSpeakersChanged], onlySubscribed: false },
-  );
+  return useTracks([
+    { source: Track.Source.Camera, withPlaceholder: true },
+    { source: Track.Source.ScreenShare, withPlaceholder: false },
+  ]);
 }
 
 const cameraOf = (tracks: TrackReferenceOrPlaceholder[], identity: string) =>
@@ -227,6 +224,16 @@ export function StudioCanvas(props: {
   fadeKey?: string;
 }) {
   const { state, tracks } = props;
+  const [fade, setFade] = useState(false);
+  useEffect(() => {
+    if (!props.fadeKey) {
+      setFade(false);
+      return;
+    }
+    setFade(true);
+    const timer = window.setTimeout(() => setFade(false), 500);
+    return () => window.clearTimeout(timer);
+  }, [props.fadeKey]);
   const shape = layoutShape(state.layout);
   const people = state.stage
     .map((id) => cameraOf(tracks, id))
@@ -311,12 +318,7 @@ export function StudioCanvas(props: {
   const layers = sortedSources(state);
 
   return (
-    <div
-      key={props.fadeKey}
-      className={props.fill ? 'studio-canvas fill' : 'studio-canvas'}
-      style={style}
-      data-fade={props.fadeKey ? '' : undefined}
-    >
+    <div className={props.fill ? 'studio-canvas fill' : 'studio-canvas'} style={style}>
       {body}
       {layers.map((src) => (
         <SourceLayer key={src.id} source={src} />
@@ -329,6 +331,9 @@ export function StudioCanvas(props: {
         <div className={`studio-banner ${banner.style}`}>
           <span>{banner.text}</span>
         </div>
+      )}
+      {fade && props.fadeKey && (
+        <span key={props.fadeKey} className="studio-fade" aria-hidden onAnimationEnd={() => setFade(false)} />
       )}
     </div>
   );

@@ -21,6 +21,7 @@ function Stage() {
   const tracks = useStudioTracks();
   const connection = useConnectionState();
   const started = useRef(false);
+  const fadeKey = studio.transition === 'fade' ? JSON.stringify(program) : undefined;
   // Only Program is heard: people only in Preview stay out of the recording.
   const audio = useTracks([Track.Source.Microphone, Track.Source.ScreenShareAudio]).filter(
     (t) =>
@@ -42,7 +43,7 @@ function Stage() {
 
   return (
     <>
-      <StudioCanvas state={program} tracks={tracks} fill />
+      <StudioCanvas state={program} tracks={tracks} fill fadeKey={fadeKey} />
       {audio.filter(isTrackReference).map((t) => (
         <AudioTrack key={t.publication.trackSid} trackRef={t} />
       ))}

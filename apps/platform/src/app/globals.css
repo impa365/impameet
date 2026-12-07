@@ -1891,6 +1891,11 @@ code.record {
   pointer-events: none;
 }
 
+/* The studio has its own toolbar (live/recording); floating chips would cover the monitors. */
+.meet-chips.studio {
+  display: none;
+}
+
 .meet-board + .meet-chips {
   top: 58px;
 }
@@ -6452,13 +6457,48 @@ a.shell-user[aria-current='page'] {
 }
 
 @media (max-width: 900px) {
+  .studio-main.producer {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 16px;
+  }
+
+  .studio-desk-top {
+    flex: none;
+    height: auto;
+    padding-bottom: 4px;
+  }
+
   .studio-director {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) 6px minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .studio-split-v {
-    cursor: row-resize;
+    display: none;
+  }
+
+  .studio-monitor {
+    flex: none;
+  }
+
+  .studio-main.producer .studio-preview {
+    flex: none;
+    width: 100%;
+    min-height: 180px;
+    aspect-ratio: 16 / 9;
+  }
+
+  .studio-main.producer .studio-canvas {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .studio-desk-bottom {
+    flex: none;
+    overflow: visible;
   }
 }
 
@@ -6490,7 +6530,8 @@ a.shell-user[aria-current='page'] {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   min-height: 28px;
 }
 
@@ -6706,16 +6747,21 @@ a.shell-user[aria-current='page'] {
   }
 }
 
-.studio-canvas[data-fade] {
-  animation: studio-fade-in 0.45s ease;
+.studio-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  background: #000;
+  animation: studio-fade-black 0.45s ease-out forwards;
 }
 
-@keyframes studio-fade-in {
+@keyframes studio-fade-black {
   from {
-    opacity: 0.35;
+    opacity: 1;
   }
   to {
-    opacity: 1;
+    opacity: 0;
   }
 }
 
@@ -6791,6 +6837,33 @@ a.shell-user[aria-current='page'] {
 
 .studio-sources-panel {
   margin-bottom: 1.25rem;
+}
+
+.studio-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  margin: 4px 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.studio-tabs button {
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.studio-tabs button.on {
+  border-bottom-color: var(--brand);
+  color: var(--text);
 }
 
 .studio-presets {
@@ -7109,7 +7182,33 @@ a.shell-user[aria-current='page'] {
 .studio-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+.studio-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.studio-save.saved {
+  color: var(--success, #6dd58c);
+}
+
+.studio-save.saving,
+.studio-save.dirty {
+  color: var(--warning, #fdd663);
+}
+
+.studio-save.error {
+  color: var(--danger, #f2b8b5);
+}
+
+.studio-save .btn {
+  margin-left: 2px;
 }
 
 .live-dests {

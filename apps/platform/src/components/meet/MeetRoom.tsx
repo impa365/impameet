@@ -1252,6 +1252,13 @@ export function MeetRoom(props: {
                 onLive={live.view?.canLive || live.live ? () => openPanel('live') : undefined}
                 onAir={live.live !== null}
                 onError={notify}
+                recording={{
+                  canRecord: recording.canRecord,
+                  active: recording.recording,
+                  phase: recording.phase,
+                  busy: recording.busy,
+                  toggle: recording.toggle,
+                }}
               />
             ) : (
               <MeetStage />
@@ -1261,7 +1268,7 @@ export function MeetRoom(props: {
                 <WhiteboardPanel board={board} readOnly={!canDraw} onClose={() => setBoardOpen(false)} />
               </div>
             )}
-            <div className="meet-chips">
+            <div className={props.studio ? 'meet-chips studio' : 'meet-chips'}>
               {live.live && (
                 <span className="chip-rec">
                   <span className="rec-dot" aria-hidden /> {t('live.chip')}
