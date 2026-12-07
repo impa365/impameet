@@ -5,9 +5,11 @@ import { type RoomOptions, VideoPresets } from 'livekit-client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import { audioCaptureOptions } from '@/lib/audio-prefs';
 import type { ParticipantTier } from '@/lib/audience';
 import { SPEECH_LANG } from '@/lib/assisted-join';
 import type { RoomTranslation } from '@/lib/translation';
+import { useAudioPrefs } from '@/lib/use-audio-prefs';
 import { ApiError, api } from './api';
 import { MeetPrejoin } from './meet/MeetPrejoin';
 import { MeetRoom, type RoomPolicies } from './meet/MeetRoom';
@@ -52,6 +54,7 @@ export function MeetingRoom(props: {
   const [ticket, setTicket] = useState<LobbyTicket | null>(null);
   const [breakout, setBreakout] = useState(0);
   const [joining, setJoining] = useState(false);
+  const [audioPrefs] = useAudioPrefs();
   const switching = useRef(false);
   /** Came in through the guided entry: the waiting room also speaks what happens. */
   const assistedRef = useRef(false);
@@ -155,10 +158,10 @@ export function MeetingRoom(props: {
         deviceId: choices?.videoDeviceId || undefined,
         resolution: VideoPresets.h720.resolution,
       },
-      audioCaptureDefaults: { deviceId: choices?.audioDeviceId || undefined },
+      audioCaptureDefaults: audioCaptureOptions(audioPrefs, choices?.audioDeviceId),
       publishDefaults: { simulcast: true, videoSimulcastLayers: [VideoPresets.h360, VideoPresets.h180] },
     }),
-    [choices],
+    [choices, audioPrefs],
   );
 
   if (left) {

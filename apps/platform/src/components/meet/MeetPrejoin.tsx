@@ -6,17 +6,20 @@ import {
   usePersistentUserChoices,
   usePreviewTracks,
 } from '@livekit/components-react';
-import { type LocalVideoTrack, Track, VideoPresets } from 'livekit-client';
+import { type LocalAudioTrack, type LocalVideoTrack, Track, VideoPresets } from 'livekit-client';
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
 import { A11Y_STORAGE_KEY, parseA11yPrefs } from '@/lib/a11y';
+import { audioCaptureOptions } from '@/lib/audio-prefs';
 import { wantsAssistance } from '@/lib/assisted-join';
+import { useAudioPrefs } from '@/lib/use-audio-prefs';
 import { DEFAULT_WAKE_WORD } from '@/lib/voice-commands';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { PwaInstall } from '../PwaInstall';
 import { Icon } from '../ui/Icon';
 import { AssistedJoin } from './AssistedJoin';
 import { avatarColor, initial } from './Avatar';
+import { MicMeter } from './MicMeter';
 
 const IN_APP = /FBAN|FBAV|Instagram|Line|WhatsApp|Twitter|LinkedIn|Snapchat|TikTok/i;
 
@@ -60,6 +63,7 @@ export function MeetPrejoin(props: {
   onJoin: (choices: LocalUserChoices, assisted: boolean) => void;
 }) {
   const t = useT();
+  const [audioPrefs] = useAudioPrefs();
   const [assisted, setAssisted] = useState(false);
   // The saved choices live in this browser: rendering them on the server would show stale
   // microphone and camera states (hydration keeps the server's attributes).
@@ -97,9 +101,7 @@ export function MeetPrejoin(props: {
 
   const options = useMemo(
     () => ({
-      audio: audioEnabled
-        ? { deviceId: audioDeviceId === 'default' ? undefined : audioDeviceId || undefined }
-        : false,
+      audio: audioEnabled ? audioCaptureOptions(audioPrefs, audioDeviceId) : false,
       video: videoEnabled
         ? {
             deviceId: videoDeviceId === 'default' ? undefined : videoDeviceId || undefined,
@@ -107,7 +109,7 @@ export function MeetPrejoin(props: {
           }
         : false,
     }),
-    [audioEnabled, videoEnabled, audioDeviceId, videoDeviceId],
+    [audioEnabled, videoEnabled, audioDeviceId, videoDeviceId, audioPrefs],
   );
   const onError = useMemo(
     () => (err: Error) => setMediaError(err.name === 'NotAllowedError' ? 'blocked' : 'failed'),
@@ -115,6 +117,7 @@ export function MeetPrejoin(props: {
   );
   const tracks = usePreviewTracks(options, onError);
   const videoTrack = tracks?.find((t) => t.kind === Track.Kind.Video) as LocalVideoTrack | undefined;
+  const audioTrack = tracks?.find((t) => t.kind === Track.Kind.Audio) as LocalAudioTrack | undefined;
 
   useEffect(() => {
     if (!video.current || !videoTrack) return;
@@ -246,6 +249,7 @@ export function MeetPrejoin(props: {
             onChange={setVideoDeviceId}
           />
         </div>
+        {audioEnabled && <MicMeter track={audioTrack?.mediaStreamTrack} />}
         {mediaError && (
           <div className="media-error" role="alert">
             <p className="error">

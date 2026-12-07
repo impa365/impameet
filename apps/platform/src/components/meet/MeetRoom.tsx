@@ -4,17 +4,20 @@ import {
   ConnectionStateToast,
   RoomAudioRenderer,
   StartAudio,
+  useConnectionState,
   useLocalParticipant,
   useMediaDeviceSelect,
   useParticipants,
   useRoomContext,
   useIsSpeaking,
 } from '@livekit/components-react';
-import { type Participant, ParticipantEvent, RoomEvent, Track } from 'livekit-client';
+import { ConnectionState, type Participant, ParticipantEvent, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type T, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
 import { resolvePanelTheme } from '@/lib/a11y';
+import { audioCaptureOptions, isPushToTalkKey } from '@/lib/audio-prefs';
+import { useAudioPrefs } from '@/lib/use-audio-prefs';
 import {
   canAsk,
   type ChatPolicy,
@@ -295,6 +298,8 @@ export function MeetRoom(props: {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
   const localSpeaking = useIsSpeaking(localParticipant);
+  const connectionState = useConnectionState();
+  const [audioPrefs] = useAudioPrefs();
 
   // The hand is a LiveKit attribute; keep the button in sync with the server's value.
   useEffect(() => {
@@ -496,8 +501,9 @@ export function MeetRoom(props: {
 
   // The captions worker reads this attribute and translates only the languages viewers asked for.
   // Participants cannot write their own attributes, so the server writes this one for us.
+  // Wait for the connection: the server only accepts it after the participant is in the room.
   useEffect(() => {
-    if (translationLanguages.length === 0) return;
+    if (translationLanguages.length === 0 || connectionState !== ConnectionState.Connected) return;
     void api(`/api/rooms/${encodeURIComponent(props.slug)}/caption-language`, {
       method: 'POST',
       body: { token: props.token, language: effectiveCaptionLanguage },
@@ -507,11 +513,11 @@ export function MeetRoom(props: {
     } catch {
       // Private mode or a full quota: the choice just will not persist.
     }
-  }, [translationLanguages.length, effectiveCaptionLanguage, props.slug, props.token]);
+  }, [translationLanguages.length, effectiveCaptionLanguage, props.slug, props.token, connectionState]);
 
   // The speaker can pick their own dubbing voice; listeners are never shown this selector.
   useEffect(() => {
-    if (voiceOptions.length === 0) return;
+    if (voiceOptions.length === 0 || connectionState !== ConnectionState.Connected) return;
     void api(`/api/rooms/${encodeURIComponent(props.slug)}/translation-voice`, {
       method: 'POST',
       body: { token: props.token, voiceId: effectiveSpeakerVoice },
@@ -521,7 +527,7 @@ export function MeetRoom(props: {
     } catch {
       // Private mode or a full quota: the choice just will not persist.
     }
-  }, [effectiveSpeakerVoice, props.slug, props.token, voiceOptions.length]);
+  }, [effectiveSpeakerVoice, props.slug, props.token, voiceOptions.length, connectionState]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
   const workspace = useWorkspace(room);
@@ -992,6 +998,84 @@ export function MeetRoom(props: {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [panel, shortcutsOpen, openPanel, togglePanel, toggleHand, whoIsSpeaking, summary]);
+
+  // Keep the screen awake during the call: phones otherwise lock while people listen.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.wakeLock) return;
+    let sentinel: WakeLockSentinel | null = null;
+    let stopped = false;
+    const acquire = () => {
+      if (stopped || sentinel || document.visibilityState !== 'visible') return;
+      void navigator.wakeLock
+        .request('screen')
+        .then((lock) => {
+          if (stopped) {
+            void lock.release().catch(() => undefined);
+            return;
+          }
+          sentinel = lock;
+          lock.addEventListener('release', () => {
+            sentinel = null;
+          });
+        })
+        .catch(() => undefined);
+    };
+    acquire();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') acquire();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      void sentinel?.release().catch(() => undefined);
+    };
+  }, []);
+
+  // Push-to-talk: hold Space to open the microphone, release to mute again.
+  const pttHeld = useRef(false);
+  const pttWasEnabled = useRef(false);
+  useEffect(() => {
+    if (!audioPrefs.pushToTalk) return;
+    const canTalk = () => !micBlocked && policies.audio && localParticipant.permissions?.canPublish !== false;
+    const release = () => {
+      if (!pttHeld.current) return;
+      pttHeld.current = false;
+      if (!pttWasEnabled.current) {
+        void localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      }
+    };
+    const down = (e: KeyboardEvent) => {
+      if (!isPushToTalkKey(e) || e.defaultPrevented || pttHeld.current) return;
+      const focused = document.activeElement as HTMLElement | null;
+      if (focused?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(focused?.tagName ?? '')) {
+        return;
+      }
+      // A dialog owns the keyboard while it is open (shortcuts, settings, confirmations).
+      if (document.querySelector('[role="dialog"]')) return;
+      if (!canTalk()) return;
+      pttHeld.current = true;
+      pttWasEnabled.current = localParticipant.isMicrophoneEnabled;
+      e.preventDefault();
+      if (!pttWasEnabled.current) {
+        void localParticipant.setMicrophoneEnabled(true, audioCaptureOptions(audioPrefs)).catch(() => {
+          pttHeld.current = false;
+        });
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space') release();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', release);
+      release();
+    };
+  }, [audioPrefs, micBlocked, policies.audio, localParticipant]);
 
   // Overlay only: whether the meeting is transcribed is the room's autoTranscript policy.
   const captionsControl = {
