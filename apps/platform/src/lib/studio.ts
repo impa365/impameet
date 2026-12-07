@@ -6,7 +6,7 @@
 export const STUDIO_LAYOUTS = ['solo', 'grid', 'leader', 'screen', 'pip'] as const;
 export type StudioLayout = (typeof STUDIO_LAYOUTS)[number];
 
-export const STUDIO_SOURCE_TYPES = ['browser', 'image', 'text', 'clock'] as const;
+export const STUDIO_SOURCE_TYPES = ['browser', 'image', 'video', 'text', 'clock'] as const;
 export type StudioSourceType = (typeof STUDIO_SOURCE_TYPES)[number];
 export const STUDIO_CLOCK_FORMATS = ['time', 'seconds', 'date'] as const;
 export type StudioClockFormat = (typeof STUDIO_CLOCK_FORMATS)[number];
@@ -62,9 +62,20 @@ export interface StudioImageSource extends StudioSourceBase {
   url: string;
 }
 
+export interface StudioVideoSource extends StudioSourceBase {
+  type: 'video';
+  url: string;
+  loop: boolean;
+  muted: boolean;
+  fit: 'contain' | 'cover';
+}
+
 export interface StudioTextSource extends StudioSourceBase {
   type: 'text';
   text: string;
+  /** Plain text box, or a news-style lower third with a second line. */
+  variant: 'plain' | 'lower';
+  subtext: string;
   color: string;
   background: string;
   align: 'left' | 'center' | 'right';
@@ -80,7 +91,12 @@ export interface StudioClockSource extends StudioSourceBase {
   size: number;
 }
 
-export type StudioSource = StudioBrowserSource | StudioImageSource | StudioTextSource | StudioClockSource;
+export type StudioSource =
+  | StudioBrowserSource
+  | StudioImageSource
+  | StudioVideoSource
+  | StudioTextSource
+  | StudioClockSource;
 
 /** Layout + people + overlays for one scene (what the canvas draws). */
 export interface StudioSceneBody {
@@ -193,16 +209,18 @@ export const SOURCE_PRESETS: {
     build: () => ({
       id: newId('src'),
       type: 'text',
-      name: 'Lower third',
-      text: 'Nome · Cargo',
+      name: 'GC de jornal',
+      text: 'Nome do convidado',
+      variant: 'lower',
+      subtext: 'Cargo · Cidade',
       color: '#ffffff',
-      background: '#2563ebcc',
+      background: '#0f172ad9',
       align: 'left',
       size: 28,
       visible: true,
       z: 15,
       opacity: 1,
-      box: { x: 4, y: 72, w: 45, h: 14 },
+      box: { x: 4, y: 70, w: 52, h: 18 },
     }),
   },
   {
@@ -217,6 +235,23 @@ export const SOURCE_PRESETS: {
       z: 12,
       opacity: 1,
       box: { x: 72, y: 62, w: 22, h: 28 },
+    }),
+  },
+  {
+    id: 'video',
+    labelKey: 'studio.preset.video',
+    build: () => ({
+      id: newId('src'),
+      type: 'video',
+      name: 'Vídeo / B-roll',
+      url: 'https://',
+      loop: true,
+      muted: true,
+      fit: 'cover',
+      visible: true,
+      z: 18,
+      opacity: 1,
+      box: { x: 20, y: 20, w: 60, h: 50 },
     }),
   },
   {
@@ -297,6 +332,28 @@ function parseSource(raw: unknown): StudioSource | null {
     if (!url) return null;
     return { ...base, type: 'image', url };
   }
+  if (d.type === 'video') {
+    const url = safeHttps(typeof d.url === 'string' ? d.url : '');
+    if (!url && typeof d.url === 'string' && d.url.trim().startsWith('https://')) {
+      return {
+        ...base,
+        type: 'video',
+        url: d.url.trim().slice(0, MAX_SOURCE_URL),
+        loop: d.loop !== false,
+        muted: d.muted !== false,
+        fit: d.fit === 'contain' ? 'contain' : 'cover',
+      };
+    }
+    if (!url) return null;
+    return {
+      ...base,
+      type: 'video',
+      url,
+      loop: d.loop !== false,
+      muted: d.muted !== false,
+      fit: d.fit === 'contain' ? 'contain' : 'cover',
+    };
+  }
   if (d.type === 'text') {
     const content = text(d.text, MAX_SOURCE_TEXT);
     if (!content) return null;
@@ -308,6 +365,8 @@ function parseSource(raw: unknown): StudioSource | null {
       ...base,
       type: 'text',
       text: content,
+      variant: d.variant === 'lower' ? 'lower' : 'plain',
+      subtext: text(d.subtext, 120),
       color,
       background,
       align,

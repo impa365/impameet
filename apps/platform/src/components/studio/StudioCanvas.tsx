@@ -159,8 +159,47 @@ function SourceLayer({ source }: { source: StudioSource }) {
       </div>
     );
   }
+  if (source.type === 'video') {
+    const ready = source.url.startsWith('https://') && source.url.length > 8;
+    return (
+      <div className="studio-source video" style={box}>
+        {ready ? (
+          <video
+            src={source.url}
+            autoPlay
+            loop={source.loop}
+            muted={source.muted}
+            playsInline
+            preload="auto"
+            style={{ objectFit: source.fit }}
+          />
+        ) : (
+          <span className="studio-source-placeholder">{source.name}</span>
+        )}
+      </div>
+    );
+  }
   if (source.type === 'clock') {
     return <ClockLayer source={source} box={box} />;
+  }
+  if (source.variant === 'lower') {
+    return (
+      <div
+        className="studio-source text lower"
+        style={{
+          ...box,
+          color: source.color,
+          background: source.background,
+          textAlign: source.align,
+          fontSize: `clamp(12px, ${source.size * 0.12}cqw, ${source.size}px)`,
+        }}
+      >
+        <span className="studio-lower-copy">
+          <strong>{source.text}</strong>
+          {source.subtext && <small>{source.subtext}</small>}
+        </span>
+      </div>
+    );
   }
   return (
     <div

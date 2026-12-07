@@ -408,8 +408,24 @@ const studioSource = z.discriminatedUnion('type', [
   z
     .object({
       ...studioSourceBase,
+      type: z.literal('video'),
+      url: z
+        .string()
+        .trim()
+        .max(2000)
+        .refine((v) => v.startsWith('https://'), 'Use um endereço https://'),
+      loop: z.boolean(),
+      muted: z.boolean(),
+      fit: z.enum(['contain', 'cover']),
+    })
+    .strict(),
+  z
+    .object({
+      ...studioSourceBase,
       type: z.literal('text'),
       text: z.string().trim().min(1).max(500),
+      variant: z.enum(['plain', 'lower']),
+      subtext: z.string().trim().max(120),
       color: z.string().regex(/^#[0-9a-fA-F]{6,8}$/),
       background: z.string().regex(/^#[0-9a-fA-F]{6,8}$/),
       align: z.enum(['left', 'center', 'right']),

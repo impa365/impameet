@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { studioStateInput } from '@/server/validation';
 import {
   EMPTY_STUDIO,
   MAX_ON_STAGE,
@@ -105,24 +106,26 @@ describe('studio stage', () => {
     expect(layoutShape('pip').screenFirst).toBe(true);
   });
 
-  it('keeps browser/image/text/clock sources and copies them on go-live', () => {
+  it('keeps browser/image/video/text/clock sources and copies them on go-live', () => {
     let state = parseStudio({});
     const browser = SOURCE_PRESETS.find((p) => p.id === 'livepix')!.build();
     const lower = SOURCE_PRESETS.find((p) => p.id === 'lower')!.build();
+    const video = SOURCE_PRESETS.find((p) => p.id === 'video')!.build();
     const clock = SOURCE_PRESETS.find((p) => p.id === 'clock')!.build();
     state = addSourceToPreview(state, browser);
     state = addSourceToPreview(state, lower);
+    state = addSourceToPreview(state, video);
     state = addSourceToPreview(state, clock);
-    expect(previewScene(state).sources).toHaveLength(3);
+    expect(previewScene(state).sources).toHaveLength(4);
     expect(programScene(state).sources).toHaveLength(0);
 
     state = cutPreviewToProgram(state);
-    expect(programScene(state).sources).toHaveLength(3);
+    expect(programScene(state).sources).toHaveLength(4);
     expect(
       programScene(state)
         .sources.map((s) => s.type)
         .sort(),
-    ).toEqual(['browser', 'clock', 'text']);
+    ).toEqual(['browser', 'clock', 'text', 'video']);
 
     state = updateSourceInPreview(state, lower.id, { visible: false, text: 'Convidado' });
     expect(previewScene(state).sources.find((s) => s.id === lower.id)).toMatchObject({
@@ -132,8 +135,52 @@ describe('studio stage', () => {
     expect(programScene(state).sources.find((s) => s.id === lower.id)?.visible).toBe(true);
 
     state = removeSourceFromPreview(state, browser.id);
-    expect(previewScene(state).sources).toHaveLength(2);
+    expect(previewScene(state).sources).toHaveLength(3);
     expect(sortedSources(previewScene(state)).every((s) => s.visible)).toBe(true);
+  });
+
+  it('keeps video framing and the news lower third fields', () => {
+    let state = parseStudio({});
+    const video = SOURCE_PRESETS.find((p) => p.id === 'video')!.build();
+    const lower = SOURCE_PRESETS.find((p) => p.id === 'lower')!.build();
+    state = addSourceToPreview(state, video);
+    state = addSourceToPreview(state, lower);
+    expect(previewScene(state).sources.find((s) => s.type === 'video')).toMatchObject({
+      loop: true,
+      muted: true,
+      fit: 'cover',
+    });
+    expect(previewScene(state).sources.find((s) => s.type === 'text')).toMatchObject({
+      variant: 'lower',
+      subtext: 'Cargo · Cidade',
+    });
+
+    const parsed = parseStudio({
+      sources: [
+        { type: 'video', url: 'http://evil.test/a.mp4', name: 'bad' },
+        {
+          type: 'video',
+          url: 'https://cdn.test/a.mp4',
+          name: 'ok',
+          loop: false,
+          muted: false,
+          fit: 'contain',
+        },
+        { type: 'text', text: 'Nome', variant: 'lower', subtext: 'Cargo' },
+      ],
+    });
+    expect(programScene(parsed).sources).toHaveLength(2);
+    expect(programScene(parsed).sources[0]).toMatchObject({
+      type: 'video',
+      loop: false,
+      muted: false,
+      fit: 'contain',
+    });
+    expect(programScene(parsed).sources[1]).toMatchObject({
+      type: 'text',
+      variant: 'lower',
+      subtext: 'Cargo',
+    });
   });
 
   it('rejects non-https overlay URLs and keeps placeholders', () => {
@@ -253,8 +300,30 @@ describe('studio stage', () => {
     expect(formatClock('date', at, 'pt-BR').length).toBeGreaterThan(3);
   });
 
+  it('accepts video and lower-third sources through the studio save schema', () => {
+    let state = parseStudio({});
+    state = addSourceToPreview(state, SOURCE_PRESETS.find((p) => p.id === 'video')!.build());
+    state = addSourceToPreview(state, SOURCE_PRESETS.find((p) => p.id === 'lower')!.build());
+    const parsed = studioStateInput.parse(state);
+    const preview = parsed.scenes.find((s) => s.id === state.previewId)!;
+    expect(preview.sources.map((s) => s.type).sort()).toEqual(['text', 'video']);
+    const video = preview.sources.find((s) => s.type === 'video');
+    expect(video).toMatchObject({ loop: true, muted: true, fit: 'cover' });
+    expect(preview.sources.find((s) => s.type === 'text')).toMatchObject({
+      variant: 'lower',
+      subtext: 'Cargo · Cidade',
+    });
+  });
+
   it('exposes ready-made presets', () => {
-    expect(SOURCE_PRESETS.map((p) => p.id).sort()).toEqual(['alert', 'clock', 'livepix', 'lower', 'qr']);
+    expect(SOURCE_PRESETS.map((p) => p.id).sort()).toEqual([
+      'alert',
+      'clock',
+      'livepix',
+      'lower',
+      'qr',
+      'video',
+    ]);
     for (const p of SOURCE_PRESETS) {
       const src = p.build();
       expect(src.id).toBeTruthy();

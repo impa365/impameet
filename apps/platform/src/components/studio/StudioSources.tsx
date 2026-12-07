@@ -10,6 +10,7 @@ import {
   type StudioClockSource,
   type StudioImageSource,
   type StudioTextSource,
+  type StudioVideoSource,
 } from '@/lib/studio';
 import { Icon } from '../ui/Icon';
 import type { StudioControl } from './StudioRoom';
@@ -17,6 +18,7 @@ import type { StudioControl } from './StudioRoom';
 const TYPE_LABEL: Record<StudioSource['type'], MessageKey> = {
   browser: 'studio.sources.browser',
   image: 'studio.sources.image',
+  video: 'studio.sources.video',
   text: 'studio.sources.text',
   clock: 'studio.sources.clock',
 };
@@ -151,8 +153,69 @@ function SourceEditor(props: { source: StudioSource; onChange: (patch: Partial<S
           />
         </label>
       )}
+      {source.type === 'video' && (
+        <>
+          <label>
+            {t('studio.sources.videoUrl')}
+            <input
+              className="field"
+              type="url"
+              value={(source as StudioVideoSource).url}
+              placeholder="https://…"
+              onChange={(e) => onChange({ url: e.target.value } as Partial<StudioVideoSource>)}
+            />
+          </label>
+          <p className="muted small-print">{t('studio.sources.videoHelp')}</p>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={(source as StudioVideoSource).loop}
+              onChange={(e) => onChange({ loop: e.target.checked } as Partial<StudioVideoSource>)}
+            />
+            <span>{t('studio.sources.loop')}</span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={(source as StudioVideoSource).muted}
+              onChange={(e) => onChange({ muted: e.target.checked } as Partial<StudioVideoSource>)}
+            />
+            <span>{t('studio.sources.muteVideo')}</span>
+          </label>
+          <label>
+            {t('studio.sources.fit')}
+            <select
+              className="field"
+              value={(source as StudioVideoSource).fit}
+              onChange={(e) =>
+                onChange({
+                  fit: e.target.value as StudioVideoSource['fit'],
+                } as Partial<StudioVideoSource>)
+              }
+            >
+              <option value="cover">{t('studio.sources.fitCover')}</option>
+              <option value="contain">{t('studio.sources.fitContain')}</option>
+            </select>
+          </label>
+        </>
+      )}
       {source.type === 'text' && (
         <>
+          <label>
+            {t('studio.sources.variant')}
+            <select
+              className="field"
+              value={(source as StudioTextSource).variant}
+              onChange={(e) =>
+                onChange({
+                  variant: e.target.value as StudioTextSource['variant'],
+                } as Partial<StudioTextSource>)
+              }
+            >
+              <option value="plain">{t('studio.sources.variantPlain')}</option>
+              <option value="lower">{t('studio.sources.variantLower')}</option>
+            </select>
+          </label>
           <label>
             {t('studio.sources.body')}
             <textarea
@@ -162,6 +225,16 @@ function SourceEditor(props: { source: StudioSource; onChange: (patch: Partial<S
               onChange={(e) => onChange({ text: e.target.value } as Partial<StudioTextSource>)}
             />
           </label>
+          {(source as StudioTextSource).variant === 'lower' && (
+            <label>
+              {t('studio.sources.subtext')}
+              <input
+                className="field"
+                value={(source as StudioTextSource).subtext}
+                onChange={(e) => onChange({ subtext: e.target.value } as Partial<StudioTextSource>)}
+              />
+            </label>
+          )}
           <TextLook
             color={(source as StudioTextSource).color}
             background={(source as StudioTextSource).background}
