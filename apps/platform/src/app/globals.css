@@ -6494,6 +6494,35 @@ a.shell-user[aria-current='page'] {
   min-height: 28px;
 }
 
+@media (max-width: 760px) {
+  .studio-monitor-head {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .studio-monitor-head > small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .studio-monitor-head .btn {
+    flex: none;
+    gap: 0;
+    padding: 6px 8px;
+    font-size: 0;
+  }
+
+  .studio-monitor-head .studio-transition {
+    flex: none;
+    max-width: 86px;
+  }
+
+  .studio-monitor-head .icon-btn {
+    flex: none;
+  }
+}
+
 .studio-pill {
   font-size: 10px;
   font-weight: 700;
