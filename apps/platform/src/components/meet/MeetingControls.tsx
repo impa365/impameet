@@ -21,6 +21,7 @@ interface Controls {
   chatPolicy: ChatPolicy;
   publishPolicy: PublishPolicy;
   qaPolicy: QaPolicy;
+  locked: boolean;
   thinkingSound: boolean;
   agentActions: boolean;
   autoTranscript: boolean;
@@ -86,6 +87,25 @@ export function MeetingControls(props: {
   return (
     <div className="room-settings">
       <p className="muted small-print">{t('room.controls.intro')}</p>
+      <fieldset className="group" disabled={busy}>
+        <legend>{t('dashboard.roomSettings.accessLegend')}</legend>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={controls.locked}
+            onChange={(e) =>
+              void change(
+                { locked: e.target.checked },
+                t(e.target.checked ? 'dashboard.roomSettings.lockOn' : 'dashboard.roomSettings.lockOff'),
+              )
+            }
+          />
+          <span>
+            {t('dashboard.roomSettings.lockRoom')}
+            <small>{t('dashboard.roomSettings.lockRoomHint')}</small>
+          </span>
+        </label>
+      </fieldset>
       <fieldset className="group" disabled={busy}>
         <legend>{t('dashboard.roomSettings.permissions')}</legend>
         <label className="field-row">

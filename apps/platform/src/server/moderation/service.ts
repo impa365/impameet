@@ -146,6 +146,8 @@ export interface MeetingControls {
   chatPolicy?: 'everyone' | 'members' | 'speakers' | 'moderators' | 'off';
   publishPolicy?: 'everyone' | 'speakers' | 'moderators' | 'off';
   qaPolicy?: 'off' | 'everyone' | 'members';
+  /** No new participant joins while true; people already inside stay. */
+  locked?: boolean;
   thinkingSound?: boolean;
   agentActions?: boolean;
   autoTranscript?: boolean;
@@ -215,6 +217,7 @@ export async function setMeetingControls(
       chat_policy = coalesce(${patch.chatPolicy ?? null}::text, chat_policy),
       publish_policy = coalesce(${patch.publishPolicy ?? null}::text, publish_policy),
       qa_policy = coalesce(${patch.qaPolicy ?? null}::text, qa_policy),
+      locked = coalesce(${patch.locked ?? null}::boolean, locked),
       thinking_sound = coalesce(${patch.thinkingSound ?? null}::boolean, thinking_sound),
       agent_actions = coalesce(${patch.agentActions ?? null}::boolean, agent_actions),
       auto_transcript = coalesce(${patch.autoTranscript ?? null}::boolean, auto_transcript),
@@ -224,6 +227,12 @@ export async function setMeetingControls(
       allow_screen = coalesce(${patch.allowScreen ?? null}::boolean, allow_screen),
       chat_images = coalesce(${patch.chatImages ?? null}::boolean, chat_images)
     where id = ${room.id}`;
+  if (patch.locked === true) {
+    // Anyone still waiting at the door would otherwise be admitted by a moderator out of habit.
+    await sql`
+      update lobby_requests set status = 'denied', decided_at = now()
+      where room_id = ${room.id} and status = 'pending'`;
+  }
   await audit(sql, {
     tenantId: room.tenantId,
     actorId: who.userId,

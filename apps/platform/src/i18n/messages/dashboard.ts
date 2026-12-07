@@ -130,6 +130,10 @@ export default defineMessages(
       accessLegend: 'Acesso à sala',
       accessNote:
         'Quem pede para participar aparece para os moderadores na reunião. Dono da sala, administradores e gestores sempre entram.',
+      lockRoom: 'Trancar a sala',
+      lockRoomHint: 'Ninguém novo entra enquanto a sala estiver trancada. Quem já está na reunião continua.',
+      lockOn: 'Sala trancada. Ninguém novo entra até você destrancar.',
+      lockOff: 'Sala destrancada.',
       invitesLabel: 'Convidados com entrada direta',
       invitesHint: 'Um e-mail por linha. Vale para a sala restrita.',
       invitesPlaceholder: 'ana@empresa.com',
@@ -496,6 +500,10 @@ export default defineMessages(
         accessLegend: 'Room access',
         accessNote:
           'Requests to join are shown to the meeting moderators. The room owner, admins and managers can always join.',
+        lockRoom: 'Lock the room',
+        lockRoomHint: 'Nobody new can join while the room is locked. People already in the meeting stay.',
+        lockOn: 'Room locked. Nobody new can join until you unlock it.',
+        lockOff: 'Room unlocked.',
         invitesLabel: 'Guests who join directly',
         invitesHint: 'One email per line. Applies to restricted rooms.',
         invitesPlaceholder: 'ana@company.com',
@@ -861,6 +869,11 @@ export default defineMessages(
         accessLegend: 'Acceso a la sala',
         accessNote:
           'Las solicitudes para unirse aparecen a los moderadores en la reunión. El dueño de la sala, los administradores y los gestores siempre entran.',
+        lockRoom: 'Bloquear la sala',
+        lockRoomHint:
+          'Nadie nuevo entra mientras la sala esté bloqueada. Quien ya está en la reunión permanece.',
+        lockOn: 'Sala bloqueada. Nadie nuevo entra hasta que la desbloquees.',
+        lockOff: 'Sala desbloqueada.',
         invitesLabel: 'Invitados con entrada directa',
         invitesHint: 'Un correo por línea. Se aplica a la sala restringida.',
         invitesPlaceholder: 'ana@empresa.com',

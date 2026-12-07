@@ -498,6 +498,7 @@ export const meetingControlsInput = z
     chatPolicy,
     publishPolicy,
     qaPolicy,
+    locked: z.boolean(),
     thinkingSound: z.boolean(),
     agentActions: z.boolean(),
     autoTranscript: z.boolean(),
