@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { studioStateInput } from '@/server/validation';
 import {
   EMPTY_STUDIO,
   MAX_ON_STAGE,
@@ -297,6 +298,21 @@ describe('studio stage', () => {
     expect(formatClock('time', at, 'en-US')).toMatch(/\d/);
     expect(formatClock('seconds', at, 'pt-BR')).toMatch(/\d/);
     expect(formatClock('date', at, 'pt-BR').length).toBeGreaterThan(3);
+  });
+
+  it('accepts video and lower-third sources through the studio save schema', () => {
+    let state = parseStudio({});
+    state = addSourceToPreview(state, SOURCE_PRESETS.find((p) => p.id === 'video')!.build());
+    state = addSourceToPreview(state, SOURCE_PRESETS.find((p) => p.id === 'lower')!.build());
+    const parsed = studioStateInput.parse(state);
+    const preview = parsed.scenes.find((s) => s.id === state.previewId)!;
+    expect(preview.sources.map((s) => s.type).sort()).toEqual(['text', 'video']);
+    const video = preview.sources.find((s) => s.type === 'video');
+    expect(video).toMatchObject({ loop: true, muted: true, fit: 'cover' });
+    expect(preview.sources.find((s) => s.type === 'text')).toMatchObject({
+      variant: 'lower',
+      subtext: 'Cargo · Cidade',
+    });
   });
 
   it('exposes ready-made presets', () => {
