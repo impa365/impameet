@@ -31,7 +31,7 @@ import {
   type RoomTranslation,
   parseTranslationPayload,
   translatedAudio,
-  translatedCaptions,
+  translationEnabled,
 } from '@/lib/translation';
 import { BackgroundPanel, useBackground } from '../BackgroundMenu';
 import { BreakoutsView, useBreakouts } from '../Breakouts';
@@ -469,9 +469,9 @@ export function MeetRoom(props: {
   );
   const board = useWhiteboard(room, mayDraw, onBoardChange);
   const insights = useInsights(room, participants);
-  const captionLanguages = translatedCaptions(translation.mode) ? translation.languages : [];
+  const translationLanguages = translationEnabled(translation.mode) ? translation.languages : [];
   const captionLanguageOffered =
-    captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
+    captionLanguage === 'original' || (translationLanguages as readonly string[]).includes(captionLanguage);
   const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
   const voiceOptions =
     translatedAudio(translation.mode) && translation.engine === 'fish'
@@ -497,7 +497,7 @@ export function MeetRoom(props: {
   // The captions worker reads this attribute and translates only the languages viewers asked for.
   // Participants cannot write their own attributes, so the server writes this one for us.
   useEffect(() => {
-    if (captionLanguages.length === 0) return;
+    if (translationLanguages.length === 0) return;
     void api(`/api/rooms/${encodeURIComponent(props.slug)}/caption-language`, {
       method: 'POST',
       body: { token: props.token, language: effectiveCaptionLanguage },
@@ -507,7 +507,7 @@ export function MeetRoom(props: {
     } catch {
       // Private mode or a full quota: the choice just will not persist.
     }
-  }, [captionLanguages.length, effectiveCaptionLanguage, props.slug, props.token]);
+  }, [translationLanguages.length, effectiveCaptionLanguage, props.slug, props.token]);
 
   // The speaker can pick their own dubbing voice; listeners are never shown this selector.
   useEffect(() => {
@@ -1006,7 +1006,7 @@ export function MeetRoom(props: {
       if (captionerRunning) setCaptionsShown(!captionsShown);
     },
     language: effectiveCaptionLanguage,
-    languages: captionLanguages.map((language) => ({
+    languages: translationLanguages.map((language) => ({
       value: language,
       label: TRANSLATION_LANGUAGE_LABEL[language],
     })),

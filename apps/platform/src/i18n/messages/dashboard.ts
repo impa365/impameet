@@ -209,7 +209,7 @@ export default defineMessages(
       mediaUpdated: 'Mídia da sala atualizada.',
       translationLegend: 'Tradução ao vivo',
       translationHint:
-        'Uma única engine por sala. Cada pessoa escolhe o idioma que quer ler; na dublagem, quem fala escolhe a própria voz.',
+        'Uma única engine por sala. Cada pessoa escolhe o idioma que quer ler; na dublagem, quem fala escolhe a própria voz. A dublagem usa a voz do assistente de IA da sala; sem um assistente com voz, use legendas.',
       translationMode: 'Tradução',
       translationModeOff: 'Desligada',
       translationModeCaptions: 'Legendas traduzidas',
@@ -568,7 +568,7 @@ export default defineMessages(
         mediaUpdated: 'Room media updated.',
         translationLegend: 'Live translation',
         translationHint:
-          'One engine per room. Each person chooses the language they want to read; for dubbing, speakers choose their own voice.',
+          'One engine per room. Each person chooses the language they want to read; for dubbing, speakers choose their own voice. Dubbing uses the room AI assistant’s voice; without an assistant with a voice, use captions.',
         translationMode: 'Translation',
         translationModeOff: 'Off',
         translationModeCaptions: 'Translated captions',
@@ -926,7 +926,7 @@ export default defineMessages(
         mediaUpdated: 'Medios de la sala actualizados.',
         translationLegend: 'Traducción en vivo',
         translationHint:
-          'Un solo motor por sala. Cada persona elige el idioma que quiere leer; en el doblaje, quien habla elige su propia voz.',
+          'Un solo motor por sala. Cada persona elige el idioma que quiere leer; en el doblaje, quien habla elige su propia voz. El doblaje usa la voz del asistente de IA de la sala; sin un asistente con voz, usa subtítulos.',
         translationMode: 'Traducción',
         translationModeOff: 'Desactivada',
         translationModeCaptions: 'Subtítulos traducidos',
