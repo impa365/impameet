@@ -14,6 +14,7 @@ import { KnowledgeTab } from './KnowledgeTab';
 import { LiveTab } from './LiveTab';
 import { RolesTab } from './RolesTab';
 import { TranslationTab } from './TranslationTab';
+import { TranscriptionTab } from './TranscriptionTab';
 import type { AdminTab } from './tabs';
 import { UsersTab } from './UsersTab';
 
@@ -30,6 +31,7 @@ export function AdminPanel(props: {
     <>
       {tab === 'agents' && <AgentsTab />}
       {tab === 'translation' && <TranslationTab />}
+      {tab === 'transcription' && <TranscriptionTab />}
       {tab === 'knowledge' && <KnowledgeTab />}
       {tab === 'integrations' && <IntegrationsTab />}
       {tab === 'users' && <UsersTab role={props.role} selfId={props.selfId} />}

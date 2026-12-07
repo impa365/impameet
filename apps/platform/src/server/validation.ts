@@ -539,6 +539,14 @@ export const chatMessageInput = z
   })
   .strict();
 
+/** The organization's transcription account (an existing speech integration and model). */
+export const transcriptionSettingsInput = z
+  .object({
+    integrationId: z.string().uuid().nullable(),
+    model: z.string().trim().min(1).max(100).nullable(),
+  })
+  .strict();
+
 export const agentChatInput = z
   .object({
     /** `<tenant>.<slug>` (a breakout adds `~N`); the message belongs to the main meeting. */

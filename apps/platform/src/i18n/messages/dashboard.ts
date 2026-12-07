@@ -188,7 +188,7 @@ export default defineMessages(
       agentActionsOff: 'A IA não age nem observa mais nesta sala.',
       autoTranscript: 'Transcrever a reunião automaticamente',
       autoTranscriptHint:
-        'Grava a fala de todos do começo ao fim. No fim, a transcrição fica em Transcrições. Cada pessoa escolhe se quer ver as legendas ao vivo.',
+        'Grava a fala de todos do começo ao fim, sem precisar de um assistente de IA na sala. A conta de transcrição é configurada em Administração › Transcrição. No fim, a transcrição fica em Transcrições; cada pessoa escolhe se quer ver as legendas ao vivo.',
       autoTranscriptOn: 'Transcrição automática ligada nesta sala.',
       autoTranscriptOff: 'Transcrição automática desligada nesta sala.',
       autoHistory: 'Salvar histórico da reunião',
@@ -547,7 +547,7 @@ export default defineMessages(
         agentActionsOff: 'The AI no longer acts or observes in this room.',
         autoTranscript: 'Transcribe the meeting automatically',
         autoTranscriptHint:
-          'Records everyone’s speech from start to finish. After the call, the transcript is in Transcripts. Each person chooses whether to see live captions.',
+          'Records everyone’s speech from start to finish without an AI assistant in the room. The transcription account is set under Administration › Transcription. After the call, the transcript is in Transcripts; each person chooses whether to see live captions.',
         autoTranscriptOn: 'Automatic transcription turned on for this room.',
         autoTranscriptOff: 'Automatic transcription turned off for this room.',
         autoHistory: 'Save the meeting history',
@@ -905,7 +905,7 @@ export default defineMessages(
         agentActionsOff: 'La IA ya no actúa ni observa en esta sala.',
         autoTranscript: 'Transcribir la reunión automáticamente',
         autoTranscriptHint:
-          'Graba el habla de todos de principio a fin. Al terminar, la transcripción queda en Transcripciones. Cada persona elige si quiere ver los subtítulos en vivo.',
+          'Graba el habla de todos de principio a fin sin necesitar un asistente de IA en la sala. La cuenta de transcripción se configura en Administración › Transcripción. Al terminar, la transcripción queda en Transcripciones; cada persona elige si quiere ver los subtítulos en vivo.',
         autoTranscriptOn: 'Transcripción automática activada en esta sala.',
         autoTranscriptOff: 'Transcripción automática desactivada en esta sala.',
         autoHistory: 'Guardar el historial de la reunión',

@@ -612,12 +612,14 @@ def follow_room_settings(room: rtc.Room, thinking_audio: ThinkingAudio) -> None:
 async def on_request(request: JobRequest) -> None:
     """Joins under the agent's real name, already marked voice or captions.
 
-    An agent missing any of its own choices (provider, model, voice) is turned away instead
-    of falling back to this worker's settings.
+    A voice agent missing any of its own choices (provider, model, voice) is turned away instead
+    of falling back to this worker's settings. Transcription-only captions are accepted without
+    an agent: the worker fetches the organization's speech account when the job starts.
     """
     metadata = request.job.metadata
     settings = get_settings()
-    if await load_profile(settings, metadata) is None:
+    needs_profile = job_mode(metadata) != "captions" or bool(agent_id_from_metadata(metadata))
+    if needs_profile and await load_profile(settings, metadata) is None:
         room = getattr(getattr(request.job, "room", None), "name", None) or "unknown"
         _report_rejected(settings, metadata, str(room)[:200])
         await asyncio.sleep(0.05)

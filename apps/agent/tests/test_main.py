@@ -422,6 +422,22 @@ async def test_unconfigured_agents_are_turned_away(monkeypatch: pytest.MonkeyPat
     request.accept.assert_not_awaited()
 
 
+async def test_transcription_jobs_are_accepted_without_an_agent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main, "get_settings", MagicMock())
+    monkeypatch.setattr(main, "load_profile", AsyncMock(return_value=None))
+    request = MagicMock()
+    request.job.metadata = '{"mode": "captions", "transcription": true}'
+    request.accept = AsyncMock()
+    request.reject = AsyncMock()
+
+    await main.on_request(request)
+
+    request.accept.assert_awaited_once_with(name="Legendas", attributes={"impa.mode": "captions"})
+    request.reject.assert_not_awaited()
+
+
 async def test_entrypoint_stops_when_the_agent_is_not_configured(
     process_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

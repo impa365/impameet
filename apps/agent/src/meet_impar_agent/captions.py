@@ -28,7 +28,7 @@ from .config import PlatformSettings, Settings
 from .dubbing import Dubber
 from .languages import LANGUAGES, base_language, guess_language
 from .pipeline import build_stt
-from .profile import AgentProfile, load_profile
+from .profile import AgentProfile, agent_id_from_metadata, load_profile, load_transcriber
 from .translation import TextTranslator, Translator
 
 logger = logging.getLogger("meet_impar_agent.captions")
@@ -510,9 +510,19 @@ async def _translation_runtime(
     return runtime
 
 
+async def load_caption_profile(
+    settings: Settings, metadata: str | None, room: str
+) -> AgentProfile | None:
+    """The room agent's account when it has one, else the organization's transcriber account."""
+    if agent_id_from_metadata(metadata):
+        return await load_profile(settings, metadata)
+    return await load_transcriber(settings, room)
+
+
 async def run_captions(ctx: JobContext, settings: Settings) -> None:
-    # The room's agent decides which provider, account and model transcribe the meeting.
-    profile = await load_profile(settings, ctx.job.metadata)
+    # The room's agent decides which provider, account and model transcribe the meeting; a room
+    # without an agent uses the organization's transcription account instead.
+    profile = await load_caption_profile(settings, ctx.job.metadata, ctx.room.name)
     if profile is None:
         ctx.shutdown(reason="agent not fully configured")
         return

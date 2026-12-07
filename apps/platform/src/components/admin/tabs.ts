@@ -4,6 +4,7 @@ import type { IconName } from '../ui/Icon';
 export type AdminTab =
   | 'agents'
   | 'translation'
+  | 'transcription'
   | 'knowledge'
   | 'integrations'
   | 'users'
@@ -20,6 +21,7 @@ export type AdminTab =
 export const ADMIN_TABS: Record<AdminTab, { label: MessageKey; icon: IconName }> = {
   agents: { label: 'shell.nav.tabs.agents', icon: 'smart_toy' },
   translation: { label: 'shell.nav.tabs.translation', icon: 'language' },
+  transcription: { label: 'shell.nav.tabs.transcription', icon: 'closed_caption' },
   knowledge: { label: 'shell.nav.tabs.knowledge', icon: 'menu_book' },
   integrations: { label: 'shell.nav.tabs.integrations', icon: 'hub' },
   users: { label: 'shell.nav.tabs.users', icon: 'group' },
@@ -37,6 +39,7 @@ export const ADMIN_TABS: Record<AdminTab, { label: MessageKey; icon: IconName }>
 const TAB_PERM: Record<AdminTab, string> = {
   agents: 'agents.manage',
   translation: 'agents.manage',
+  transcription: 'integrations.manage',
   knowledge: 'knowledge.manage',
   integrations: 'integrations.manage',
   users: 'users.view',
@@ -63,6 +66,7 @@ export function adminTabsFor(role: string): AdminTab[] {
     return [
       'agents',
       'translation',
+      'transcription',
       'knowledge',
       'integrations',
       'users',

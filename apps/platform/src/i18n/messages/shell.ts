@@ -30,6 +30,7 @@ export default defineMessages(
       tabs: {
         agents: 'Agentes de IA',
         translation: 'Tradução',
+        transcription: 'Transcrição',
         knowledge: 'Base de conhecimento',
         integrations: 'Integrações',
         users: 'Usuários',
@@ -121,6 +122,7 @@ export default defineMessages(
         tabs: {
           agents: 'AI agents',
           translation: 'Translation',
+          transcription: 'Transcription',
           knowledge: 'Knowledge base',
           integrations: 'Integrations',
           users: 'Users',
@@ -211,6 +213,7 @@ export default defineMessages(
         tabs: {
           agents: 'Agentes de IA',
           translation: 'Traducción',
+          transcription: 'Transcripción',
           knowledge: 'Base de conocimiento',
           integrations: 'Integraciones',
           users: 'Usuarios',
