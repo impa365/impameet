@@ -7,7 +7,7 @@ import {
   useParticipants,
   useRoomContext,
 } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { type Participant, ParticipantEvent, Track } from 'livekit-client';
 import {
   type CSSProperties,
   type FormEvent,
@@ -245,6 +245,37 @@ function Thumb(props: { trackRef: TrackReferenceOrPlaceholder | undefined; name:
   );
 }
 
+/** Live connection quality of one guest, as three small bars. */
+function QualityBadge({ participant }: { participant: Participant }) {
+  const t = useT();
+  const [quality, setQuality] = useState(String(participant.connectionQuality ?? 'unknown'));
+  useEffect(() => {
+    const update = () => setQuality(String(participant.connectionQuality ?? 'unknown'));
+    update();
+    participant.on(ParticipantEvent.ConnectionQualityChanged, update);
+    return () => {
+      participant.off(ParticipantEvent.ConnectionQualityChanged, update);
+    };
+  }, [participant]);
+  const key: MessageKey =
+    quality === 'excellent'
+      ? 'studio.quality.excellent'
+      : quality === 'good'
+        ? 'studio.quality.good'
+        : quality === 'poor'
+          ? 'studio.quality.poor'
+          : quality === 'lost'
+            ? 'studio.quality.lost'
+            : 'studio.quality.unknown';
+  return (
+    <span className={`studio-quality ${quality}`} role="img" aria-label={t(key)} title={t(key)}>
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 const DESK_SPLIT_KEY = 'impa.studio.desk.split';
 const DESK_COL_DEFAULT = 50;
 const DESK_ROW_DEFAULT = 58;
@@ -337,6 +368,8 @@ function Producer(props: {
   } = useDeskSplit();
   const deskRef = useRef<HTMLDivElement>(null);
   const directorRef = useRef<HTMLDivElement>(null);
+  const programRef = useRef<HTMLElement>(null);
+  const previewRef = useRef<HTMLElement>(null);
   const sharing = new Set(
     tracks
       .filter((r) => r.source === Track.Source.ScreenShare && isTrackReference(r))
@@ -355,6 +388,12 @@ function Producer(props: {
     });
   const dirty = bodyKey(program) !== bodyKey(preview);
 
+  const toggleFullscreen = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void el.requestFullscreen().catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement) {
@@ -366,6 +405,18 @@ function Producer(props: {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         if (dirty) goLive();
+        return;
+      }
+      if ((e.key === ' ' || e.key === 'Enter') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const target = e.target instanceof HTMLElement ? e.target : null;
+        if (target?.closest('button, a, [role="button"]')) return;
+        e.preventDefault();
+        if (dirty) goLive();
+        return;
+      }
+      if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        toggleFullscreen(e.shiftKey ? previewRef.current : programRef.current);
         return;
       }
       if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -384,7 +435,7 @@ function Producer(props: {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dirty, goLive, loadPreview, state.scenes, resetDesk]);
+  }, [dirty, goLive, loadPreview, state.scenes, resetDesk, toggleFullscreen]);
 
   function startColDrag(e: ReactPointerEvent<HTMLButtonElement>) {
     e.preventDefault();
@@ -454,7 +505,10 @@ function Producer(props: {
     >
       <div className="studio-desk-top">
         <div ref={directorRef} className="studio-director" aria-label={t('studio.director')}>
-          <section className={props.onAir ? 'studio-monitor program on-air' : 'studio-monitor program'}>
+          <section
+            ref={programRef}
+            className={props.onAir ? 'studio-monitor program on-air' : 'studio-monitor program'}
+          >
             <header className="studio-monitor-head">
               <span className={props.onAir ? 'studio-pill live' : 'studio-pill program'}>
                 {t('studio.program')}
@@ -466,6 +520,15 @@ function Producer(props: {
                 </span>
               )}
               <small className="muted">{program.name}</small>
+              <button
+                type="button"
+                className="icon-btn studio-fs"
+                aria-label={t('studio.fullscreenProgram')}
+                title={t('studio.fullscreenProgram')}
+                onClick={() => toggleFullscreen(programRef.current)}
+              >
+                <Icon name="fullscreen" size={18} />
+              </button>
             </header>
             <div className="studio-preview">
               <StudioCanvas
@@ -484,10 +547,19 @@ function Producer(props: {
             onPointerDown={startColDrag}
             onDoubleClick={() => setDeskCol(DESK_COL_DEFAULT)}
           />
-          <section className="studio-monitor preview">
+          <section ref={previewRef} className="studio-monitor preview">
             <header className="studio-monitor-head">
               <span className="studio-pill draft">{t('studio.preview')}</span>
               <small className="muted">{preview.name}</small>
+              <button
+                type="button"
+                className="icon-btn studio-fs"
+                aria-label={t('studio.fullscreenPreview')}
+                title={t('studio.fullscreenPreview')}
+                onClick={() => toggleFullscreen(previewRef.current)}
+              >
+                <Icon name="fullscreen" size={18} />
+              </button>
               <select
                 className="studio-transition"
                 aria-label={t('studio.transition')}
@@ -641,7 +713,10 @@ function Producer(props: {
                 <li key={p.identity} className={onStage ? 'on-stage' : undefined}>
                   <Thumb trackRef={camera} name={name} />
                   <span className="studio-person">
-                    <strong>{name}</strong>
+                    <span className="studio-person-name">
+                      <strong>{name}</strong>
+                      <QualityBadge participant={p} />
+                    </span>
                     <small>{onStage ? t('studio.onStage') : t('studio.waiting')}</small>
                   </span>
                   <span className="studio-person-actions">
