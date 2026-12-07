@@ -27,7 +27,9 @@ import { REACTION_TOPIC, type Reaction, parseReaction } from '@/lib/reactions';
 import type { CaptionLanguage } from '@/lib/captions';
 import {
   TRANSLATION_LANGUAGE_LABEL,
+  TRANSLATION_TOPIC,
   type RoomTranslation,
+  parseTranslationPayload,
   translatedAudio,
   translatedCaptions,
 } from '@/lib/translation';
@@ -354,6 +356,7 @@ export function MeetRoom(props: {
   );
 
   const [policies, setPolicies] = useState(props.policies);
+  const [translation, setTranslation] = useState<RoomTranslation>(props.translation);
   // The role lives in the participant's attributes, which the server changes when someone is
   // promoted or demoted; LiveKit's hooks do not re-render on that, so follow it here.
   const [localRole, setLocalRole] = useState(localParticipant.attributes?.role ?? props.role);
@@ -466,13 +469,13 @@ export function MeetRoom(props: {
   );
   const board = useWhiteboard(room, mayDraw, onBoardChange);
   const insights = useInsights(room, participants);
-  const captionLanguages = translatedCaptions(props.translation.mode) ? props.translation.languages : [];
+  const captionLanguages = translatedCaptions(translation.mode) ? translation.languages : [];
   const captionLanguageOffered =
     captionLanguage === 'original' || (captionLanguages as readonly string[]).includes(captionLanguage);
   const effectiveCaptionLanguage: CaptionLanguage = captionLanguageOffered ? captionLanguage : 'original';
   const voiceOptions =
-    translatedAudio(props.translation.mode) && props.translation.engine === 'fish'
-      ? (props.translation.voices ?? []).map((voice) => ({
+    translatedAudio(translation.mode) && translation.engine === 'fish'
+      ? (translation.voices ?? []).map((voice) => ({
           value: voice.voiceId,
           label: voice.name || voice.voiceId,
         }))
@@ -481,7 +484,7 @@ export function MeetRoom(props: {
     ? speakerVoice
     : '';
   const captions = useCaptions(room, effectiveCaptionLanguage);
-  useDubAudio(translatedAudio(props.translation.mode), effectiveCaptionLanguage);
+  useDubAudio(translatedAudio(translation.mode), effectiveCaptionLanguage);
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
   const background = useBackground(room);
@@ -667,6 +670,11 @@ export function MeetRoom(props: {
         } catch {
           /* ignore malformed */
         }
+        return;
+      }
+      if (topic === TRANSLATION_TOPIC) {
+        const update = parseTranslationPayload(new TextDecoder().decode(payload));
+        if (update) setTranslation((t) => ({ ...t, ...update }));
       }
     };
     room.on(RoomEvent.DataReceived, onData);

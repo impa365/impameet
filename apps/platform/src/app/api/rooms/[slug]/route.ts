@@ -1,5 +1,6 @@
 import { syncLiveAgents } from '@/server/agents/live';
-import { syncCaptions } from '@/server/captions/service';
+import { syncCaptions, translationPayload } from '@/server/captions/service';
+import { TRANSLATION_TOPIC } from '@/lib/translation';
 import { config } from '@/server/config';
 import { db } from '@/server/db';
 import { lk } from '@/server/livekit-client';
@@ -82,6 +83,16 @@ export async function PATCH(
       patch.translationEngine !== undefined ||
       patch.translationLanguages !== undefined
     ) {
+      if (
+        patch.translationMode !== undefined ||
+        patch.translationEngine !== undefined ||
+        patch.translationLanguages !== undefined
+      ) {
+        // Everyone in the meeting updates the language picker now, not only on the next join.
+        void lk()
+          .sendData(livekitRoomName(room.tenantId, room.slug), translationPayload(room), TRANSLATION_TOPIC)
+          .catch(() => undefined);
+      }
       void syncCaptions(db(), lk(), config().agentName, room, user, clientIp(req)).catch(() => undefined);
     }
     return json({ room, live });

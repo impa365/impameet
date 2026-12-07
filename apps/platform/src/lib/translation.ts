@@ -39,6 +39,9 @@ export const CAPTION_LANGUAGE_ATTRIBUTE = 'impa.captionLang';
 export const DUB_LANGUAGE_ATTRIBUTE = 'impa.dubLang';
 export const TRANSLATION_VOICE_ATTRIBUTE = 'impa.voice';
 
+/** Server-to-room data topic: the organizer changed the translation settings. */
+export const TRANSLATION_TOPIC = 'impa.translation';
+
 /** A sane technical ceiling, not a product rule: the catalogue itself is optional. */
 export const MAX_TRANSLATION_VOICES = 50;
 export const VOICE_ID_PATTERN = /^[A-Za-z0-9_-]{4,64}$/;
@@ -80,6 +83,47 @@ export function translatedCaptions(mode: TranslationMode): boolean {
 /** The translation includes dubbed audio. */
 export function translatedAudio(mode: TranslationMode): boolean {
   return mode === 'dubbing' || mode === 'both';
+}
+
+export interface TranslationUpdate {
+  mode: TranslationMode;
+  engine: TranslationEngine;
+  languages: TranslationLanguage[];
+}
+
+/**
+ * Parses the server's `impa.translation` payload. `translation: null` means the organizer turned
+ * it off; a malformed payload returns null so the current picker is left alone.
+ */
+export function parseTranslationPayload(raw: string): TranslationUpdate | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof data !== 'object' || data === null || !('translation' in data)) return null;
+  const translation = (data as { translation: unknown }).translation;
+  if (translation === null) return { mode: 'off', engine: 'fish', languages: [] };
+  if (typeof translation !== 'object') return null;
+  const rawTranslation = translation as { mode?: unknown; engine?: unknown; languages?: unknown };
+  const mode =
+    typeof rawTranslation.mode === 'string' &&
+    (TRANSLATION_MODES as readonly string[]).includes(rawTranslation.mode)
+      ? (rawTranslation.mode as TranslationMode)
+      : 'off';
+  const engine =
+    typeof rawTranslation.engine === 'string' &&
+    (TRANSLATION_ENGINES as readonly string[]).includes(rawTranslation.engine)
+      ? (rawTranslation.engine as TranslationEngine)
+      : 'fish';
+  const languages = Array.isArray(rawTranslation.languages)
+    ? rawTranslation.languages.filter(
+        (language): language is TranslationLanguage =>
+          typeof language === 'string' && (TRANSLATION_LANGUAGES as readonly string[]).includes(language),
+      )
+    : [];
+  return { mode, engine, languages: mode === 'off' ? [] : languages };
 }
 
 /** Fish always works; Google/Azure work once the platform has their credentials. */
