@@ -33,6 +33,24 @@ export default defineMessages(
       saved: 'Catálogo salvo.',
       limit: 'Até {max} vozes por organização.',
     },
+    transcription: {
+      intro:
+        'A conta de fala que transcreve as reuniões. A transcrição funciona sem assistente de IA na sala; basta escolher aqui uma integração Fish Audio, Deepgram ou ElevenLabs.',
+      loading: 'Carregando…',
+      noIntegrations:
+        'Nenhuma integração de voz encontrada. Crie uma em Integrações para poder transcrever sem IA.',
+      createIntegration: 'Criar integração de voz',
+      integration: 'Conta de transcrição',
+      off: 'Desligada',
+      model: 'Modelo',
+      chooseModel: 'Escolha o modelo',
+      agentNote:
+        'A sala pode transcrever sem nenhum agente de IA. Se a sala tiver um assistente, ele continua usando a conta própria dele. Tradução ao vivo e dublagem ainda precisam de um assistente.',
+      save: 'Salvar transcrição',
+      saving: 'Salvando…',
+      saved: 'Conta de transcrição salva.',
+      couldNotSave: 'Não foi possível salvar a transcrição.',
+    },
     platformTranslation: {
       title: 'Tradutores Google e Azure',
       intro:
@@ -599,6 +617,7 @@ export default defineMessages(
           updated: 'Organização alterada',
           require_mfa: 'Mudou a exigência da verificação em duas etapas',
           require_history: 'Mudou a política de histórico das reuniões',
+          transcription: 'Mudou a conta de transcrição',
         },
         branding: { updated: 'Marca alterada' },
         user: { created: 'Usuário criado', updated: 'Usuário alterado' },
@@ -705,6 +724,24 @@ export default defineMessages(
         saveFailed: 'Could not save the catalogue.',
         saved: 'Catalogue saved.',
         limit: 'Up to {max} voices per organization.',
+      },
+      transcription: {
+        intro:
+          'The speech account that transcribes meetings. Transcription works without an AI assistant in the room; just pick a Fish Audio, Deepgram or ElevenLabs integration here.',
+        loading: 'Loading…',
+        noIntegrations:
+          'No speech integration found. Create one under Integrations to transcribe without AI.',
+        createIntegration: 'Create speech integration',
+        integration: 'Transcription account',
+        off: 'Off',
+        model: 'Model',
+        chooseModel: 'Choose the model',
+        agentNote:
+          'A room can transcribe without any AI assistant. If the room has one, it still uses its own account. Live translation and dubbing still need an assistant.',
+        save: 'Save transcription',
+        saving: 'Saving…',
+        saved: 'Transcription account saved.',
+        couldNotSave: 'Could not save transcription.',
       },
       platformTranslation: {
         title: 'Google and Azure translators',
@@ -1271,6 +1308,7 @@ export default defineMessages(
             updated: 'Organization updated',
             require_mfa: 'Changed the two-step verification requirement',
             require_history: 'Changed the meeting history policy',
+            transcription: 'Changed the transcription account',
           },
           branding: { updated: 'Branding updated' },
           user: { created: 'User created', updated: 'User updated' },
@@ -1377,6 +1415,24 @@ export default defineMessages(
         saveFailed: 'No se pudo guardar el catálogo.',
         saved: 'Catálogo guardado.',
         limit: 'Hasta {max} voces por organización.',
+      },
+      transcription: {
+        intro:
+          'La cuenta de voz que transcribe las reuniones. La transcripción funciona sin asistente de IA en la sala; basta elegir aquí una integración Fish Audio, Deepgram o ElevenLabs.',
+        loading: 'Cargando…',
+        noIntegrations:
+          'No se encontró ninguna integración de voz. Crea una en Integraciones para transcribir sin IA.',
+        createIntegration: 'Crear integración de voz',
+        integration: 'Cuenta de transcripción',
+        off: 'Desactivada',
+        model: 'Modelo',
+        chooseModel: 'Elige el modelo',
+        agentNote:
+          'La sala puede transcribir sin ningún asistente de IA. Si la sala tiene uno, sigue usando su propia cuenta. La traducción en vivo y el doblaje todavía necesitan un asistente.',
+        save: 'Guardar transcripción',
+        saving: 'Guardando…',
+        saved: 'Cuenta de transcripción guardada.',
+        couldNotSave: 'No se pudo guardar la transcripción.',
       },
       platformTranslation: {
         title: 'Traductores Google y Azure',
@@ -1949,6 +2005,7 @@ export default defineMessages(
             updated: 'Organización modificada',
             require_mfa: 'Cambió la exigencia de la verificación en dos pasos',
             require_history: 'Cambió la política de historial de las reuniones',
+            transcription: 'Cambió la cuenta de transcripción',
           },
           branding: { updated: 'Marca modificada' },
           user: { created: 'Usuario creado', updated: 'Usuario modificado' },

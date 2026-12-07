@@ -419,6 +419,7 @@ async def test_run_captions_marks_itself_and_saves_on_shutdown(
     room = FakeRoom()
     ctx = MagicMock()
     ctx.room = room
+    ctx.job.metadata = json.dumps({"mode": "captions", "agentId": "a1"})
     ctx.connect = AsyncMock()
     saved = AsyncMock(return_value=True)
     monkeypatch.setattr(captions, "save_transcript", saved)

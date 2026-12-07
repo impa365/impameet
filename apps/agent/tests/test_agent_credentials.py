@@ -178,6 +178,32 @@ async def test_an_unconfigured_agent_is_not_loaded(
     assert await profile.load_profile(load_settings(env), json.dumps({"agentId": "a1"})) is None
 
 
+async def test_transcriber_loads_without_an_ai_agent(
+    env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = load_settings(
+        {**env, "PLATFORM_URL": "http://platform:3000", "PLATFORM_TOKEN": "t" * 40}
+    )
+    _platform(
+        monkeypatch,
+        {
+            "transcription": {
+                "stt": {"provider": "deepgram", "apiKey": "dg-key"},
+                "sttModel": "flux-general-multi",
+                "translationProviders": {"google": {"voices": {}}},
+            }
+        },
+    )
+    loaded = await profile.load_transcriber(settings, "t1.sala")
+    assert loaded is not None
+    assert loaded.stt_provider == "deepgram"
+    assert loaded.stt_api_key == "dg-key"
+    assert loaded.stt_model == "flux-general-multi"
+    assert loaded.llm_api_key is None
+    assert loaded.tts_api_key is None
+    assert await profile.load_transcriber(load_settings(env), "t1.sala") is None
+
+
 async def test_captions_transcribe_with_the_room_agent_account_and_model(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

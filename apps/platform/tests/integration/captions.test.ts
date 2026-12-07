@@ -8,6 +8,7 @@ import { AppError } from '@/server/errors';
 import type { LiveKitAdmin, LiveParticipant } from '@/server/livekit-admin';
 import { createRoom, updateRoom } from '@/server/rooms/service';
 import { hashPassword } from '@/server/security/password';
+import { transcriptionForWorker } from '@/server/transcription/service';
 import {
   deleteTranscript,
   formatTranscript,
@@ -19,7 +20,7 @@ import {
 import { agentInput, createRoomInput } from '@/server/validation';
 import { replaceTranslationVoices } from '@/server/translation/voices';
 import { type TestSql, freshDatabase } from './db';
-import { agentChoices } from './ready-agent';
+import { READY_AGENT_KEY, agentChoices } from './ready-agent';
 
 let sql: TestSql;
 const db = () => sql as unknown as Sql;
@@ -198,7 +199,7 @@ describe('live captions', () => {
     await expectAppError(startCaptions(db(), lk, 'kaiser', bare, member, null), 400);
   });
 
-  it('uses the default agent for saved meetings even when the room has no agent', async () => {
+  it('does not start captions without an agent or a transcription account', async () => {
     const { tenant, admin, member, room, lk } = await setup();
     await updateRoom(db(), member, room.slug, { agentIds: [] }, null);
     await sql`update tenants set require_history = true where id = ${tenant.id}`;
@@ -206,10 +207,34 @@ describe('live captions', () => {
     expect(saved.requiredHistory).toBe(true);
 
     await ensureCaptions(db(), lk, 'kaiser', saved, admin.id, null);
-    const agentId = await defaultAgentId(db(), tenant.id);
-    expect(lk.calls[0]).toContain(`"agentId":"${agentId}"`);
-    expect(lk.calls[0]).toContain(`dispatch ${tenant.id}.${room.slug} kaiser`);
-    expect(await captionsOn(lk, saved)).toBe(true);
+    expect(lk.calls).toHaveLength(0);
+  });
+
+  it('transcribes with the organization account without an AI agent in the room', async () => {
+    const { tenant, admin, member, room, lk } = await setup();
+    const [fish] = await sql<{ id: string }[]>`
+      select id from integrations where tenant_id = ${tenant.id} and kind = 'fish' limit 1`;
+    await sql`
+      update tenants
+      set transcription_integration_id = ${fish.id}, transcription_model = 'transcribe-stream-1'
+      where id = ${tenant.id}`;
+    const bare = await updateRoom(db(), member, room.slug, { agentIds: [], autoTranscript: true }, null);
+
+    await ensureCaptions(db(), lk, 'kaiser', bare, admin.id, null);
+    const call = lk.calls.find((entry) => entry.startsWith('dispatch '));
+    expect(call).toBeDefined();
+    const metadata = JSON.parse(call!.slice(call!.indexOf('{'))) as {
+      agentId?: string;
+      transcription?: boolean;
+    };
+    expect(metadata.transcription).toBe(true);
+    expect(metadata.agentId).toBeUndefined();
+    expect(await captionsOn(lk, bare)).toBe(true);
+
+    expect(await transcriptionForWorker(db(), READY_AGENT_KEY, `${tenant.id}.${room.slug}`)).toMatchObject({
+      stt: { provider: 'fish', apiKey: 'fish-0123456789abcdef' },
+      sttModel: 'transcribe-stream-1',
+    });
   });
 
   it('refuses people who cannot moderate and plans without AI', async () => {

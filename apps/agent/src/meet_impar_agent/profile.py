@@ -190,6 +190,33 @@ def display_name(metadata: str | None) -> str:
     return _clean(name)[:MAX_DISPLAY_NAME_LENGTH] or DEFAULT_DISPLAY_NAME
 
 
+def _translation_providers(
+    raw: object,
+) -> tuple[GoogleTranslationProvider | None, AzureTranslationProvider | None]:
+    """The platform-wide Google/Azure credentials the worker may use for translation."""
+    providers = raw if isinstance(raw, dict) else {}
+    google_raw = providers.get("google")
+    translation_google = (
+        GoogleTranslationProvider(voices=clean_voices(google_raw.get("voices")))
+        if isinstance(google_raw, dict)
+        else None
+    )
+    azure_raw = providers.get("azure")
+    azure_data = azure_raw if isinstance(azure_raw, dict) else {}
+    azure_key = _text(azure_data.get("key"))
+    azure_region = _text(azure_data.get("region"))
+    translation_azure = (
+        AzureTranslationProvider(
+            key=azure_key,
+            region=azure_region,
+            voices=clean_voices(azure_data.get("voices")),
+        )
+        if azure_key and azure_region
+        else None
+    )
+    return translation_google, translation_azure
+
+
 def profile_from_platform(remote: dict[str, Any]) -> AgentProfile | None:
     """The agent exactly as configured on the platform, or None when a choice is missing.
 
@@ -241,25 +268,8 @@ def profile_from_platform(remote: dict[str, Any]) -> AgentProfile | None:
     listen = remote.get("listenMode")
     respond = remote.get("respondMode")
     mute = remote.get("mutePolicy")
-    providers = _section(remote, "translationProviders")
-    google_raw = providers.get("google")
-    translation_google = (
-        GoogleTranslationProvider(voices=clean_voices(google_raw.get("voices")))
-        if isinstance(google_raw, dict)
-        else None
-    )
-    azure_raw = providers.get("azure")
-    azure_data = azure_raw if isinstance(azure_raw, dict) else {}
-    azure_key = _text(azure_data.get("key"))
-    azure_region = _text(azure_data.get("region"))
-    translation_azure = (
-        AzureTranslationProvider(
-            key=azure_key,
-            region=azure_region,
-            voices=clean_voices(azure_data.get("voices")),
-        )
-        if azure_key and azure_region
-        else None
+    translation_google, translation_azure = _translation_providers(
+        remote.get("translationProviders")
     )
     return AgentProfile(
         name=str(required["name"]),
@@ -364,4 +374,58 @@ async def load_profile(settings: Settings, metadata: str | None) -> AgentProfile
     profile = profile_from_platform(remote)
     if profile is not None:
         redaction.extend(profile.secrets())
+    return profile
+
+
+async def load_transcriber(settings: Settings, room: str) -> AgentProfile | None:
+    """The organization's speech account, for rooms that transcribe without a voice assistant."""
+    platform = settings.platform
+    if platform is None:
+        return None
+    url = f"{str(platform.url).rstrip('/')}/api/internal/transcription"
+    headers = {"x-internal-token": platform.token.get_secret_value()}
+    try:
+        timeout = aiohttp.ClientTimeout(total=LOOKUP_TIMEOUT_S)
+        async with (
+            aiohttp.ClientSession(timeout=timeout) as http,
+            http.get(url, params={"room": room}, headers=headers) as res,
+        ):
+            if res.status != 200:  # noqa: PLR2004
+                logger.warning("transcription lookup failed", extra={"status": res.status})
+                return None
+            body = await res.json()
+    except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
+        logger.warning("transcription lookup failed", extra={"error": type(exc).__name__})
+        return None
+    data = body.get("transcription") if isinstance(body, dict) else None
+    if not isinstance(data, dict):
+        return None
+    listening = _section(data, "stt")
+    provider = speech_provider(listening.get("provider"))
+    api_key = _text(listening.get("apiKey"))
+    model = _text(data.get("sttModel"))
+    if provider is None or api_key is None or model is None:
+        logger.error("transcription is not fully configured")
+        return None
+    translation_google, translation_azure = _translation_providers(data.get("translationProviders"))
+    profile = AgentProfile(
+        name=CAPTIONS_DISPLAY_NAME,
+        instructions="",
+        greeting="",
+        voice_id=None,
+        tts_model="",
+        llm_model="",
+        llm_temperature=0,
+        llm_max_tokens=0,
+        llm_timeout_s=0,
+        thinking_volume=0,
+        tts_latency=None,
+        stt_provider=provider,
+        stt_api_key=api_key,
+        stt_model=model,
+        voices={"pt": "", "en": "", "es": ""},
+        translation_google=translation_google,
+        translation_azure=translation_azure,
+    )
+    redaction.extend(profile.secrets())
     return profile
