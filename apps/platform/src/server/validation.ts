@@ -232,6 +232,7 @@ export const updateRoomInput = z
     password: roomPassword.nullable(),
     allowGuests: z.boolean(),
     access: roomAccess,
+    locked: z.boolean(),
     boardPolicy: collabPolicy,
     pollsPolicy: collabPolicy,
     chatPolicy,

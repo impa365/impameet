@@ -59,6 +59,7 @@ export const MAX_ROOM_AGENTS = 4;
 interface Settings {
   canManage: boolean;
   access: RoomAccess;
+  locked: boolean;
   allowGuests: boolean;
   boardPolicy: CollabPolicy;
   pollsPolicy: CollabPolicy;
@@ -216,6 +217,22 @@ export function RoomSettingsEditor(props: {
           </label>
         ))}
         <p className="muted small-print">{t('dashboard.roomSettings.accessNote')}</p>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={settings.locked}
+            onChange={(e) =>
+              void patch(
+                { locked: e.target.checked },
+                t(e.target.checked ? 'dashboard.roomSettings.lockOn' : 'dashboard.roomSettings.lockOff'),
+              )
+            }
+          />
+          <span>
+            {t('dashboard.roomSettings.lockRoom')}
+            <small>{t('dashboard.roomSettings.lockRoomHint')}</small>
+          </span>
+        </label>
       </fieldset>
 
       <form className="group-form" onSubmit={saveInvites}>
