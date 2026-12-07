@@ -62,13 +62,16 @@ const LAYOUT_LABEL: Record<StudioLayout, MessageKey> = {
   pip: 'studio.layout.pip',
 };
 
-/** How long a change waits for the room to echo it back before the live stage wins again. */
-const ECHO_MS = 4000;
+/** How a change is doing on its way to the server. */
+export type StudioSaveState = 'saved' | 'saving' | 'dirty' | 'error';
 
 export interface StudioControl {
   state: StudioState;
   program: StudioScene;
   preview: StudioScene;
+  /** Saved / saving / waiting / failed, shown in the studio toolbar. */
+  saveState: StudioSaveState;
+  retrySave: () => void;
   /** Edit the Preview (draft) only — does not change what is on air until goLive. */
   changePreview: (edit: (scene: StudioScene) => StudioScene) => void;
   /** Copy Preview → Program (cut/fade to air). */
@@ -95,7 +98,6 @@ export function useStudioControl(
   onError: (message: string) => void,
 ): StudioControl {
   const t = useT();
-  const room = useRoomContext();
   const live = useStudioState();
   const [draft, setDraft] = useState<StudioState | null>(null);
   const state = ensureDirectorPair(draft ?? live);
@@ -104,39 +106,108 @@ export function useStudioControl(
   const errorRef = useRef(onError);
   errorRef.current = onError;
   const fallback = t('studio.saveFailed');
+  const [saveState, setSaveState] = useState<StudioSaveState>('saved');
+  const queueRef = useRef<StudioState | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const sendingRef = useRef(false);
+  const failedRef = useRef(false);
+  const liveRef = useRef(live);
+  const flushRef = useRef<() => Promise<void>>(async () => undefined);
 
+  // The server echoes the saved stage through room metadata. Keep local edits until the echo
+  // matches; another producer's change only wins when nothing local is waiting.
   useEffect(() => {
+    const changed = JSON.stringify(liveRef.current) !== JSON.stringify(live);
+    liveRef.current = live;
     if (!draft) return;
-    if (JSON.stringify(draft) === JSON.stringify(live)) return setDraft(null);
-    const timer = setTimeout(() => setDraft(null), ECHO_MS);
-    return () => clearTimeout(timer);
-  }, [draft, live]);
+    if (JSON.stringify(draft) === JSON.stringify(live)) {
+      setDraft(null);
+      setSaveState('saved');
+      return;
+    }
+    if (changed && !queueRef.current && !sendingRef.current && saveState === 'saved') {
+      setDraft(null);
+    }
+  }, [draft, live, saveState]);
 
-  const save = useCallback(
-    (nextRaw: StudioState) => {
-      const here = new Set([room.localParticipant.identity, ...room.remoteParticipants.keys()]);
-      const cleaned = parseStudio({
-        ...nextRaw,
-        scenes: nextRaw.scenes.map((sc) => ({
-          ...sc,
-          stage: sc.stage.filter((id) => here.has(id)),
-          screen: sc.screen && here.has(sc.screen) ? sc.screen : null,
-        })),
-      });
-      const next = ensureDirectorPair(cleaned);
-      stateRef.current = next;
-      setDraft(next);
-      api(`/api/rooms/${encodeURIComponent(slug)}/studio`, {
+  const flush = useCallback(async () => {
+    if (sendingRef.current) return;
+    const next = queueRef.current;
+    if (!next) return;
+    queueRef.current = null;
+    sendingRef.current = true;
+    setSaveState('saving');
+    try {
+      const res = await api<{ studio: StudioState }>(`/api/rooms/${encodeURIComponent(slug)}/studio`, {
         method: 'PUT',
         body: next,
         headers: { 'x-room-token': token },
-      }).catch((err: unknown) => {
-        setDraft(null);
-        errorRef.current(err instanceof ApiError ? err.message : fallback);
       });
+      failedRef.current = false;
+      if (queueRef.current) {
+        setSaveState('dirty');
+      } else {
+        const saved = ensureDirectorPair(parseStudio(res.studio));
+        stateRef.current = saved;
+        setDraft((current) => (current === null ? null : saved));
+        setSaveState('saved');
+      }
+    } catch (err: unknown) {
+      failedRef.current = true;
+      setSaveState('error');
+      queueRef.current ??= next;
+      errorRef.current(err instanceof ApiError ? err.message : fallback);
+    } finally {
+      sendingRef.current = false;
+      if (queueRef.current && !failedRef.current) {
+        window.setTimeout(() => void flushRef.current(), 0);
+      }
+    }
+  }, [slug, token, fallback]);
+  flushRef.current = flush;
+
+  const save = useCallback(
+    (nextRaw: StudioState, immediate = false) => {
+      // Never prune the stage here: a guest reconnecting for a second would vanish from the
+      // program. Removing someone is an explicit action in the backstage.
+      const next = ensureDirectorPair(parseStudio(nextRaw));
+      stateRef.current = next;
+      setDraft(next);
+      setSaveState('dirty');
+      queueRef.current = next;
+      failedRef.current = false;
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      if (immediate) {
+        void flush();
+      } else {
+        timerRef.current = window.setTimeout(() => {
+          timerRef.current = null;
+          void flush();
+        }, 300);
+      }
     },
-    [room, slug, token, fallback],
+    [flush],
   );
+
+  const retrySave = useCallback(() => {
+    failedRef.current = false;
+    void flush();
+  }, [flush]);
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden' && queueRef.current) void flushRef.current();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (queueRef.current) void flushRef.current();
+    };
+  }, []);
 
   const changePreview = useCallback(
     (edit: (scene: StudioScene) => StudioScene) => {
@@ -146,55 +217,55 @@ export function useStudioControl(
   );
 
   const goLive = useCallback(() => {
-    save(cutPreviewToProgram(stateRef.current));
+    save(cutPreviewToProgram(stateRef.current), true);
   }, [save]);
 
   const loadPreview = useCallback(
     (sceneId: string) => {
-      save(setPreviewScene(stateRef.current, sceneId));
+      save(setPreviewScene(stateRef.current, sceneId), true);
     },
     [save],
   );
 
   const newScene = useCallback(() => {
-    save(addScene(stateRef.current));
+    save(addScene(stateRef.current), true);
   }, [save]);
 
   const rename = useCallback(
     (sceneId: string, name: string) => {
-      save(renameScene(stateRef.current, sceneId, name));
+      save(renameScene(stateRef.current, sceneId, name), true);
     },
     [save],
   );
 
   const removeScene = useCallback(
     (sceneId: string) => {
-      save(deleteScene(stateRef.current, sceneId));
+      save(deleteScene(stateRef.current, sceneId), true);
     },
     [save],
   );
 
   const duplicate = useCallback(
     (sceneId: string) => {
-      save(duplicateScene(stateRef.current, sceneId));
+      save(duplicateScene(stateRef.current, sceneId), true);
     },
     [save],
   );
 
   const pullProgram = useCallback(() => {
-    save(copyProgramToPreview(stateRef.current));
+    save(copyProgramToPreview(stateRef.current), true);
   }, [save]);
 
   const setTransitionMode = useCallback(
     (mode: 'cut' | 'fade') => {
-      save(setTransition(stateRef.current, mode));
+      save(setTransition(stateRef.current, mode), true);
     },
     [save],
   );
 
   const addSource = useCallback(
     (source: StudioSource) => {
-      save(addSourceToPreview(stateRef.current, source));
+      save(addSourceToPreview(stateRef.current, source), true);
     },
     [save],
   );
@@ -208,7 +279,7 @@ export function useStudioControl(
 
   const removeSource = useCallback(
     (id: string) => {
-      save(removeSourceFromPreview(stateRef.current, id));
+      save(removeSourceFromPreview(stateRef.current, id), true);
     },
     [save],
   );
@@ -217,6 +288,8 @@ export function useStudioControl(
     state,
     program: programScene(state),
     preview: previewScene(state),
+    saveState,
+    retrySave,
     changePreview,
     goLive,
     loadPreview,
@@ -341,12 +414,21 @@ function Producer(props: {
   onLive?: () => void;
   onAir: boolean;
   onError: (message: string) => void;
+  recording?: {
+    canRecord: boolean;
+    active: boolean;
+    phase: 'idle' | 'starting' | 'recording' | 'stopping';
+    busy: boolean;
+    toggle: () => void;
+  };
 }) {
   const t = useT();
   const {
     state,
     program,
     preview,
+    saveState,
+    retrySave,
     changePreview,
     goLive,
     loadPreview,
@@ -424,13 +506,14 @@ function Producer(props: {
         resetDesk();
         return;
       }
-      if (!(e.ctrlKey || e.metaKey) && !e.altKey && /^[1-9]$/.test(e.key)) {
-        const idx = Number(e.key) - 1;
-        const sc = state.scenes[idx];
-        if (sc) {
-          e.preventDefault();
-          loadPreview(sc.id);
-        }
+      if (!(e.ctrlKey || e.metaKey) && !e.altKey) {
+        const digit = /^Digit([1-9])$/.exec(e.code);
+        if (!digit) return;
+        const sc = state.scenes[Number(digit[1]) - 1];
+        if (!sc) return;
+        e.preventDefault();
+        loadPreview(sc.id);
+        if (e.shiftKey) goLive();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -682,10 +765,39 @@ function Producer(props: {
             ))}
           </div>
           <span className="studio-actions">
+            <span className={`studio-save ${saveState}`} role="status" aria-live="polite">
+              <Icon
+                name={saveState === 'saved' ? 'check_circle' : saveState === 'error' ? 'error' : 'sync'}
+                size={16}
+              />
+              {t(`studio.saveState.${saveState}` as MessageKey)}
+              {saveState === 'error' && (
+                <button type="button" className="btn text small" onClick={retrySave}>
+                  {t('studio.saveState.retry')}
+                </button>
+              )}
+            </span>
             <button type="button" className="btn tonal small" onClick={props.onPanel}>
               <Icon name="title" size={18} />
               {t('studio.bannersAndBrand')}
             </button>
+            {props.recording?.canRecord && (
+              <button
+                type="button"
+                className={props.recording.active ? 'btn danger small' : 'btn tonal small'}
+                disabled={props.recording.busy}
+                onClick={props.recording.toggle}
+              >
+                <Icon name={props.recording.active ? 'stop_circle' : 'radio_button_checked'} size={18} />
+                {props.recording.phase === 'starting'
+                  ? t('room.more.recordingStarting')
+                  : props.recording.phase === 'stopping'
+                    ? t('room.more.recordingStopping')
+                    : props.recording.active
+                      ? t('room.more.stopRecording')
+                      : t('room.more.record')}
+              </button>
+            )}
             {props.onLive && (
               <button
                 type="button"
@@ -758,10 +870,16 @@ function Guest() {
   const program = programScene(studio);
   const tracks = useStudioTracks();
   const onStage = program.stage.includes(room.localParticipant.identity);
+  const fadeKey = studio.transition === 'fade' ? JSON.stringify(program) : undefined;
   return (
     <div className="studio-main">
       <div className="studio-preview">
-        <StudioCanvas state={program} tracks={tracks} emptyText={t('studio.emptyStageGuest')} />
+        <StudioCanvas
+          state={program}
+          tracks={tracks}
+          emptyText={t('studio.emptyStageGuest')}
+          fadeKey={fadeKey}
+        />
       </div>
       <p className={onStage ? 'studio-status live' : 'studio-status'} role="status">
         <Icon name={onStage ? 'live_tv' : 'schedule'} size={18} />
@@ -778,6 +896,13 @@ export function StudioMain(props: {
   onLive?: () => void;
   onAir: boolean;
   onError: (message: string) => void;
+  recording?: {
+    canRecord: boolean;
+    active: boolean;
+    phase: 'idle' | 'starting' | 'recording' | 'stopping';
+    busy: boolean;
+    toggle: () => void;
+  };
 }) {
   return props.producer ? (
     <Producer
@@ -786,6 +911,7 @@ export function StudioMain(props: {
       onLive={props.onLive}
       onAir={props.onAir}
       onError={props.onError}
+      recording={props.recording}
     />
   ) : (
     <Guest />
@@ -800,6 +926,7 @@ export function StudioPanel(props: { control: StudioControl }) {
   const { preview, changePreview } = props.control;
   const [text, setText] = useState('');
   const [style, setStyle] = useState<StudioBanner['style']>('bar');
+  const [tab, setTab] = useState<'sources' | 'banners' | 'look'>('sources');
   const [brand, setBrand] = useState(preview.brand);
   const brandKey = JSON.stringify(preview.brand);
   useEffect(() => setBrand(JSON.parse(brandKey) as StudioBrand), [brandKey]);
@@ -816,122 +943,143 @@ export function StudioPanel(props: { control: StudioControl }) {
   return (
     <div className="meet-panel-body studio-panel">
       <p className="muted small-print">{t('studio.panelPreviewHint')}</p>
-      <StudioSourcesPanel control={props.control} />
-      <h4>{t('studio.banners')}</h4>
-      <form className="studio-banner-form" onSubmit={addBanner}>
-        <textarea
-          value={text}
-          maxLength={MAX_BANNER_CHARS}
-          rows={2}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t('studio.bannerPlaceholder')}
-          aria-label={t('studio.bannerText')}
-        />
-        <div className="row">
-          <select
-            value={style}
-            onChange={(e) => setStyle(e.target.value as StudioBanner['style'])}
-            aria-label={t('studio.bannerStyle')}
+      <div className="studio-tabs" role="tablist" aria-label={t('studio.panel.title')}>
+        {(['sources', 'banners', 'look'] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={tab === id ? 'on' : undefined}
+            onClick={() => setTab(id)}
           >
-            <option value="bar">{t('studio.bannerBar')}</option>
-            <option value="ticker">{t('studio.bannerTicker')}</option>
-          </select>
-          <button className="btn small" disabled={!text.trim() || preview.banners.length >= MAX_BANNERS}>
-            <Icon name="add" size={16} />
-            {t('studio.addBanner')}
+            {t(`studio.tabs.${id}` as MessageKey)}
           </button>
-        </div>
-      </form>
-      {preview.banners.length === 0 ? (
-        <p className="muted">{t('studio.noBanners')}</p>
-      ) : (
-        <ul className="studio-banner-list">
-          {preview.banners.map((b) => {
-            const shown = preview.banner === b.id;
-            return (
-              <li key={b.id} className={shown ? 'shown' : undefined}>
-                <button
-                  type="button"
-                  className="studio-banner-pick"
-                  aria-pressed={shown}
-                  onClick={() => changePreview((s) => ({ ...s, banner: shown ? null : b.id }))}
-                >
-                  <span>{b.text}</span>
-                  <small>
-                    {b.style === 'ticker' ? t('studio.bannerTicker') : t('studio.bannerBar')} ·{' '}
-                    {shown ? t('studio.bannerShown') : t('studio.bannerShow')}
-                  </small>
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label={t('studio.deleteBanner')}
-                  onClick={() =>
-                    changePreview((s) => ({
-                      ...s,
-                      banners: s.banners.filter((x) => x.id !== b.id),
-                      banner: s.banner === b.id ? null : s.banner,
-                    }))
-                  }
-                >
-                  <Icon name="delete" size={18} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        ))}
+      </div>
+      {tab === 'sources' && <StudioSourcesPanel control={props.control} />}
+      {tab === 'banners' && (
+        <>
+          <h4>{t('studio.banners')}</h4>
+          <form className="studio-banner-form" onSubmit={addBanner}>
+            <textarea
+              value={text}
+              maxLength={MAX_BANNER_CHARS}
+              rows={2}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t('studio.bannerPlaceholder')}
+              aria-label={t('studio.bannerText')}
+            />
+            <div className="row">
+              <select
+                value={style}
+                onChange={(e) => setStyle(e.target.value as StudioBanner['style'])}
+                aria-label={t('studio.bannerStyle')}
+              >
+                <option value="bar">{t('studio.bannerBar')}</option>
+                <option value="ticker">{t('studio.bannerTicker')}</option>
+              </select>
+              <button className="btn small" disabled={!text.trim() || preview.banners.length >= MAX_BANNERS}>
+                <Icon name="add" size={16} />
+                {t('studio.addBanner')}
+              </button>
+            </div>
+          </form>
+          {preview.banners.length === 0 ? (
+            <p className="muted">{t('studio.noBanners')}</p>
+          ) : (
+            <ul className="studio-banner-list">
+              {preview.banners.map((b) => {
+                const shown = preview.banner === b.id;
+                return (
+                  <li key={b.id} className={shown ? 'shown' : undefined}>
+                    <button
+                      type="button"
+                      className="studio-banner-pick"
+                      aria-pressed={shown}
+                      onClick={() => changePreview((s) => ({ ...s, banner: shown ? null : b.id }))}
+                    >
+                      <span>{b.text}</span>
+                      <small>
+                        {b.style === 'ticker' ? t('studio.bannerTicker') : t('studio.bannerBar')} ·{' '}
+                        {shown ? t('studio.bannerShown') : t('studio.bannerShow')}
+                      </small>
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={t('studio.deleteBanner')}
+                      onClick={() =>
+                        changePreview((s) => ({
+                          ...s,
+                          banners: s.banners.filter((x) => x.id !== b.id),
+                          banner: s.banner === b.id ? null : s.banner,
+                        }))
+                      }
+                    >
+                      <Icon name="delete" size={18} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
-
-      <h4>{t('studio.look')}</h4>
-      <label className="switch">
-        <input
-          type="checkbox"
-          checked={preview.names}
-          onChange={(e) => changePreview((s) => ({ ...s, names: e.target.checked }))}
-        />
-        <span>{t('studio.showNames')}</span>
-      </label>
-      <form
-        className="studio-brand"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const logo = brand.logo?.trim() || null;
-          if (logo && !logo.startsWith('https://')) return;
-          changePreview((s) => ({ ...s, brand: { ...brand, logo } }));
-        }}
-      >
-        <label>
-          {t('studio.accentColor')}
-          <input
-            type="color"
-            value={brand.color}
-            onChange={(e) => setBrand({ ...brand, color: e.target.value })}
-          />
-        </label>
-        <label>
-          {t('studio.backgroundColor')}
-          <input
-            type="color"
-            value={brand.background}
-            onChange={(e) => setBrand({ ...brand, background: e.target.value })}
-          />
-        </label>
-        <label className="wide">
-          {t('studio.logo')}
-          <input
-            className="field"
-            type="url"
-            inputMode="url"
-            value={brand.logo ?? ''}
-            placeholder="https://…"
-            onChange={(e) => setBrand({ ...brand, logo: e.target.value })}
-          />
-          <small className="muted">{t('studio.logoHint')}</small>
-        </label>
-        <button className="btn small" disabled={JSON.stringify(brand) === brandKey}>
-          {t('studio.applyLook')}
-        </button>
-      </form>
+      {tab === 'look' && (
+        <>
+          <h4>{t('studio.look')}</h4>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={preview.names}
+              onChange={(e) => changePreview((s) => ({ ...s, names: e.target.checked }))}
+            />
+            <span>{t('studio.showNames')}</span>
+          </label>
+          <form
+            className="studio-brand"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const logo = brand.logo?.trim() || null;
+              if (logo && !logo.startsWith('https://')) return;
+              changePreview((s) => ({ ...s, brand: { ...brand, logo } }));
+            }}
+          >
+            <label>
+              {t('studio.accentColor')}
+              <input
+                type="color"
+                value={brand.color}
+                onChange={(e) => setBrand({ ...brand, color: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('studio.backgroundColor')}
+              <input
+                type="color"
+                value={brand.background}
+                onChange={(e) => setBrand({ ...brand, background: e.target.value })}
+              />
+            </label>
+            <label className="wide">
+              {t('studio.logo')}
+              <input
+                className="field"
+                type="url"
+                inputMode="url"
+                value={brand.logo ?? ''}
+                placeholder="https://…"
+                onChange={(e) => setBrand({ ...brand, logo: e.target.value })}
+              />
+              <small className="muted">{t('studio.logoHint')}</small>
+            </label>
+            <button className="btn small" disabled={JSON.stringify(brand) === brandKey}>
+              {t('studio.applyLook')}
+            </button>
+          </form>
+        </>
+      )}
     </div>
   );
 }

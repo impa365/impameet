@@ -20,6 +20,11 @@ export default defineMessages(
     panel: {
       title: 'Estúdio',
     },
+    tabs: {
+      sources: 'Fontes',
+      banners: 'Banners',
+      look: 'Aparência',
+    },
     layoutTitle: 'Layout da montagem',
     fullscreenProgram: 'Tela cheia do Programa (F)',
     fullscreenPreview: 'Tela cheia da Montagem (Shift+F)',
@@ -52,7 +57,7 @@ export default defineMessages(
     transitionFade: 'Fade',
     renameScene: 'Novo nome da cena',
     deleteScene: 'Apagar cena',
-    sceneHint: 'Clique para montar · clique duplo para renomear · teclas 1–9',
+    sceneHint: 'Clique para montar · clique duplo para renomear · 1–9 monta · Shift+1–9 corta direto',
     preset: {
       livepix: 'Live Pix',
       alert: 'Alertas (URL)',
@@ -120,6 +125,13 @@ export default defineMessages(
     emptyStageGuest: 'O palco ainda está vazio. Aguarde o produtor.',
     youAreOnStage: 'Você está no palco: aparece na transmissão e na gravação.',
     youAreBackstage: 'Você está nos bastidores. Quem produz vai te levar ao palco.',
+    saveState: {
+      saved: 'Salvo',
+      saving: 'Salvando…',
+      dirty: 'Alterações pendentes',
+      error: 'Não foi possível salvar',
+      retry: 'Tentar de novo',
+    },
     saveFailed: 'Não foi possível mudar o palco. Tente de novo.',
     banners: 'Banners',
     bannerText: 'Texto do banner',
@@ -160,6 +172,11 @@ export default defineMessages(
       panel: {
         title: 'Studio',
       },
+      tabs: {
+        sources: 'Sources',
+        banners: 'Banners',
+        look: 'Look',
+      },
       layoutTitle: 'Preview layout',
       fullscreenProgram: 'Full-screen Program (F)',
       fullscreenPreview: 'Full-screen Preview (Shift+F)',
@@ -192,7 +209,7 @@ export default defineMessages(
       transitionFade: 'Fade',
       renameScene: 'New scene name',
       deleteScene: 'Delete scene',
-      sceneHint: 'Click to edit · double-click to rename · keys 1–9',
+      sceneHint: 'Click to build · double-click to rename · 1–9 builds · Shift+1–9 cuts straight to air',
       preset: {
         livepix: 'Live Pix',
         alert: 'Alerts (URL)',
@@ -260,6 +277,13 @@ export default defineMessages(
       emptyStageGuest: 'The stage is still empty. Wait for the producer.',
       youAreOnStage: 'You are on stage: you appear in the stream and the recording.',
       youAreBackstage: 'You are backstage. The producer will bring you on stage.',
+      saveState: {
+        saved: 'Saved',
+        saving: 'Saving…',
+        dirty: 'Unsaved changes',
+        error: 'Could not save',
+        retry: 'Try again',
+      },
       saveFailed: 'Could not change the stage. Try again.',
       banners: 'Banners',
       bannerText: 'Banner text',
@@ -299,6 +323,11 @@ export default defineMessages(
       panel: {
         title: 'Estudio',
       },
+      tabs: {
+        sources: 'Fuentes',
+        banners: 'Banners',
+        look: 'Apariencia',
+      },
       layoutTitle: 'Diseño del montaje',
       fullscreenProgram: 'Pantalla completa del Programa (F)',
       fullscreenPreview: 'Pantalla completa del Montaje (Shift+F)',
@@ -331,7 +360,7 @@ export default defineMessages(
       transitionFade: 'Fade',
       renameScene: 'Nuevo nombre de la escena',
       deleteScene: 'Borrar escena',
-      sceneHint: 'Clic para montar · doble clic para renombrar · teclas 1–9',
+      sceneHint: 'Clic para montar · doble clic para renombrar · 1–9 monta · Shift+1–9 corta directo',
       preset: {
         livepix: 'Live Pix',
         alert: 'Alertas (URL)',
@@ -399,6 +428,13 @@ export default defineMessages(
       emptyStageGuest: 'El escenario aún está vacío. Espera al productor.',
       youAreOnStage: 'Estás en el escenario: apareces en la transmisión y en la grabación.',
       youAreBackstage: 'Estás en bastidores. Quien produce te subirá al escenario.',
+      saveState: {
+        saved: 'Guardado',
+        saving: 'Guardando…',
+        dirty: 'Cambios pendientes',
+        error: 'No se pudo guardar',
+        retry: 'Reintentar',
+      },
       saveFailed: 'No se pudo cambiar el escenario. Inténtalo de nuevo.',
       banners: 'Banners',
       bannerText: 'Texto del banner',

@@ -1252,6 +1252,13 @@ export function MeetRoom(props: {
                 onLive={live.view?.canLive || live.live ? () => openPanel('live') : undefined}
                 onAir={live.live !== null}
                 onError={notify}
+                recording={{
+                  canRecord: recording.canRecord,
+                  active: recording.recording,
+                  phase: recording.phase,
+                  busy: recording.busy,
+                  toggle: recording.toggle,
+                }}
               />
             ) : (
               <MeetStage />
