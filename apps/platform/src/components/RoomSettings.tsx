@@ -436,9 +436,7 @@ export function RoomSettingsEditor(props: {
               >
                 <option value="off">{t('dashboard.roomSettings.translationModeOff')}</option>
                 <option value="captions">{t('dashboard.roomSettings.translationModeCaptions')}</option>
-                <option value="dubbing" disabled>
-                  {t('dashboard.roomSettings.translationModeDubbing')}
-                </option>
+                <option value="dubbing">{t('dashboard.roomSettings.translationModeDubbing')}</option>
                 <option value="both">{t('dashboard.roomSettings.translationModeBoth')}</option>
               </select>
             </label>
