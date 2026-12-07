@@ -1,11 +1,27 @@
 'use client';
 
-import { useMediaDeviceSelect, usePersistentUserChoices, useTrackToggle } from '@livekit/components-react';
+import {
+  useLocalParticipant,
+  useMediaDeviceSelect,
+  usePersistentUserChoices,
+  useRoomContext,
+  useTrackToggle,
+} from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/keys';
+import { type AudioPrefs, audioCaptureOptions } from '@/lib/audio-prefs';
+import { useAudioPrefs } from '@/lib/use-audio-prefs';
 import { Icon } from '../ui/Icon';
 import { useDismiss } from '../ui/useDismiss';
+import { MicMeter } from './MicMeter';
+
+const PROCESSING: { key: keyof Omit<AudioPrefs, 'pushToTalk'>; label: MessageKey }[] = [
+  { key: 'noiseSuppression', label: 'room.device.noiseSuppression' },
+  { key: 'echoCancellation', label: 'room.device.echoCancellation' },
+  { key: 'autoGainControl', label: 'room.device.autoGainControl' },
+];
 
 function DeviceList({
   kind,
@@ -89,6 +105,11 @@ export function DeviceControl({
 }) {
   const t = useT();
   const audio = kind === 'audio';
+  const room = useRoomContext();
+  const { localParticipant } = useLocalParticipant();
+  const [audioPrefs, updateAudioPrefs] = useAudioPrefs();
+  const prefsRef = useRef(audioPrefs);
+  prefsRef.current = audioPrefs;
   const [canSink, setCanSink] = useState(false);
   useEffect(() => {
     setCanSink(typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype);
@@ -135,9 +156,35 @@ export function DeviceControl({
     [audio, onError, t],
   );
 
+  const applyCapture = useCallback(async () => {
+    const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
+    if (!track) return;
+    try {
+      await track.restartTrack(audioCaptureOptions(prefsRef.current));
+    } catch {
+      // The old constraints keep working if the browser refuses the new ones.
+    }
+  }, [room]);
+
+  const changeAudioPref = useCallback(
+    (patch: Partial<AudioPrefs>) => {
+      prefsRef.current = { ...prefsRef.current, ...patch };
+      updateAudioPrefs(patch);
+      void applyCapture();
+    },
+    [applyCapture, updateAudioPrefs],
+  );
+
   const doToggle = useCallback(() => {
-    void toggle().catch(reportError);
-  }, [toggle, reportError]);
+    const turningOn = !enabled;
+    void toggle()
+      .then(() => {
+        // The room options were built at join time; re-apply the saved processing now.
+        if (audio && turningOn) return applyCapture();
+        return undefined;
+      })
+      .catch(reportError);
+  }, [toggle, enabled, audio, applyCapture, reportError]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -150,6 +197,9 @@ export function DeviceControl({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [audio, doToggle, disabled]);
+
+  const micTrack = localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack
+    ?.mediaStreamTrack;
 
   return (
     <div ref={anchor} className={enabled ? 'split' : 'split off'}>
@@ -176,6 +226,7 @@ export function DeviceControl({
         <div className="menu up" role="menu">
           {audio ? (
             <>
+              {enabled && micTrack && <MicMeter track={micTrack} />}
               <DeviceList
                 kind="audioinput"
                 title={t('room.device.microphone')}
@@ -192,6 +243,29 @@ export function DeviceControl({
               ) : (
                 <p className="menu-label">{t('room.device.speakerUnsupported')}</p>
               )}
+              <p className="menu-label divided">{t('room.device.audioProcessing')}</p>
+              {PROCESSING.map(({ key, label }) => (
+                <button
+                  key={key}
+                  role="menuitemcheckbox"
+                  aria-checked={audioPrefs[key]}
+                  className="menu-item"
+                  onClick={() => changeAudioPref({ [key]: !audioPrefs[key] })}
+                >
+                  <span className="menu-check">{audioPrefs[key] && <Icon name="check" size={18} />}</span>
+                  <span className="menu-text">{t(label)}</span>
+                </button>
+              ))}
+              <button
+                role="menuitemcheckbox"
+                aria-checked={audioPrefs.pushToTalk}
+                className="menu-item"
+                onClick={() => changeAudioPref({ pushToTalk: !audioPrefs.pushToTalk })}
+              >
+                <span className="menu-check">{audioPrefs.pushToTalk && <Icon name="check" size={18} />}</span>
+                <span className="menu-text">{t('room.device.pushToTalk')}</span>
+              </button>
+              {audioPrefs.pushToTalk && <p className="menu-label">{t('room.device.pushToTalkHint')}</p>}
             </>
           ) : (
             <>

@@ -79,6 +79,7 @@ export function parseA11yPrefs(raw: string | null): A11yPrefs {
 
 export const SHORTCUTS: [string, MessageKey][] = [
   ['Ctrl + D', 'room.shortcuts.mic'],
+  ['Espaço', 'room.shortcuts.pushToTalk'],
   ['Ctrl + E', 'room.shortcuts.camera'],
   ['Ctrl + Alt + H', 'room.shortcuts.hand'],
   ['Ctrl + Alt + C', 'room.shortcuts.chat'],
