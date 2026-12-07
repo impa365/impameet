@@ -10,7 +10,7 @@ import {
   type PublishPolicy,
   type QaPolicy,
 } from '@/lib/audience';
-import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL } from '@/lib/audience-labels';
+import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL, audienceHintKeys } from '@/lib/audience-labels';
 import { ApiError, api } from '../api';
 
 type CollabPolicy = 'everyone' | 'moderators';
@@ -172,7 +172,10 @@ export function MeetingControls(props: {
             ))}
           </select>
         </label>
-        <p className="muted small-print">{t('dashboard.roomSettings.audienceNote')}</p>
+        <p className="muted small-print">
+          {t(audienceHintKeys(controls.chatPolicy, controls.publishPolicy)[0])}{' '}
+          {t(audienceHintKeys(controls.chatPolicy, controls.publishPolicy)[1])}
+        </p>
       </fieldset>
       <fieldset className="group" disabled={busy}>
         <legend>{t('dashboard.roomSettings.mediaLegend')}</legend>

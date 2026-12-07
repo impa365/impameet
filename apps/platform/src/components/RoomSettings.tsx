@@ -11,7 +11,7 @@ import {
   type PublishPolicy,
   type QaPolicy,
 } from '@/lib/audience';
-import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL } from '@/lib/audience-labels';
+import { CHAT_LABEL, PUBLISH_LABEL, QA_LABEL, audienceHintKeys } from '@/lib/audience-labels';
 import {
   TRANSLATION_ENGINES,
   TRANSLATION_LANGUAGE_LABEL,
@@ -323,7 +323,10 @@ export function RoomSettingsEditor(props: {
             ))}
           </select>
         </label>
-        <p className="muted small-print">{t('dashboard.roomSettings.audienceNote')}</p>
+        <p className="muted small-print">
+          {t(audienceHintKeys(settings.chatPolicy, settings.publishPolicy)[0])}{' '}
+          {t(audienceHintKeys(settings.chatPolicy, settings.publishPolicy)[1])}
+        </p>
       </fieldset>
 
       {props.showAgent && settings.agentsAllowed && (
@@ -465,6 +468,9 @@ export function RoomSettingsEditor(props: {
                 ))}
               </select>
             </label>
+            {settings.translationEngine === 'fish' && settings.translationMode !== 'off' && (
+              <p className="muted small-print">{t('dashboard.roomSettings.translationModelHint')}</p>
+            )}
             <div className="field-row">
               <span>{t('dashboard.roomSettings.translationLanguages')}</span>
               <div className="translation-languages">

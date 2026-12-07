@@ -148,8 +148,13 @@ export default defineMessages(
       chatUpdated: 'Permissão do chat atualizada. Vale para quem entrar a partir de agora.',
       publishPolicy: 'Quem pode abrir microfone e câmera',
       publishUpdated: 'Permissão de microfone e câmera atualizada. Vale para quem entrar a partir de agora.',
-      audienceNote:
-        'A plateia lê o chat, mas não escreve. Membros precisam ser promovidos a apresentador para falar.',
+      audienceChatEveryone: 'A plateia também pode escrever no chat.',
+      audienceChatRead: 'A plateia lê o chat, mas não escreve.',
+      audienceChatOff: 'O chat está desativado.',
+      audiencePublishEveryone: 'Todos podem abrir microfone, câmera e tela.',
+      audiencePublishSpeakers: 'Membros precisam ser promovidos a apresentador para falar.',
+      audiencePublishModerators: 'Só a produção pode falar.',
+      audiencePublishOff: 'Ninguém pode abrir microfone ou câmera.',
       chat: {
         everyone: 'Todos',
         members: 'Membros',
@@ -210,6 +215,8 @@ export default defineMessages(
       translationLegend: 'Tradução ao vivo',
       translationHint:
         'Uma única engine por sala. Cada pessoa escolhe o idioma que quer ler; na dublagem, quem fala escolhe a própria voz. A dublagem usa a voz do assistente de IA da sala; sem um assistente com voz, use legendas.',
+      translationModelHint:
+        'Com Fish Audio, a tradução usa o modelo de linguagem do assistente de IA da sala. Para trocar, edite o agente em Administração › Agentes de IA.',
       translationMode: 'Tradução',
       translationModeOff: 'Desligada',
       translationModeCaptions: 'Legendas traduzidas',
@@ -507,8 +514,13 @@ export default defineMessages(
         chatUpdated: 'Chat permission updated. Applies to people who join from now on.',
         publishPolicy: 'Who can turn on microphone and camera',
         publishUpdated: 'Microphone and camera permission updated. Applies to people who join from now on.',
-        audienceNote:
-          'The audience reads the chat but cannot write. Members must be promoted to speaker to talk.',
+        audienceChatEveryone: 'The audience can also write in the chat.',
+        audienceChatRead: 'The audience reads the chat but cannot write.',
+        audienceChatOff: 'The chat is turned off.',
+        audiencePublishEveryone: 'Everyone can turn on microphone, camera and screen.',
+        audiencePublishSpeakers: 'Members must be promoted to speaker to talk.',
+        audiencePublishModerators: 'Only production can talk.',
+        audiencePublishOff: 'Nobody can turn on microphone or camera.',
         chat: {
           everyone: 'Everyone',
           members: 'Members',
@@ -569,6 +581,8 @@ export default defineMessages(
         translationLegend: 'Live translation',
         translationHint:
           'One engine per room. Each person chooses the language they want to read; for dubbing, speakers choose their own voice. Dubbing uses the room AI assistant’s voice; without an assistant with a voice, use captions.',
+        translationModelHint:
+          'With Fish Audio, translation uses the room AI assistant’s language model. To change it, edit the agent under Administration › AI agents.',
         translationMode: 'Translation',
         translationModeOff: 'Off',
         translationModeCaptions: 'Translated captions',
@@ -865,8 +879,13 @@ export default defineMessages(
         chatUpdated: 'Permiso del chat actualizado. Vale para quien entre a partir de ahora.',
         publishPolicy: 'Quién puede activar micrófono y cámara',
         publishUpdated: 'Permiso de micrófono y cámara actualizado. Vale para quien entre a partir de ahora.',
-        audienceNote:
-          'La audiencia lee el chat pero no escribe. Los miembros deben ser promovidos a presentador para hablar.',
+        audienceChatEveryone: 'La audiencia también puede escribir en el chat.',
+        audienceChatRead: 'La audiencia lee el chat pero no escribe.',
+        audienceChatOff: 'El chat está desactivado.',
+        audiencePublishEveryone: 'Todos pueden abrir micrófono, cámara y pantalla.',
+        audiencePublishSpeakers: 'Los miembros deben ser promovidos a presentador para hablar.',
+        audiencePublishModerators: 'Solo la producción puede hablar.',
+        audiencePublishOff: 'Nadie puede abrir micrófono o cámara.',
         chat: {
           everyone: 'Todos',
           members: 'Miembros',
@@ -927,6 +946,8 @@ export default defineMessages(
         translationLegend: 'Traducción en vivo',
         translationHint:
           'Un solo motor por sala. Cada persona elige el idioma que quiere leer; en el doblaje, quien habla elige su propia voz. El doblaje usa la voz del asistente de IA de la sala; sin un asistente con voz, usa subtítulos.',
+        translationModelHint:
+          'Con Fish Audio, la traducción usa el modelo de lenguaje del asistente de IA de la sala. Para cambiarlo, edita el agente en Administración › Agentes de IA.',
         translationMode: 'Traducción',
         translationModeOff: 'Desactivada',
         translationModeCaptions: 'Subtítulos traducidos',
