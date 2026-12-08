@@ -529,6 +529,15 @@ describe('moderation', () => {
     expect(listed.participants).toHaveLength(5);
   });
 
+  it('mutes and unmutes a published microphone', async () => {
+    await moderate(db(), lk, room, admin, 'mute', 'g-123456789abc', null);
+    await moderate(db(), lk, room, admin, 'unmute', 'g-123456789abc', null);
+    expect(lk.calls).toEqual([
+      'mute g-123456789abc TR_g-123456789abc',
+      `data ${lkRoom} impa.media {"action":"program_unmute","identity":"g-123456789abc"}`,
+    ]);
+  });
+
   it('mutes, removes, promotes and demotes, with an audit trail', async () => {
     await moderate(db(), lk, room, admin, 'mute', 'g-123456789abc', '203.0.113.9');
     await moderate(db(), lk, room, admin, 'promote', `u-${member.id}-bbbbbb`, null);

@@ -9888,3 +9888,25 @@ a.shell-user[aria-current='page'] {
 .studio-mixer-channels {
   flex: none;
 }
+
+.studio-mixer-ch.program-muted {
+  border-color: rgb(251 191 36 / 48%);
+}
+
+.studio-mixer-ch.program-muted.on-air {
+  border-color: rgb(251 191 36 / 60%);
+}
+
+.studio-mixer-ch-tag.muted-air {
+  color: #fbbf24;
+}
+
+.studio-mixer-mute.monitor.on {
+  border-color: #b45309;
+  background: #b45309;
+}
+
+.studio-mixer-mute.pending {
+  cursor: wait;
+  opacity: 0.55;
+}

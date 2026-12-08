@@ -100,6 +100,7 @@ describe('admin validation', () => {
 
   it('knows the moderation actions', () => {
     expect(moderationInput.safeParse({ action: 'mute_all' }).success).toBe(true);
+    expect(moderationInput.safeParse({ action: 'unmute' }).success).toBe(true);
     expect(moderationInput.safeParse({ action: 'ban_forever' }).success).toBe(false);
   });
 });

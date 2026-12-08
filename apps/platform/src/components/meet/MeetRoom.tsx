@@ -654,6 +654,11 @@ export function MeetRoom(props: {
           if (data.action === 'unblock_mic' && data.identity === localParticipant.identity) {
             setMicBlocked(false);
           }
+          if (data.action === 'program_unmute' && data.identity === localParticipant.identity) {
+            void localParticipant
+              .setMicrophoneEnabled(true, audioCaptureOptions(audioPrefs))
+              .catch(() => undefined);
+          }
         } catch {
           /* ignore malformed */
         }
@@ -701,7 +706,7 @@ export function MeetRoom(props: {
     return () => {
       room.off(RoomEvent.DataReceived, onData);
     };
-  }, [room, notify, tr, localParticipant]);
+  }, [room, notify, tr, localParticipant, audioPrefs]);
 
   // Screen reader announcements and sounds for what happens in the room.
   useEffect(() => {
@@ -1497,7 +1502,13 @@ export function MeetRoom(props: {
             {panel === 'workspace' && <WorkspaceView snapshot={workspace} />}
             {panel === 'studio' && props.studio && isModerator && <StudioPanel control={studio} />}
             {panel === 'audio' && props.studio && isModerator && (
-              <StudioMixer control={studio} audioAllowed={policies.audio && !micBlocked} onError={notify} />
+              <StudioMixer
+                control={studio}
+                audioAllowed={policies.audio && !micBlocked}
+                slug={props.slug}
+                token={props.token}
+                onError={notify}
+              />
             )}
             {panel === 'settings' && props.studio && isModerator && (
               <StudioSettings roomName={props.roomName} slug={props.slug} token={props.token} />

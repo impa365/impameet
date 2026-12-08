@@ -16,6 +16,7 @@ import { useCombinedAudioLevel } from '@/lib/audio-levels';
 import { clampMicGain, loadMicGain, micGainFromPercent, micGainPercent, saveMicGain } from '@/lib/mic-gain';
 import { VOLUME_DEFAULT, volumeFromPercent, volumePercent } from '@/lib/participant-volume';
 import { useAudioPrefs } from '@/lib/use-audio-prefs';
+import { api } from '../api';
 import { useParticipantVolume } from '../meet/ParticipantVolume';
 import { Icon } from '../ui/Icon';
 import { GainProcessor } from './GainProcessor';
@@ -108,34 +109,44 @@ function Channel(props: {
   onVolume: (value: number) => void;
   onToggleMic: () => void;
   micDisabled: boolean;
+  programMuted: boolean;
+  producerMuted: boolean;
+  onToggleProgram: () => void;
+  pending: boolean;
 }) {
   const t = useT();
   const beforeMute = useRef(VOLUME_DEFAULT);
   const name = displayName(props.participant, t('room.aiAssistant'));
+  const monitorMuted = !props.local && props.volume === 0;
+  const localMuted = props.local && props.micMuted;
   const status = props.onAir
-    ? t('studio.mixer.onAir')
+    ? props.programMuted
+      ? t('studio.mixer.mutedOnAir')
+      : t('studio.mixer.onAir')
     : props.onPreview
       ? t('studio.mixer.preview')
       : t('studio.mixer.backstage');
-  const statusClass = props.onAir ? 'on-air' : props.onPreview ? 'preview' : '';
-  const monitorMuted = !props.local && props.volume === 0;
-  const muteOn = props.local ? props.micMuted : monitorMuted;
+  const statusClass = props.onAir
+    ? props.programMuted
+      ? 'muted-air'
+      : 'on-air'
+    : props.onPreview
+      ? 'preview'
+      : '';
   const faderLabel = props.local ? t('studio.mixer.micGain') : t('studio.mixer.monitor');
   const faderValue = props.local ? micGainPercent(props.gain) : volumePercent(props.volume);
   const readout = props.local ? gainReadout(props.gain) : gainReadout(props.volume);
-  const muteLabel = props.local
-    ? muteOn
-      ? t('studio.mixer.micOn')
-      : t('studio.mixer.micOff')
-    : muteOn
-      ? t('studio.mixer.monitorUnmute')
-      : t('studio.mixer.monitorMute');
+  const localMuteLabel = localMuted ? t('studio.mixer.micOn') : t('studio.mixer.micOff');
+  const monitorLabel = monitorMuted ? t('studio.mixer.monitorUnmute') : t('studio.mixer.monitorMute');
+  const programLabel = props.pending
+    ? t('studio.mixer.programMutePending')
+    : props.programMuted
+      ? props.producerMuted
+        ? t('studio.mixer.programUnmute')
+        : t('studio.mixer.programTakeover')
+      : t('studio.mixer.programMute');
 
-  function toggleMute() {
-    if (props.local) {
-      props.onToggleMic();
-      return;
-    }
+  function toggleMonitor() {
     if (monitorMuted) {
       props.onVolume(beforeMute.current || VOLUME_DEFAULT);
       return;
@@ -146,7 +157,12 @@ function Channel(props: {
 
   return (
     <article
-      className={['studio-mixer-ch', props.onAir ? 'on-air' : '', monitorMuted ? 'monitor-muted' : '']
+      className={[
+        'studio-mixer-ch',
+        props.onAir ? 'on-air' : '',
+        props.onAir && props.programMuted ? 'program-muted' : '',
+        monitorMuted ? 'monitor-muted' : '',
+      ]
         .filter(Boolean)
         .join(' ')}
       aria-label={name}
@@ -184,21 +200,53 @@ function Channel(props: {
       </div>
 
       <div className="studio-mixer-ch-actions">
-        <button
-          type="button"
-          className={muteOn ? 'studio-mixer-mute on' : 'studio-mixer-mute'}
-          aria-pressed={muteOn}
-          aria-label={muteLabel}
-          disabled={props.local ? props.micDisabled : false}
-          title={muteLabel}
-          onClick={toggleMute}
-        >
-          <Icon
-            name={props.local ? (muteOn ? 'mic_off' : 'mic') : muteOn ? 'volume_off' : 'volume_up'}
-            size={15}
-          />
-          <span>M</span>
-        </button>
+        {props.local ? (
+          <button
+            type="button"
+            className={['studio-mixer-mute', 'mic', localMuted ? 'on' : ''].filter(Boolean).join(' ')}
+            aria-pressed={localMuted}
+            aria-label={localMuteLabel}
+            title={localMuteLabel}
+            disabled={props.micDisabled}
+            onClick={props.onToggleMic}
+          >
+            <Icon name={localMuted ? 'mic_off' : 'mic'} size={15} />
+            <span>M</span>
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className={[
+                'studio-mixer-mute',
+                'mic',
+                props.programMuted ? 'on' : '',
+                props.pending ? 'pending' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              aria-pressed={props.programMuted}
+              aria-label={programLabel}
+              title={programLabel}
+              disabled={props.pending}
+              onClick={props.onToggleProgram}
+            >
+              <Icon name={props.programMuted ? 'mic_off' : 'mic'} size={15} />
+              <span>M</span>
+            </button>
+            <button
+              type="button"
+              className={['studio-mixer-mute', 'monitor', monitorMuted ? 'on' : ''].filter(Boolean).join(' ')}
+              aria-pressed={monitorMuted}
+              aria-label={monitorLabel}
+              title={monitorLabel}
+              onClick={toggleMonitor}
+            >
+              <Icon name={monitorMuted ? 'volume_off' : 'volume_up'} size={15} />
+              <span>R</span>
+            </button>
+          </>
+        )}
       </div>
     </article>
   );
@@ -206,12 +254,14 @@ function Channel(props: {
 
 /**
  * Producer audio desk: one channel per person, broadcast meters, a real microphone fader and
- * a monitor master. Guest faders only change what the producer hears; their microphone is
- * still controlled on the guest's own device.
+ * a monitor master. Guest faders only change what the producer hears; the program mute button
+ * mutes the guest's published microphone through the server, so it reaches the recording too.
  */
 export function StudioMixer(props: {
   control: StudioControl;
   audioAllowed: boolean;
+  slug: string;
+  token: string;
   onError: (message: string) => void;
 }) {
   const t = useT();
@@ -227,6 +277,22 @@ export function StudioMixer(props: {
   const programSet = useMemo(() => new Set(program.stage), [program.stage]);
   const previewSet = useMemo(() => new Set(preview.stage), [preview.stage]);
   const beforeMaster = useRef(VOLUME_DEFAULT);
+  const [producerMuted, setProducerMuted] = useState<Set<string>>(new Set());
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const storageKey = `impa.studio.programMuted.${props.slug}`;
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(storageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as unknown;
+      if (Array.isArray(saved)) {
+        setProducerMuted(new Set(saved.filter((id): id is string => typeof id === 'string')));
+      }
+    } catch {
+      /* private mode */
+    }
+  }, [storageKey]);
 
   const ordered = useMemo(() => {
     const rank = (participant: Participant) =>
@@ -270,6 +336,39 @@ export function StudioMixer(props: {
     void localParticipant
       .setMicrophoneEnabled(next, audioCaptureOptions(audioPrefs))
       .catch(() => props.onError(t('studio.mixer.micFailed')));
+  }
+
+  async function toggleProgramMute(identity: string, micMuted: boolean) {
+    if (pending.has(identity)) return;
+    // A guest who muted themselves is not silently unmuted: the first click takes control.
+    const action = micMuted && producerMuted.has(identity) ? 'unmute' : 'mute';
+    setPending((current) => new Set(current).add(identity));
+    try {
+      await api<{ affected: number }>(`/api/rooms/${encodeURIComponent(props.slug)}/moderation`, {
+        method: 'POST',
+        body: { action, identity },
+        headers: { 'x-room-token': props.token },
+      });
+      setProducerMuted((current) => {
+        const next = new Set(current);
+        if (action === 'mute') next.add(identity);
+        else next.delete(identity);
+        try {
+          window.sessionStorage.setItem(storageKey, JSON.stringify([...next]));
+        } catch {
+          /* private mode */
+        }
+        return next;
+      });
+    } catch (error) {
+      props.onError(error instanceof Error ? error.message : t('studio.mixer.programMuteFailed'));
+    } finally {
+      setPending((current) => {
+        const next = new Set(current);
+        next.delete(identity);
+        return next;
+      });
+    }
   }
 
   return (
@@ -352,6 +451,10 @@ export function StudioMixer(props: {
                   onVolume={(value) => volumes.set(participant.identity, value)}
                   onToggleMic={toggleLocalMic}
                   micDisabled={!props.audioAllowed}
+                  programMuted={micMuted}
+                  producerMuted={producerMuted.has(participant.identity)}
+                  onToggleProgram={() => void toggleProgramMute(participant.identity, micMuted)}
+                  pending={pending.has(participant.identity)}
                 />
               </div>
             );
