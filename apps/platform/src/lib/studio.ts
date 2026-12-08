@@ -5,6 +5,8 @@
 
 export const STUDIO_LAYOUTS = ['solo', 'grid', 'leader', 'screen', 'pip'] as const;
 export type StudioLayout = (typeof STUDIO_LAYOUTS)[number];
+export type StudioPipCorner = 'br' | 'bl' | 'tr' | 'tl';
+export type StudioPipSize = 'sm' | 'md' | 'lg';
 
 export const STUDIO_SOURCE_TYPES = ['browser', 'image', 'video', 'text', 'clock'] as const;
 export type StudioSourceType = (typeof STUDIO_SOURCE_TYPES)[number];
@@ -107,6 +109,10 @@ export interface StudioSceneBody {
   banner: string | null;
   names: boolean;
   brand: StudioBrand;
+  /** Where the people box sits in the PIP layout. */
+  pipCorner: StudioPipCorner;
+  /** How much of the screen the PIP people box takes. */
+  pipSize: StudioPipSize;
   /** Layered sources (browser / image / text / clock), drawn above people. */
   sources: StudioSource[];
 }
@@ -123,6 +129,8 @@ export interface StudioState {
   transition: 'cut' | 'fade';
   /** Output format: horizontal 16:9 (default) or vertical 9:16. */
   vertical: boolean;
+  /** Safe-area guides on the producer's monitors; never part of the egress. */
+  guides: boolean;
 }
 
 const DEFAULT_BRAND: StudioBrand = { color: '#2563eb', background: '#0f172a', logo: null };
@@ -136,6 +144,8 @@ const DEFAULT_BODY: StudioSceneBody = {
   banner: null,
   names: true,
   brand: DEFAULT_BRAND,
+  pipCorner: 'br',
+  pipSize: 'md',
   sources: [],
 };
 
@@ -167,6 +177,7 @@ export const EMPTY_STUDIO: StudioState = (() => {
     previewId: preview.id,
     transition: 'cut',
     vertical: false,
+    guides: false,
   };
 })();
 
@@ -444,6 +455,8 @@ function parseSceneBody(d: Record<string, unknown>): StudioSceneBody {
     banner: typeof d.banner === 'string' && banners.some((b) => b.id === d.banner) ? d.banner : null,
     names: d.names !== false,
     brand: parseBrand(d.brand),
+    pipCorner: d.pipCorner === 'bl' || d.pipCorner === 'tr' || d.pipCorner === 'tl' ? d.pipCorner : 'br',
+    pipSize: d.pipSize === 'sm' || d.pipSize === 'lg' ? d.pipSize : 'md',
     sources,
   };
 }
@@ -465,6 +478,8 @@ function cloneSceneBody(scene: StudioSceneBody): StudioSceneBody {
     banner: scene.banner,
     names: scene.names,
     brand: { ...scene.brand },
+    pipCorner: scene.pipCorner,
+    pipSize: scene.pipSize,
     sources: scene.sources.map(cloneSource),
   };
 }
@@ -497,6 +512,7 @@ export function parseStudio(raw: unknown): StudioState {
       previewId,
       transition: d.transition === 'fade' ? 'fade' : 'cut',
       vertical: d.vertical === true,
+      guides: d.guides === true,
     };
   }
 
@@ -509,6 +525,7 @@ export function parseStudio(raw: unknown): StudioState {
     previewId: preview.id,
     transition: 'cut',
     vertical: d.vertical === true,
+    guides: d.guides === true,
   };
 }
 
@@ -583,6 +600,10 @@ export function setTransition(state: StudioState, transition: 'cut' | 'fade'): S
 
 export function setVertical(state: StudioState, vertical: boolean): StudioState {
   return { ...state, vertical };
+}
+
+export function setGuides(state: StudioState, guides: boolean): StudioState {
+  return { ...state, guides };
 }
 
 export function addScene(state: StudioState, name?: string): StudioState {

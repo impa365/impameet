@@ -239,6 +239,8 @@ export function StudioCanvas(props: {
   vertical?: boolean;
   /** Live mic meters over the tiles (producer monitors only, never the egress). */
   showMeters?: boolean;
+  /** Safe-area guides for the producer; never rendered into the egress. */
+  showGuides?: boolean;
 }) {
   const { state, tracks } = props;
   const vertical = props.vertical === true;
@@ -302,7 +304,7 @@ export function StudioCanvas(props: {
   } else if (screen && shape.screenFirst) {
     body =
       state.layout === 'pip' ? (
-        <div className="studio-layout pip">
+        <div className={`studio-layout pip ${state.pipCorner} ${state.pipSize}`}>
           <Screen trackRef={screen} />
           {people.length > 0 && (
             <div className="studio-pip">{people.slice(0, 2).map((p) => renderPerson(p))}</div>
@@ -362,6 +364,15 @@ export function StudioCanvas(props: {
       {banner && (
         <div className={`studio-banner ${banner.style}`}>
           <span>{banner.text}</span>
+        </div>
+      )}
+      {props.showGuides && !props.fill && (
+        <div className="studio-safe-guides" aria-hidden>
+          <span className="studio-safe-margin outer" />
+          <span className="studio-safe-margin inner" />
+          <span className="studio-safe-center h" />
+          <span className="studio-safe-center v" />
+          <span className="studio-safe-label">SEGURO</span>
         </div>
       )}
       {fade && props.fadeKey && (

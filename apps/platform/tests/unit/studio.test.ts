@@ -18,6 +18,7 @@ import {
   programScene,
   removeSourceFromPreview,
   renameScene,
+  setGuides,
   setTransition,
   setVertical,
   setPreviewScene,
@@ -104,6 +105,14 @@ describe('studio stage', () => {
     expect(parseStudio({ vertical: true }).vertical).toBe(true);
     expect(parseStudio({ vertical: 'yes' }).vertical).toBe(false);
     expect(setVertical(state, true).vertical).toBe(true);
+  });
+
+  it('parses safe guides and PIP placement', () => {
+    const state = parseStudio({ guides: true, pipCorner: 'tl', pipSize: 'lg' });
+    expect(state.guides).toBe(true);
+    expect(state.scenes[0].pipCorner).toBe('tl');
+    expect(state.scenes[0].pipSize).toBe('lg');
+    expect(setGuides(state, false).guides).toBe(false);
   });
 
   it('never duplicates the program scene when previewing it', () => {

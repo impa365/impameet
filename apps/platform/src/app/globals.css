@@ -9910,3 +9910,133 @@ a.shell-user[aria-current='page'] {
   cursor: wait;
   opacity: 0.55;
 }
+
+/* Studio tally, safe-area guides and PIP placement. */
+
+.studio-layout.pip.bl .studio-pip {
+  right: auto;
+  left: 4cqh;
+}
+
+.studio-layout.pip.tr .studio-pip {
+  top: 4cqh;
+  bottom: auto;
+}
+
+.studio-layout.pip.tl .studio-pip {
+  top: 4cqh;
+  right: auto;
+  bottom: auto;
+  left: 4cqh;
+}
+
+.studio-layout.pip.sm .studio-pip {
+  width: 32%;
+}
+
+.studio-layout.pip.lg .studio-pip {
+  width: 56%;
+}
+
+.studio-safe-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.studio-safe-margin {
+  position: absolute;
+  border: 1px dashed rgb(255 255 255 / 55%);
+  border-radius: 4px;
+}
+
+.studio-safe-margin.outer {
+  inset: 5%;
+  border-color: rgb(255 255 255 / 32%);
+}
+
+.studio-safe-margin.inner {
+  inset: 10%;
+  border-color: rgb(250 204 21 / 58%);
+}
+
+.studio-safe-center {
+  position: absolute;
+  background: rgb(255 255 255 / 28%);
+}
+
+.studio-safe-center.h {
+  top: 50%;
+  right: 45%;
+  left: 45%;
+  height: 1px;
+}
+
+.studio-safe-center.v {
+  top: 45%;
+  bottom: 45%;
+  left: 50%;
+  width: 1px;
+}
+
+.studio-safe-label {
+  position: absolute;
+  top: 10%;
+  left: 10%;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 55%);
+  color: #facc15;
+  font: 800 9px/1 var(--font);
+  letter-spacing: 0.08em;
+  transform: translateY(-100%);
+}
+
+.studio-person .studio-tally {
+  opacity: 1;
+  font-weight: 700;
+}
+
+.studio-person .studio-tally.on-air {
+  color: #f87171;
+}
+
+.studio-person .studio-tally.ready {
+  color: #fbbf24;
+}
+
+.studio-person .studio-tally.safe {
+  color: var(--muted);
+}
+
+.studio-status.ready {
+  background: rgb(245 158 11 / 18%);
+  color: #fcd34d;
+}
+
+.studio-guest-status.backstage {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 5%);
+  color: var(--muted);
+}
+
+.studio-guest-status.ready {
+  border-color: rgb(245 158 11 / 35%);
+  background: rgb(245 158 11 / 8%);
+  color: #fcd34d;
+}
+
+.studio-pip-settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.studio-pip-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}

@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
 import { displayName } from '@/lib/a11y';
-import { programScene } from '@/lib/studio';
+import { previewScene, programScene } from '@/lib/studio';
 import { ChatView } from '../meet/ChatView';
 import { DeviceControl } from '../meet/DeviceControl';
 import { initial } from '../meet/Avatar';
@@ -104,6 +104,7 @@ export function StudioGuest(props: {
   const micMuted =
     !localParticipant.isMicrophoneEnabled || (isTrackReference(selfMic) && selfMic.publication.isMuted);
   const onStage = program.stage.includes(localParticipant.identity);
+  const onPreview = previewScene(studio).stage.includes(localParticipant.identity);
   const name = displayName(localParticipant, t('room.aiAssistant'));
   const [quality, setQuality] = useState(String(localParticipant.connectionQuality ?? 'unknown'));
   const [chatOpen, setChatOpen] = useState(true);
@@ -157,11 +158,21 @@ export function StudioGuest(props: {
       <div className="studio-guest-body">
         <main className="studio-guest-main">
           <div
-            className={onStage ? 'studio-guest-status on-stage' : 'studio-guest-status backstage'}
+            className={
+              onStage
+                ? 'studio-guest-status on-stage'
+                : onPreview
+                  ? 'studio-guest-status ready'
+                  : 'studio-guest-status backstage'
+            }
             role="status"
           >
             <span className="studio-guest-status-dot" aria-hidden />
-            {onStage ? t('studio.guest.statusOnStage') : t('studio.guest.statusBackstage')}
+            {onStage
+              ? t('studio.guest.statusOnStage')
+              : onPreview
+                ? t('studio.guest.statusReady')
+                : t('studio.guest.statusBackstage')}
           </div>
           <div className="studio-guest-stage" ref={stageRef}>
             <StudioCanvas state={program} tracks={tracks} emptyText={t('studio.emptyStageGuest')} />
