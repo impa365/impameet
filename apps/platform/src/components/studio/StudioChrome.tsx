@@ -158,6 +158,7 @@ export function StudioBottomBar(props: {
   onInvite: () => void;
   onLeave: () => void;
   onError?: (message: string) => void;
+  onEffects?: () => void;
 }) {
   const t = useT();
   const peopleBadge = props.lobbyWaiting > 0 ? `+${props.lobbyWaiting}` : String(props.people);
@@ -165,7 +166,12 @@ export function StudioBottomBar(props: {
     <footer className="studio-bottombar" id="meet-controls" tabIndex={-1}>
       <div className="studio-bottom-devices">
         <DeviceControl kind="audio" disabled={!props.audioAllowed} onError={props.onError} />
-        <DeviceControl kind="video" disabled={!props.videoAllowed} onError={props.onError} />
+        <DeviceControl
+          kind="video"
+          disabled={!props.videoAllowed}
+          onEffects={props.onEffects}
+          onError={props.onError}
+        />
         <ScreenButton allowed={props.screenAllowed} onError={props.onError} />
       </div>
       <nav className="studio-bottom-nav" aria-label={t('studio.shell.producer')}>

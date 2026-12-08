@@ -1477,6 +1477,7 @@ export function MeetRoom(props: {
             onInvite={() => void copyInvite()}
             onLeave={() => void room.disconnect()}
             onError={notify}
+            onEffects={effectsAvailable ? () => setPanel('effects') : undefined}
           />
         ) : (
           <MeetBar
