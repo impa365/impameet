@@ -140,6 +140,7 @@ export function RoomsPanel({
         <RoomSettingsEditor
           slug={open.slug}
           showAgent
+          studio={open.studio}
           onChanged={(change) => {
             const { access, agentIds } = change;
             setRooms((list) =>

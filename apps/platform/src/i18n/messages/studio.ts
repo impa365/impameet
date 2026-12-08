@@ -70,6 +70,7 @@ export default defineMessages(
     renameScene: 'Novo nome da cena',
     deleteScene: 'Apagar cena',
     sceneHint: 'Clique para montar · clique duplo para renomear · 1–9 monta · Shift+1–9 corta direto',
+    programHint: 'O Programa é o que está no ar. Edite a Montagem e use Cortar.',
     preset: {
       livepix: 'Live Pix',
       alert: 'Alertas (URL)',
@@ -234,6 +235,7 @@ export default defineMessages(
       renameScene: 'New scene name',
       deleteScene: 'Delete scene',
       sceneHint: 'Click to build · double-click to rename · 1–9 builds · Shift+1–9 cuts straight to air',
+      programHint: 'Program is what is on air. Edit Preview and press Cut.',
       preset: {
         livepix: 'Live Pix',
         alert: 'Alerts (URL)',
@@ -397,6 +399,7 @@ export default defineMessages(
       renameScene: 'Nuevo nombre de la escena',
       deleteScene: 'Borrar escena',
       sceneHint: 'Clic para montar · doble clic para renombrar · 1–9 monta · Shift+1–9 corta directo',
+      programHint: 'El Programa es lo que está al aire. Edita el Montaje y pulsa Cortar.',
       preset: {
         livepix: 'Live Pix',
         alert: 'Alertas (URL)',

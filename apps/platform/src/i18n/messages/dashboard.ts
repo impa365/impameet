@@ -130,8 +130,13 @@ export default defineMessages(
       accessLegend: 'Acesso à sala',
       accessNote:
         'Quem pede para participar aparece para os moderadores na reunião. Dono da sala, administradores e gestores sempre entram.',
+      accessNoteStudio:
+        'Quem pede para entrar aparece para os produtores no estúdio. Dono da sala, administradores e gestores sempre entram.',
+      chatLegend: 'Chat',
+      studioSettingsNote:
+        'Transmissão, gravação e destinos ficam na aba Ao vivo. Marca, fontes e banners ficam na aba Estúdio.',
       lockRoom: 'Trancar a sala',
-      lockRoomHint: 'Ninguém novo entra enquanto a sala estiver trancada. Quem já está na reunião continua.',
+      lockRoomHint: 'Ninguém novo entra enquanto a sala estiver trancada. Quem já está dentro continua.',
       lockOn: 'Sala trancada. Ninguém novo entra até você destrancar.',
       lockOff: 'Sala destrancada.',
       invitesLabel: 'Convidados com entrada direta',
@@ -500,8 +505,13 @@ export default defineMessages(
         accessLegend: 'Room access',
         accessNote:
           'Requests to join are shown to the meeting moderators. The room owner, admins and managers can always join.',
+        accessNoteStudio:
+          'Requests to join are shown to the studio producers. The room owner, admins and managers can always join.',
+        chatLegend: 'Chat',
+        studioSettingsNote:
+          'Streaming, recording and destinations are in the Live tab. Brand, sources and banners are in the Studio tab.',
         lockRoom: 'Lock the room',
-        lockRoomHint: 'Nobody new can join while the room is locked. People already in the meeting stay.',
+        lockRoomHint: 'Nobody new can join while the room is locked. People already inside stay.',
         lockOn: 'Room locked. Nobody new can join until you unlock it.',
         lockOff: 'Room unlocked.',
         invitesLabel: 'Guests who join directly',
@@ -869,9 +879,13 @@ export default defineMessages(
         accessLegend: 'Acceso a la sala',
         accessNote:
           'Las solicitudes para unirse aparecen a los moderadores en la reunión. El dueño de la sala, los administradores y los gestores siempre entran.',
+        accessNoteStudio:
+          'Las solicitudes para entrar aparecen a los productores en el estudio. El dueño de la sala, los administradores y los gestores siempre entran.',
+        chatLegend: 'Chat',
+        studioSettingsNote:
+          'La transmisión, la grabación y los destinos están en la pestaña En vivo. La marca, las fuentes y los banners están en la pestaña Estudio.',
         lockRoom: 'Bloquear la sala',
-        lockRoomHint:
-          'Nadie nuevo entra mientras la sala esté bloqueada. Quien ya está en la reunión permanece.',
+        lockRoomHint: 'Nadie nuevo entra mientras la sala esté bloqueada. Quien ya está dentro permanece.',
         lockOn: 'Sala bloqueada. Nadie nuevo entra hasta que la desbloquees.',
         lockOff: 'Sala desbloqueada.',
         invitesLabel: 'Invitados con entrada directa',

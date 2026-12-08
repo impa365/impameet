@@ -41,6 +41,8 @@ interface Controls {
 export function MeetingControls(props: {
   slug: string;
   token: string;
+  /** Studio mode keeps only the lock and the chat policy. */
+  studio?: boolean;
   onChanged: (change: Partial<Controls>) => void;
 }) {
   const t = useT();
@@ -106,41 +108,45 @@ export function MeetingControls(props: {
           </span>
         </label>
       </fieldset>
+      {!props.studio && (
+        <fieldset className="group" disabled={busy}>
+          <legend>{t('dashboard.roomSettings.permissions')}</legend>
+          <label className="field-row">
+            <span>{t('dashboard.roomSettings.whiteboard')}</span>
+            <select
+              value={controls.boardPolicy}
+              onChange={(e) =>
+                void change(
+                  { boardPolicy: e.target.value as CollabPolicy },
+                  t('dashboard.roomSettings.boardUpdated'),
+                )
+              }
+            >
+              <option value="everyone">{t('dashboard.roomSettings.boardEveryone')}</option>
+              <option value="moderators">{t('dashboard.roomSettings.boardModerators')}</option>
+            </select>
+          </label>
+          <label className="field-row">
+            <span>{t('dashboard.roomSettings.polls')}</span>
+            <select
+              value={controls.pollsPolicy}
+              onChange={(e) =>
+                void change(
+                  { pollsPolicy: e.target.value as CollabPolicy },
+                  t('dashboard.roomSettings.pollsUpdated'),
+                )
+              }
+            >
+              <option value="everyone">{t('dashboard.roomSettings.pollsEveryone')}</option>
+              <option value="moderators">{t('dashboard.roomSettings.pollsModerators')}</option>
+            </select>
+          </label>
+        </fieldset>
+      )}
       <fieldset className="group" disabled={busy}>
-        <legend>{t('dashboard.roomSettings.permissions')}</legend>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.whiteboard')}</span>
-          <select
-            value={controls.boardPolicy}
-            onChange={(e) =>
-              void change(
-                { boardPolicy: e.target.value as CollabPolicy },
-                t('dashboard.roomSettings.boardUpdated'),
-              )
-            }
-          >
-            <option value="everyone">{t('dashboard.roomSettings.boardEveryone')}</option>
-            <option value="moderators">{t('dashboard.roomSettings.boardModerators')}</option>
-          </select>
-        </label>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.polls')}</span>
-          <select
-            value={controls.pollsPolicy}
-            onChange={(e) =>
-              void change(
-                { pollsPolicy: e.target.value as CollabPolicy },
-                t('dashboard.roomSettings.pollsUpdated'),
-              )
-            }
-          >
-            <option value="everyone">{t('dashboard.roomSettings.pollsEveryone')}</option>
-            <option value="moderators">{t('dashboard.roomSettings.pollsModerators')}</option>
-          </select>
-        </label>
-      </fieldset>
-      <fieldset className="group" disabled={busy}>
-        <legend>{t('dashboard.roomSettings.audienceLegend')}</legend>
+        <legend>
+          {props.studio ? t('dashboard.roomSettings.chatLegend') : t('dashboard.roomSettings.audienceLegend')}
+        </legend>
         <label className="field-row">
           <span>{t('dashboard.roomSettings.chatPolicy')}</span>
           <select
@@ -159,176 +165,185 @@ export function MeetingControls(props: {
             ))}
           </select>
         </label>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.publishPolicy')}</span>
-          <select
-            value={controls.publishPolicy}
-            onChange={(e) =>
-              void change(
-                { publishPolicy: e.target.value as PublishPolicy },
-                t('dashboard.roomSettings.publishUpdated'),
-              )
-            }
-          >
-            {PUBLISH_POLICIES.map((policy) => (
-              <option key={policy} value={policy}>
-                {t(PUBLISH_LABEL[policy])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.qaPolicy')}</span>
-          <select
-            value={controls.qaPolicy}
-            onChange={(e) =>
-              void change({ qaPolicy: e.target.value as QaPolicy }, t('dashboard.roomSettings.qaUpdated'))
-            }
-          >
-            {QA_POLICIES.map((policy) => (
-              <option key={policy} value={policy}>
-                {t(QA_LABEL[policy])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="muted small-print">
-          {t(audienceHintKeys(controls.chatPolicy, controls.publishPolicy)[0])}{' '}
-          {t(audienceHintKeys(controls.chatPolicy, controls.publishPolicy)[1])}
-        </p>
+        {!props.studio && (
+          <>
+            <label className="field-row">
+              <span>{t('dashboard.roomSettings.publishPolicy')}</span>
+              <select
+                value={controls.publishPolicy}
+                onChange={(e) =>
+                  void change(
+                    { publishPolicy: e.target.value as PublishPolicy },
+                    t('dashboard.roomSettings.publishUpdated'),
+                  )
+                }
+              >
+                {PUBLISH_POLICIES.map((policy) => (
+                  <option key={policy} value={policy}>
+                    {t(PUBLISH_LABEL[policy])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field-row">
+              <span>{t('dashboard.roomSettings.qaPolicy')}</span>
+              <select
+                value={controls.qaPolicy}
+                onChange={(e) =>
+                  void change({ qaPolicy: e.target.value as QaPolicy }, t('dashboard.roomSettings.qaUpdated'))
+                }
+              >
+                {QA_POLICIES.map((policy) => (
+                  <option key={policy} value={policy}>
+                    {t(QA_LABEL[policy])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted small-print">
+              {t(audienceHintKeys(controls.chatPolicy, controls.publishPolicy)[0])}{' '}
+              {t(audienceHintKeys(controls.chatPolicy, controls.publishPolicy)[1])}
+            </p>
+          </>
+        )}
       </fieldset>
-      <fieldset className="group" disabled={busy}>
-        <legend>{t('dashboard.roomSettings.mediaLegend')}</legend>
-        <p className="muted small-print">{t('dashboard.roomSettings.mediaHint')}</p>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.allowAudio}
-            onChange={(e) =>
-              void change({ allowAudio: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>{t('dashboard.roomSettings.allowAudio')}</span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.allowVideo}
-            onChange={(e) =>
-              void change({ allowVideo: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>{t('dashboard.roomSettings.allowVideo')}</span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.allowScreen}
-            onChange={(e) =>
-              void change({ allowScreen: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>{t('dashboard.roomSettings.allowScreen')}</span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.chatImages}
-            onChange={(e) =>
-              void change({ chatImages: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>{t('dashboard.roomSettings.chatImages')}</span>
-        </label>
-      </fieldset>
-      <fieldset className="group" disabled={busy}>
-        <legend>{t('dashboard.roomSettings.agentsLegend')}</legend>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.agentActions}
-            onChange={(e) =>
-              void change(
-                { agentActions: e.target.checked },
-                t(
-                  e.target.checked
-                    ? 'dashboard.roomSettings.agentActionsOn'
-                    : 'dashboard.roomSettings.agentActionsOff',
-                ),
-              )
-            }
-          />
-          <span>
-            {t('dashboard.roomSettings.agentActions')}
-            <small>{t('dashboard.roomSettings.agentActionsHint')}</small>
-          </span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.thinkingSound}
-            onChange={(e) =>
-              void change(
-                { thinkingSound: e.target.checked },
-                t(
-                  e.target.checked
-                    ? 'dashboard.roomSettings.thinkingOn'
-                    : 'dashboard.roomSettings.thinkingOff',
-                ),
-              )
-            }
-          />
-          <span>
-            {t('dashboard.roomSettings.thinkingSound')}
-            <small>{t('dashboard.roomSettings.thinkingHint')}</small>
-          </span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.autoTranscript}
-            onChange={(e) =>
-              void change(
-                { autoTranscript: e.target.checked },
-                t(
-                  e.target.checked
-                    ? 'dashboard.roomSettings.autoTranscriptOn'
-                    : 'dashboard.roomSettings.autoTranscriptOff',
-                ),
-              )
-            }
-          />
-          <span>
-            {t('dashboard.roomSettings.autoTranscript')}
-            <small>{t('dashboard.roomSettings.autoTranscriptHint')}</small>
-          </span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={controls.requiredHistory || controls.autoHistory}
-            disabled={controls.requiredHistory}
-            onChange={(e) =>
-              void change(
-                { autoHistory: e.target.checked },
-                t(
-                  e.target.checked
-                    ? 'dashboard.roomSettings.autoHistoryOn'
-                    : 'dashboard.roomSettings.autoHistoryOff',
-                ),
-              )
-            }
-          />
-          <span>
-            {t('dashboard.roomSettings.autoHistory')}
-            <small>
-              {controls.requiredHistory
-                ? t('dashboard.roomSettings.autoHistoryRequired')
-                : t('dashboard.roomSettings.autoHistoryHint')}
-            </small>
-          </span>
-        </label>
-      </fieldset>
+      {!props.studio && (
+        <fieldset className="group" disabled={busy}>
+          <legend>{t('dashboard.roomSettings.mediaLegend')}</legend>
+          <p className="muted small-print">{t('dashboard.roomSettings.mediaHint')}</p>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.allowAudio}
+              onChange={(e) =>
+                void change({ allowAudio: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>{t('dashboard.roomSettings.allowAudio')}</span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.allowVideo}
+              onChange={(e) =>
+                void change({ allowVideo: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>{t('dashboard.roomSettings.allowVideo')}</span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.allowScreen}
+              onChange={(e) =>
+                void change({ allowScreen: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>{t('dashboard.roomSettings.allowScreen')}</span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.chatImages}
+              onChange={(e) =>
+                void change({ chatImages: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>{t('dashboard.roomSettings.chatImages')}</span>
+          </label>
+        </fieldset>
+      )}
+      {!props.studio && (
+        <fieldset className="group" disabled={busy}>
+          <legend>{t('dashboard.roomSettings.agentsLegend')}</legend>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.agentActions}
+              onChange={(e) =>
+                void change(
+                  { agentActions: e.target.checked },
+                  t(
+                    e.target.checked
+                      ? 'dashboard.roomSettings.agentActionsOn'
+                      : 'dashboard.roomSettings.agentActionsOff',
+                  ),
+                )
+              }
+            />
+            <span>
+              {t('dashboard.roomSettings.agentActions')}
+              <small>{t('dashboard.roomSettings.agentActionsHint')}</small>
+            </span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.thinkingSound}
+              onChange={(e) =>
+                void change(
+                  { thinkingSound: e.target.checked },
+                  t(
+                    e.target.checked
+                      ? 'dashboard.roomSettings.thinkingOn'
+                      : 'dashboard.roomSettings.thinkingOff',
+                  ),
+                )
+              }
+            />
+            <span>
+              {t('dashboard.roomSettings.thinkingSound')}
+              <small>{t('dashboard.roomSettings.thinkingHint')}</small>
+            </span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.autoTranscript}
+              onChange={(e) =>
+                void change(
+                  { autoTranscript: e.target.checked },
+                  t(
+                    e.target.checked
+                      ? 'dashboard.roomSettings.autoTranscriptOn'
+                      : 'dashboard.roomSettings.autoTranscriptOff',
+                  ),
+                )
+              }
+            />
+            <span>
+              {t('dashboard.roomSettings.autoTranscript')}
+              <small>{t('dashboard.roomSettings.autoTranscriptHint')}</small>
+            </span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={controls.requiredHistory || controls.autoHistory}
+              disabled={controls.requiredHistory}
+              onChange={(e) =>
+                void change(
+                  { autoHistory: e.target.checked },
+                  t(
+                    e.target.checked
+                      ? 'dashboard.roomSettings.autoHistoryOn'
+                      : 'dashboard.roomSettings.autoHistoryOff',
+                  ),
+                )
+              }
+            />
+            <span>
+              {t('dashboard.roomSettings.autoHistory')}
+              <small>
+                {controls.requiredHistory
+                  ? t('dashboard.roomSettings.autoHistoryRequired')
+                  : t('dashboard.roomSettings.autoHistoryHint')}
+              </small>
+            </span>
+          </label>
+        </fieldset>
+      )}
+      {props.studio && <p className="muted small-print">{t('dashboard.roomSettings.studioSettingsNote')}</p>}
       <div className="error" role="alert">
         {error}
       </div>

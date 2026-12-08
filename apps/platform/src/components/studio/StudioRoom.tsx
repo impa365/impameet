@@ -222,6 +222,7 @@ export function useStudioControl(
 
   const loadPreview = useCallback(
     (sceneId: string) => {
+      if (sceneId === stateRef.current.programId) return;
       save(setPreviewScene(stateRef.current, sceneId), true);
     },
     [save],
@@ -680,27 +681,39 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
             const isPreview = sc.id === preview.id;
             return (
               <span key={sc.id} className="studio-scene-chip">
-                <button
-                  type="button"
-                  className={[
-                    'studio-scene-btn',
-                    isPreview ? 'on' : '',
-                    isProgram ? 'program' : '',
-                    isProgram && props.onAir ? 'on-air' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => loadPreview(sc.id)}
-                  onDoubleClick={() => {
-                    const name = window.prompt(t('studio.renameScene'), sc.name);
-                    if (name) rename(sc.id, name);
-                  }}
-                  aria-pressed={isPreview}
-                  title={t('studio.sceneHint')}
-                >
-                  {sc.name}
-                  {isProgram && props.onAir && <small>{t('studio.onAirShort')}</small>}
-                </button>
+                {isProgram ? (
+                  <span
+                    className={['studio-scene-btn', 'program', 'static', props.onAir ? 'on-air' : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                    aria-current="true"
+                    title={t('studio.programHint')}
+                  >
+                    {sc.name}
+                    {props.onAir && <small>{t('studio.onAirShort')}</small>}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className={[
+                      'studio-scene-btn',
+                      isPreview ? 'on' : '',
+                      isProgram ? 'program' : '',
+                      isProgram && props.onAir ? 'on-air' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => loadPreview(sc.id)}
+                    onDoubleClick={() => {
+                      const name = window.prompt(t('studio.renameScene'), sc.name);
+                      if (name) rename(sc.id, name);
+                    }}
+                    aria-pressed={isPreview}
+                    title={t('studio.sceneHint')}
+                  >
+                    {sc.name}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="icon-btn"
