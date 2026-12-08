@@ -48,7 +48,7 @@ function GuestShareButton(props: { allowed: boolean; onError?: (message: string)
       onClick={() => void share.toggle().catch(() => props.onError?.(t('room.prejoin.mediaFailed')))}
     >
       <Icon name={share.enabled ? 'cancel_presentation' : 'present_to_all'} size={20} />
-      <span>{share.enabled ? t('room.bar.stopPresenting') : t('room.bar.present')}</span>
+      <span>{share.enabled ? t('room.bar.stopPresenting') : t('studio.guest.share')}</span>
     </button>
   );
 }
