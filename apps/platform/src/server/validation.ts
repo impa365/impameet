@@ -481,6 +481,8 @@ const studioSceneBody = z.object({
         .nullable(),
     })
     .strict(),
+  pipCorner: z.enum(['br', 'bl', 'tr', 'tl']).default('br'),
+  pipSize: z.enum(['sm', 'md', 'lg']).default('md'),
   sources: z.array(studioSource).max(16).default([]),
 });
 
@@ -503,6 +505,7 @@ export const studioStateInput = z
     previewId: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
     transition: z.enum(['cut', 'fade']).default('cut'),
     vertical: z.boolean().default(false),
+    guides: z.boolean().default(false),
   })
   .strict()
   .refine((s) => s.scenes.some((c) => c.id === s.programId), 'Cena ao vivo inválida')

@@ -29,6 +29,8 @@ import {
   type StudioBanner,
   type StudioBrand,
   type StudioLayout,
+  type StudioPipCorner,
+  type StudioPipSize,
   type StudioScene,
   type StudioSource,
   type StudioState,
@@ -44,6 +46,7 @@ import {
   programScene,
   removeSourceFromPreview,
   renameScene,
+  setGuides as setGuidesState,
   setPreviewScene,
   setTransition,
   setVertical as setVerticalState,
@@ -113,6 +116,9 @@ export interface StudioControl {
   /** Output format: horizontal 16:9 or vertical 9:16. */
   vertical: boolean;
   setVertical: (vertical: boolean) => void;
+  /** Safe-area guides on the producer's monitors. */
+  guides: boolean;
+  setGuides: (guides: boolean) => void;
   addSource: (source: StudioSource) => void;
   patchSource: (id: string, patch: Partial<StudioSource>) => void;
   removeSource: (id: string) => void;
@@ -353,6 +359,13 @@ export function useStudioControl(
     [save],
   );
 
+  const setGuides = useCallback(
+    (guides: boolean) => {
+      save(setGuidesState(stateRef.current, guides), true);
+    },
+    [save],
+  );
+
   const addSource = useCallback(
     (source: StudioSource) => {
       save(addSourceToPreview(stateRef.current, source), true);
@@ -399,6 +412,8 @@ export function useStudioControl(
     setTransitionMode,
     vertical: state.vertical,
     setVertical,
+    guides: state.guides,
+    setGuides,
     addSource,
     patchSource,
     removeSource,
@@ -722,6 +737,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   fadeKey={state.transition === 'fade' ? bodyKey(program) : undefined}
                   vertical={state.vertical}
                   showMeters
+                  showGuides={state.guides}
                 />
               </div>
             </section>
@@ -782,6 +798,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   emptyText={t('studio.emptyStage')}
                   vertical={state.vertical}
                   showMeters
+                  showGuides={state.guides}
                 />
               </div>
             </section>
@@ -863,6 +880,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                 }
                 vertical={state.vertical}
                 showMeters
+                showGuides={state.guides}
               />
             </div>
           </section>
@@ -975,6 +993,8 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
             {people.map((p) => {
               const name = displayName(p, t('room.aiAssistant'));
               const onStage = preview.stage.includes(p.identity);
+              const onAir = program.stage.includes(p.identity);
+              const tally = onAir ? 'on-air' : onStage ? 'ready' : 'safe';
               const camera = tracks.find(
                 (r) => r.participant.identity === p.identity && r.source === Track.Source.Camera,
               );
@@ -986,7 +1006,13 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                       <strong>{name}</strong>
                       <QualityBadge participant={p} />
                     </span>
-                    <small>{onStage ? t('studio.onStage') : t('studio.waiting')}</small>
+                    <small className={`studio-tally ${tally}`}>
+                      {onAir
+                        ? t('studio.tally.onAir')
+                        : onStage
+                          ? t('studio.tally.ready')
+                          : t('studio.tally.safe')}
+                    </small>
                   </span>
                   <span className="studio-person-actions">
                     <button
@@ -1027,6 +1053,7 @@ function Guest() {
   const program = programScene(studio);
   const tracks = useStudioTracks();
   const onStage = program.stage.includes(room.localParticipant.identity);
+  const onPreview = previewScene(studio).stage.includes(room.localParticipant.identity);
   const fadeKey = studio.transition === 'fade' ? JSON.stringify(program) : undefined;
   return (
     <div className="studio-main">
@@ -1039,9 +1066,16 @@ function Guest() {
           vertical={studio.vertical}
         />
       </div>
-      <p className={onStage ? 'studio-status live' : 'studio-status'} role="status">
-        <Icon name={onStage ? 'live_tv' : 'schedule'} size={18} />
-        {onStage ? t('studio.youAreOnStage') : t('studio.youAreBackstage')}
+      <p
+        className={onStage ? 'studio-status live' : onPreview ? 'studio-status ready' : 'studio-status'}
+        role="status"
+      >
+        <Icon name={onStage ? 'live_tv' : onPreview ? 'schedule' : 'shield'} size={18} />
+        {onStage
+          ? t('studio.youAreOnStage')
+          : onPreview
+            ? t('studio.youAreReady')
+            : t('studio.youAreBackstage')}
       </p>
     </div>
   );
@@ -1179,6 +1213,44 @@ export function StudioPanel(props: { control: StudioControl }) {
             />
             <span>{t('studio.showNames')}</span>
           </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={props.control.guides}
+              onChange={(e) => props.control.setGuides(e.target.checked)}
+            />
+            <span>{t('studio.safeGuides')}</span>
+          </label>
+          <p className="muted small-print">{t('studio.safeGuidesHint')}</p>
+          {preview.layout === 'pip' && (
+            <div className="studio-pip-settings">
+              <label>
+                {t('studio.pipCorner')}
+                <select
+                  value={preview.pipCorner}
+                  onChange={(e) =>
+                    changePreview((s) => ({ ...s, pipCorner: e.target.value as StudioPipCorner }))
+                  }
+                >
+                  <option value="br">{t('studio.pip.br')}</option>
+                  <option value="bl">{t('studio.pip.bl')}</option>
+                  <option value="tr">{t('studio.pip.tr')}</option>
+                  <option value="tl">{t('studio.pip.tl')}</option>
+                </select>
+              </label>
+              <label>
+                {t('studio.pipSize')}
+                <select
+                  value={preview.pipSize}
+                  onChange={(e) => changePreview((s) => ({ ...s, pipSize: e.target.value as StudioPipSize }))}
+                >
+                  <option value="sm">{t('studio.pip.sm')}</option>
+                  <option value="md">{t('studio.pip.md')}</option>
+                  <option value="lg">{t('studio.pip.lg')}</option>
+                </select>
+              </label>
+            </div>
+          )}
           <form
             className="studio-brand"
             onSubmit={(e) => {
