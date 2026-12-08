@@ -40,6 +40,7 @@ export function MeetingRoom(props: {
   roomName: string;
   productName: string;
   userName: string | null;
+  studio?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -212,6 +213,7 @@ export function MeetingRoom(props: {
         busy={joining}
         error={error}
         onJoin={join}
+        studio={props.studio}
         extra={
           needsPassword && (
             <input
