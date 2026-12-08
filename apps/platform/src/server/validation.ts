@@ -533,6 +533,7 @@ export const meetingControlsInput = z
 export const moderationInput = z.object({
   action: z.enum([
     'mute',
+    'unmute',
     'mute_all',
     'remove',
     'promote',

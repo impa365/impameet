@@ -1497,7 +1497,13 @@ export function MeetRoom(props: {
             {panel === 'workspace' && <WorkspaceView snapshot={workspace} />}
             {panel === 'studio' && props.studio && isModerator && <StudioPanel control={studio} />}
             {panel === 'audio' && props.studio && isModerator && (
-              <StudioMixer control={studio} audioAllowed={policies.audio && !micBlocked} onError={notify} />
+              <StudioMixer
+                control={studio}
+                audioAllowed={policies.audio && !micBlocked}
+                slug={props.slug}
+                token={props.token}
+                onError={notify}
+              />
             )}
             {panel === 'settings' && props.studio && isModerator && (
               <StudioSettings roomName={props.roomName} slug={props.slug} token={props.token} />

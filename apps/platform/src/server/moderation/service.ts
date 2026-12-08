@@ -13,6 +13,7 @@ import { type Room, findRoom, managesRoom } from '../rooms/service';
 
 export type ModerationAction =
   | 'mute'
+  | 'unmute'
   | 'mute_all'
   | 'remove'
   | 'promote'
@@ -305,6 +306,9 @@ export async function moderate(
     switch (action) {
       case 'mute':
         for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
+        break;
+      case 'unmute':
+        for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid, false);
         break;
       case 'remove':
         await lk.remove(lkRoom, p.identity);
