@@ -255,6 +255,7 @@ export function MeetingRoom(props: {
         slug={props.slug}
         token={session.token}
         roomName={session.roomName}
+        productName={props.productName}
         role={session.role}
         tier={session.tier ?? 'member'}
         canChat={session.canChat ?? true}

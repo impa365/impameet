@@ -86,6 +86,16 @@ export default defineMessages(
       explain:
         'Diferente do CastDeck, o Auto daqui trabalha com a Montagem: você edita, ele corta. O perfil e a sensibilidade mudam o tempo de espera.',
     },
+    guest: {
+      statusBackstage:
+        'Você está nos bastidores. O host pode te ouvir e você vê o programa; o público ainda não te vê nem te ouve.',
+      statusOnStage: 'Você está no palco. O público está te vendo e ouvindo.',
+      chatTitle: 'Chat',
+      chatNote: 'Converse com o host e outros convidados. O chat não vai ao ar.',
+      fullscreen: 'Tela cheia',
+      devices: 'Dispositivos',
+      leave: 'Sair',
+    },
     layoutTitle: 'Layout da montagem',
     fullscreenProgram: 'Tela cheia do Programa (F)',
     fullscreenPreview: 'Tela cheia da Montagem (Shift+F)',
@@ -301,6 +311,16 @@ export default defineMessages(
         explain:
           'Unlike CastDeck, Auto here works with Preview: you edit, it cuts. The profile and sensitivity change the wait time.',
       },
+      guest: {
+        statusBackstage:
+          'You are backstage. The host can hear you and you see the program; the audience cannot see or hear you yet.',
+        statusOnStage: 'You are on stage. The audience is seeing and hearing you.',
+        chatTitle: 'Chat',
+        chatNote: 'Talk to the host and other guests. The chat does not go on air.',
+        fullscreen: 'Full screen',
+        devices: 'Devices',
+        leave: 'Leave',
+      },
       layoutTitle: 'Preview layout',
       fullscreenProgram: 'Full-screen Program (F)',
       fullscreenPreview: 'Full-screen Preview (Shift+F)',
@@ -514,6 +534,16 @@ export default defineMessages(
         delay: 'Espera {seconds}s después de la última edición.',
         explain:
           'A diferencia de CastDeck, el Auto de aquí trabaja con el Montaje: editas y él corta. El perfil y la sensibilidad cambian el tiempo de espera.',
+      },
+      guest: {
+        statusBackstage:
+          'Estás en bastidores. El host puede oírte y tú ves el programa; el público todavía no te ve ni te oye.',
+        statusOnStage: 'Estás en el escenario. El público te está viendo y oyendo.',
+        chatTitle: 'Chat',
+        chatNote: 'Habla con el host y otros invitados. El chat no sale al aire.',
+        fullscreen: 'Pantalla completa',
+        devices: 'Dispositivos',
+        leave: 'Salir',
       },
       layoutTitle: 'Diseño del montaje',
       fullscreenProgram: 'Pantalla completa del Programa (F)',

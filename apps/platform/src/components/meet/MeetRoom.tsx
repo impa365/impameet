@@ -52,6 +52,7 @@ import { StudioMain, StudioPanel, useStudioControl } from '../studio/StudioRoom'
 import { StudioBottomBar, StudioTopBar } from '../studio/StudioChrome';
 import { StudioSettings } from '../studio/StudioSettings';
 import { StudioDirector } from '../studio/StudioDirector';
+import { StudioGuest } from '../studio/StudioGuest';
 import { LivePanel, useLive } from './LivePanel';
 import { useVoiceCommands } from './useVoiceCommands';
 import { useDubAudio } from './useDubAudio';
@@ -268,6 +269,7 @@ export function MeetRoom(props: {
   /** The join token: proves who we are when asking the server to change our own attributes. */
   token: string;
   roomName: string;
+  productName: string;
   role: string;
   /** The social level this participant joined with; speakers are promoted live. */
   tier: ParticipantTier;
@@ -397,6 +399,7 @@ export function MeetRoom(props: {
   }, [room, props.canChat]);
   const isModerator = localRole === 'moderator';
   const studioMode = props.studio === true && isModerator;
+  const studioGuestMode = props.studio === true && !isModerator;
   const policiesRef = useRef(policies);
   policiesRef.current = policies;
   const allowedBy = useCallback(
@@ -1235,6 +1238,34 @@ export function MeetRoom(props: {
       onSelect: () => openPanel('polls'),
     },
   ];
+
+  if (studioGuestMode) {
+    return (
+      <ParticipantVolumeProvider>
+        <StudioGuest
+          slug={props.slug}
+          token={props.token}
+          roomName={props.roomName}
+          productName={props.productName}
+          canChat={canChat}
+          canImages={canChat && policies.chatImages}
+          history={policies.history}
+          readOnlyNote={
+            localTier === 'audience'
+              ? t('room.chat.readOnly')
+              : policies.chat === 'off'
+                ? t('room.chat.disabled')
+                : t('room.chat.noPermission')
+          }
+          audioAllowed={policies.audio && !micBlocked}
+          videoAllowed={policies.video}
+          screenAllowed={policies.screen}
+          onError={notify}
+          onLeave={() => void room.disconnect()}
+        />
+      </ParticipantVolumeProvider>
+    );
+  }
 
   return (
     <ParticipantVolumeProvider>
