@@ -87,7 +87,7 @@ export default defineMessages(
       sensitivityHigh: 'Alta',
       delay: 'Espera de {seconds}s depois da última edição.',
       explain:
-        'Diferente do CastDeck, o Auto daqui trabalha com a Montagem: você edita, ele corta. O perfil e a sensibilidade mudam o tempo de espera.',
+        'O Auto daqui trabalha com a Montagem: você edita, ele corta. O perfil e a sensibilidade mudam o tempo de espera.',
     },
     guest: {
       statusBackstage:
@@ -316,7 +316,7 @@ export default defineMessages(
         sensitivityHigh: 'High',
         delay: 'Waits {seconds}s after the last edit.',
         explain:
-          'Unlike CastDeck, Auto here works with Preview: you edit, it cuts. The profile and sensitivity change the wait time.',
+          'Auto here works with Preview: you edit, it cuts. The profile and sensitivity change the wait time.',
       },
       guest: {
         statusBackstage:
@@ -544,7 +544,7 @@ export default defineMessages(
         sensitivityHigh: 'Alta',
         delay: 'Espera {seconds}s después de la última edición.',
         explain:
-          'A diferencia de CastDeck, el Auto de aquí trabaja con el Montaje: editas y él corta. El perfil y la sensibilidad cambian el tiempo de espera.',
+          'El Auto de aquí trabaja con el Montaje: editas y él corta. El perfil y la sensibilidad cambian el tiempo de espera.',
       },
       guest: {
         statusBackstage:
