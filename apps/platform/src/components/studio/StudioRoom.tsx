@@ -408,27 +408,12 @@ function clampSplit(value: number, min: number): number {
 }
 
 /** The producer's desk: Program + Preview (draft), then backstage for the draft. */
-function Producer(props: {
-  control: StudioControl;
-  onPanel: () => void;
-  onLive?: () => void;
-  onAir: boolean;
-  onError: (message: string) => void;
-  recording?: {
-    canRecord: boolean;
-    active: boolean;
-    phase: 'idle' | 'starting' | 'recording' | 'stopping';
-    busy: boolean;
-    toggle: () => void;
-  };
-}) {
+function Producer(props: { control: StudioControl; onAir: boolean; onError: (message: string) => void }) {
   const t = useT();
   const {
     state,
     program,
     preview,
-    saveState,
-    retrySave,
     changePreview,
     goLive,
     loadPreview,
@@ -764,51 +749,6 @@ function Producer(props: {
               </button>
             ))}
           </div>
-          <span className="studio-actions">
-            <span className={`studio-save ${saveState}`} role="status" aria-live="polite">
-              <Icon
-                name={saveState === 'saved' ? 'check_circle' : saveState === 'error' ? 'error' : 'sync'}
-                size={16}
-              />
-              {t(`studio.saveState.${saveState}` as MessageKey)}
-              {saveState === 'error' && (
-                <button type="button" className="btn text small" onClick={retrySave}>
-                  {t('studio.saveState.retry')}
-                </button>
-              )}
-            </span>
-            <button type="button" className="btn tonal small" onClick={props.onPanel}>
-              <Icon name="title" size={18} />
-              {t('studio.bannersAndBrand')}
-            </button>
-            {props.recording?.canRecord && (
-              <button
-                type="button"
-                className={props.recording.active ? 'btn danger small' : 'btn tonal small'}
-                disabled={props.recording.busy}
-                onClick={props.recording.toggle}
-              >
-                <Icon name={props.recording.active ? 'stop_circle' : 'radio_button_checked'} size={18} />
-                {props.recording.phase === 'starting'
-                  ? t('room.more.recordingStarting')
-                  : props.recording.phase === 'stopping'
-                    ? t('room.more.recordingStopping')
-                    : props.recording.active
-                      ? t('room.more.stopRecording')
-                      : t('room.more.record')}
-              </button>
-            )}
-            {props.onLive && (
-              <button
-                type="button"
-                className={props.onAir ? 'btn danger small studio-tx on-air' : 'btn tonal small studio-tx'}
-                onClick={props.onLive}
-              >
-                <Icon name="sensors" size={18} />
-                {props.onAir ? t('live.menuOnAir') : t('live.menu')}
-              </button>
-            )}
-          </span>
         </div>
         <section className="studio-backstage" aria-label={t('studio.backstage')}>
           <h4>
@@ -892,27 +832,11 @@ function Guest() {
 export function StudioMain(props: {
   producer: boolean;
   control: StudioControl;
-  onPanel: () => void;
-  onLive?: () => void;
   onAir: boolean;
   onError: (message: string) => void;
-  recording?: {
-    canRecord: boolean;
-    active: boolean;
-    phase: 'idle' | 'starting' | 'recording' | 'stopping';
-    busy: boolean;
-    toggle: () => void;
-  };
 }) {
   return props.producer ? (
-    <Producer
-      control={props.control}
-      onPanel={props.onPanel}
-      onLive={props.onLive}
-      onAir={props.onAir}
-      onError={props.onError}
-      recording={props.recording}
-    />
+    <Producer control={props.control} onAir={props.onAir} onError={props.onError} />
   ) : (
     <Guest />
   );
