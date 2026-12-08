@@ -50,6 +50,8 @@ import { type BoardChange, ChangeDigest } from '@/lib/board-text';
 import { api } from '../api';
 import { StudioMain, StudioPanel, useStudioControl } from '../studio/StudioRoom';
 import { StudioBottomBar, StudioTopBar } from '../studio/StudioChrome';
+import { StudioSettings } from '../studio/StudioSettings';
+import { StudioDirector } from '../studio/StudioDirector';
 import { LivePanel, useLive } from './LivePanel';
 import { useVoiceCommands } from './useVoiceCommands';
 import { useDubAudio } from './useDubAudio';
@@ -1270,7 +1272,7 @@ export function MeetRoom(props: {
               canLive: !!live.view?.canLive || live.live !== null,
               onOpen: () => setPanel('live'),
             }}
-            onSettings={() => setPanel('host')}
+            onSettings={() => setPanel('settings')}
             onLeave={() => void room.disconnect()}
           />
         )}
@@ -1459,6 +1461,10 @@ export function MeetRoom(props: {
             {panel === 'copilot' && <CopilotView insights={insights} />}
             {panel === 'workspace' && <WorkspaceView snapshot={workspace} />}
             {panel === 'studio' && props.studio && isModerator && <StudioPanel control={studio} />}
+            {panel === 'settings' && props.studio && isModerator && (
+              <StudioSettings roomName={props.roomName} />
+            )}
+            {panel === 'director' && props.studio && isModerator && <StudioDirector control={studio} />}
             {panel === 'live' && (
               <LivePanel
                 control={live}
@@ -1492,6 +1498,8 @@ export function MeetRoom(props: {
             onLeave={() => void room.disconnect()}
             onError={notify}
             onEffects={effectsAvailable ? () => setPanel('effects') : undefined}
+            names={studio.preview.names}
+            onNames={() => studio.changePreview((s) => ({ ...s, names: !s.names }))}
           />
         ) : (
           <MeetBar
