@@ -61,10 +61,17 @@ export function ParticipantVolumeProvider({ children }: { children: ReactNode })
       const saved = clampVolume(Number(raw));
       setMasterState(saved);
       masterRef.current = saved;
+      if (saved === VOLUME_DEFAULT) return;
+      room.remoteParticipants.forEach((participant) => {
+        applyToParticipant(
+          participant,
+          effectiveVolume(volumesRef.current[participant.identity] ?? VOLUME_DEFAULT, saved),
+        );
+      });
     } catch {
       /* private mode */
     }
-  }, []);
+  }, [room]);
 
   const set = useCallback(
     (identity: string, volume: number) => {
