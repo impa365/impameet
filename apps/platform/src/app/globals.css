@@ -6503,6 +6503,45 @@ a.shell-user[aria-current='page'] {
   margin-left: auto;
 }
 
+.studio-topbar-modes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.studio-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.studio-mode-btn:hover {
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+
+.studio-mode-btn.on {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+}
+
+.studio-mode-btn.auto.on {
+  border-color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+  color: #fbbf24;
+}
+
 .studio-topbar .btn {
   white-space: nowrap;
 }
@@ -6668,6 +6707,14 @@ a.shell-user[aria-current='page'] {
     display: none;
   }
 
+  .studio-topbar-modes .studio-mode-btn span {
+    display: none;
+  }
+
+  .studio-mode-btn {
+    padding: 0 8px;
+  }
+
   .studio-bottom-btn {
     min-width: 54px;
   }
@@ -6689,6 +6736,10 @@ a.shell-user[aria-current='page'] {
 
   .studio-topbar-name small {
     display: none;
+  }
+
+  .studio-topbar-modes {
+    margin-left: 0;
   }
 
   .studio-topbar-actions {
@@ -8209,6 +8260,47 @@ a.shell-user[aria-current='page'] {
 
 .studio-monitor:fullscreen .studio-preview {
   height: calc(100% - 48px);
+}
+
+.studio-desk-top.solo .studio-monitor.stage {
+  flex: 1;
+  min-height: 0;
+}
+
+.studio-monitor.stage {
+  height: 100%;
+}
+
+.studio-monitor.stage.program {
+  border-color: color-mix(in srgb, var(--studio-tx) 60%, var(--studio-monitor-edge));
+}
+
+.studio-monitor.stage.preview {
+  border-color: color-mix(in srgb, var(--studio-preview-accent) 40%, var(--studio-monitor-edge));
+}
+
+.studio-stage-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.studio-stage-tabs button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.studio-stage-tabs button.on {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
 }
 
 .studio-person small {

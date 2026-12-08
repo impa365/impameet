@@ -1254,6 +1254,10 @@ export function MeetRoom(props: {
             roomName={props.roomName}
             saveState={studio.saveState}
             onRetrySave={studio.retrySave}
+            deskMode={studio.deskMode}
+            onDeskMode={studio.setDeskMode}
+            autoCut={studio.autoCut}
+            onAutoCut={studio.setAutoCut}
             recording={{
               canRecord: recording.canRecord,
               active: recording.recording,

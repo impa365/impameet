@@ -32,6 +32,10 @@ export function StudioTopBar(props: {
   roomName: string;
   saveState: StudioSaveState;
   onRetrySave: () => void;
+  deskMode: boolean;
+  onDeskMode: (on: boolean) => void;
+  autoCut: boolean;
+  onAutoCut: (on: boolean) => void;
   recording?: {
     canRecord: boolean;
     active: boolean;
@@ -55,6 +59,38 @@ export function StudioTopBar(props: {
           <strong>{props.roomName}</strong>
           <small>{t('studio.shell.producer')}</small>
         </span>
+      </div>
+      <div className="studio-topbar-modes" role="group" aria-label={t('studio.shell.modes')}>
+        <button
+          type="button"
+          className={props.deskMode ? 'studio-mode-btn' : 'studio-mode-btn on'}
+          aria-pressed={!props.deskMode}
+          title={t('studio.shell.stageHint')}
+          onClick={() => props.onDeskMode(false)}
+        >
+          <Icon name="live_tv" size={16} />
+          <span>{t('studio.shell.stage')}</span>
+        </button>
+        <button
+          type="button"
+          className={props.deskMode ? 'studio-mode-btn on' : 'studio-mode-btn'}
+          aria-pressed={props.deskMode}
+          title={t('studio.shell.deskHint')}
+          onClick={() => props.onDeskMode(true)}
+        >
+          <Icon name="dashboard" size={16} />
+          <span>{t('studio.shell.desk')}</span>
+        </button>
+        <button
+          type="button"
+          className={props.autoCut ? 'studio-mode-btn auto on' : 'studio-mode-btn auto'}
+          aria-pressed={props.autoCut}
+          title={t('studio.shell.autoHint')}
+          onClick={() => props.onAutoCut(!props.autoCut)}
+        >
+          <Icon name="auto_awesome" size={16} />
+          <span>{t('studio.shell.auto')}</span>
+        </button>
       </div>
       <div className="studio-topbar-status">
         <SaveChip state={props.saveState} onRetry={props.onRetrySave} />
