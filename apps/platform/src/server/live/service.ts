@@ -12,7 +12,8 @@ import { tenantLimits } from '../plans';
 import type { StreamEgress } from '../recordings/egress';
 import { sessionHas } from '../rbac/check';
 import { publishRoomState, publishRoomStateById } from '../room-state';
-import type { Room } from '../rooms/service';
+import { type Room } from '../rooms/service';
+import { studioState } from '../studio/service';
 import { RateLimiter } from '../security/rate-limit';
 import { type Resolver, isPublicIp, systemResolver } from '../security/public-url';
 import { openSecret, sealSecret, secretHint } from '../security/secrets';
@@ -443,6 +444,7 @@ export async function startLive(
       livekitRoomName(room.tenantId, room.slug),
       urls,
       room.studio ? deps.studioUrl : undefined,
+      { vertical: room.studio ? (await studioState(deps.sql, room)).vertical : false },
     );
     await deps.sql`
       update live_streams set status = 'live', egress_id = ${egressId}, targets = ${deps.sql.json(targets as never)}

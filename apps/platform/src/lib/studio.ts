@@ -121,6 +121,8 @@ export interface StudioState {
   programId: string;
   previewId: string;
   transition: 'cut' | 'fade';
+  /** Output format: horizontal 16:9 (default) or vertical 9:16. */
+  vertical: boolean;
 }
 
 const DEFAULT_BRAND: StudioBrand = { color: '#2563eb', background: '#0f172a', logo: null };
@@ -164,6 +166,7 @@ export const EMPTY_STUDIO: StudioState = (() => {
     programId: program.id,
     previewId: preview.id,
     transition: 'cut',
+    vertical: false,
   };
 })();
 
@@ -493,6 +496,7 @@ export function parseStudio(raw: unknown): StudioState {
       programId,
       previewId,
       transition: d.transition === 'fade' ? 'fade' : 'cut',
+      vertical: d.vertical === true,
     };
   }
 
@@ -504,6 +508,7 @@ export function parseStudio(raw: unknown): StudioState {
     programId: program.id,
     previewId: preview.id,
     transition: 'cut',
+    vertical: d.vertical === true,
   };
 }
 
@@ -574,6 +579,10 @@ export function setPreviewScene(state: StudioState, sceneId: string): StudioStat
 
 export function setTransition(state: StudioState, transition: 'cut' | 'fade'): StudioState {
   return { ...state, transition };
+}
+
+export function setVertical(state: StudioState, vertical: boolean): StudioState {
+  return { ...state, vertical };
 }
 
 export function addScene(state: StudioState, name?: string): StudioState {
