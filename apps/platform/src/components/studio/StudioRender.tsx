@@ -15,7 +15,7 @@ import { StudioCanvas, useStudioState, useStudioTracks } from './StudioCanvas';
 /** Egress starts recording when the page says so, and the stage needs a moment to show. */
 const SETTLE_MS = 1500;
 
-function Stage() {
+function Stage({ vertical }: { vertical?: boolean }) {
   const studio = useStudioState();
   const program = programScene(studio);
   const tracks = useStudioTracks();
@@ -43,7 +43,7 @@ function Stage() {
 
   return (
     <>
-      <StudioCanvas state={program} tracks={tracks} fill fadeKey={fadeKey} />
+      <StudioCanvas state={program} tracks={tracks} fill fadeKey={fadeKey} vertical={vertical} />
       {audio.filter(isTrackReference).map((t) => (
         <AudioTrack key={t.publication.trackSid} trackRef={t} />
       ))}
@@ -51,7 +51,7 @@ function Stage() {
   );
 }
 
-export function StudioRender(props: { serverUrl: string; token: string }) {
+export function StudioRender(props: { serverUrl: string; token: string; vertical?: boolean }) {
   return (
     <LiveKitRoom
       className="studio-render"
@@ -62,7 +62,7 @@ export function StudioRender(props: { serverUrl: string; token: string }) {
       video={false}
       options={{ adaptiveStream: false, dynacast: false }}
     >
-      <Stage />
+      <Stage vertical={props.vertical} />
     </LiveKitRoom>
   );
 }

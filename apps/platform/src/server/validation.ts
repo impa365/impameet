@@ -502,6 +502,7 @@ export const studioStateInput = z
     programId: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
     previewId: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
     transition: z.enum(['cut', 'fade']).default('cut'),
+    vertical: z.boolean().default(false),
   })
   .strict()
   .refine((s) => s.scenes.some((c) => c.id === s.programId), 'Cena ao vivo inválida')

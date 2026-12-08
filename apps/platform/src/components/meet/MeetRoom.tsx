@@ -1291,6 +1291,9 @@ export function MeetRoom(props: {
             onDeskMode={studio.setDeskMode}
             autoCut={studio.autoCut}
             onAutoCut={studio.setAutoCut}
+            vertical={studio.vertical}
+            onVertical={studio.setVertical}
+            verticalDisabled={recording.recording || live.live !== null}
             recording={{
               canRecord: recording.canRecord,
               active: recording.recording,

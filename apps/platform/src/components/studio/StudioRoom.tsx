@@ -46,6 +46,7 @@ import {
   renameScene,
   setPreviewScene,
   setTransition,
+  setVertical as setVerticalState,
   updatePreview,
   updateSourceInPreview,
 } from '@/lib/studio';
@@ -109,6 +110,9 @@ export interface StudioControl {
   duplicate: (sceneId: string) => void;
   pullProgram: () => void;
   setTransitionMode: (mode: 'cut' | 'fade') => void;
+  /** Output format: horizontal 16:9 or vertical 9:16. */
+  vertical: boolean;
+  setVertical: (vertical: boolean) => void;
   addSource: (source: StudioSource) => void;
   patchSource: (id: string, patch: Partial<StudioSource>) => void;
   removeSource: (id: string) => void;
@@ -342,6 +346,13 @@ export function useStudioControl(
     [save],
   );
 
+  const setVertical = useCallback(
+    (vertical: boolean) => {
+      save(setVerticalState(stateRef.current, vertical), true);
+    },
+    [save],
+  );
+
   const addSource = useCallback(
     (source: StudioSource) => {
       save(addSourceToPreview(stateRef.current, source), true);
@@ -386,6 +397,8 @@ export function useStudioControl(
     duplicate,
     pullProgram,
     setTransitionMode,
+    vertical: state.vertical,
+    setVertical,
     addSource,
     patchSource,
     removeSource,
@@ -707,6 +720,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   tracks={tracks}
                   emptyText={t('studio.emptyProgram')}
                   fadeKey={state.transition === 'fade' ? bodyKey(program) : undefined}
+                  vertical={state.vertical}
                 />
               </div>
             </section>
@@ -761,7 +775,12 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                 </button>
               </header>
               <div className="studio-preview">
-                <StudioCanvas state={preview} tracks={tracks} emptyText={t('studio.emptyStage')} />
+                <StudioCanvas
+                  state={preview}
+                  tracks={tracks}
+                  emptyText={t('studio.emptyStage')}
+                  vertical={state.vertical}
+                />
               </div>
             </section>
           </div>
@@ -840,6 +859,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                 fadeKey={
                   stageView === 'program' && state.transition === 'fade' ? bodyKey(program) : undefined
                 }
+                vertical={state.vertical}
               />
             </div>
           </section>
@@ -1013,6 +1033,7 @@ function Guest() {
           tracks={tracks}
           emptyText={t('studio.emptyStageGuest')}
           fadeKey={fadeKey}
+          vertical={studio.vertical}
         />
       </div>
       <p className={onStage ? 'studio-status live' : 'studio-status'} role="status">

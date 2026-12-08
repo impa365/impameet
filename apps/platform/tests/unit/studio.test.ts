@@ -19,6 +19,7 @@ import {
   removeSourceFromPreview,
   renameScene,
   setTransition,
+  setVertical,
   setPreviewScene,
   sortedSources,
   updatePreview,
@@ -95,6 +96,14 @@ describe('studio stage', () => {
     expect(programScene(state).stage).toEqual(['u-1']);
     expect(programScene(state).layout).toBe('solo');
     expect(previewScene(state).stage).toEqual(['u-1']);
+  });
+
+  it('parses the vertical format and toggles it', () => {
+    const state = parseStudio({});
+    expect(state.vertical).toBe(false);
+    expect(parseStudio({ vertical: true }).vertical).toBe(true);
+    expect(parseStudio({ vertical: 'yes' }).vertical).toBe(false);
+    expect(setVertical(state, true).vertical).toBe(true);
   });
 
   it('never duplicates the program scene when previewing it', () => {

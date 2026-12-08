@@ -44,6 +44,9 @@ export default defineMessages(
       stageHint: 'Um palco grande, estilo StreamYard',
       deskHint: 'Programa e Montagem lado a lado, estilo OBS',
       autoHint: 'Leva a Montagem ao Programa automaticamente',
+      vertical: '9:16 Vertical',
+      verticalHint: 'Saída vertical 720×1280. Pare a gravação/transmissão para trocar o formato.',
+      verticalDisabled: 'Pare a gravação ou a transmissão para trocar entre 16:9 e 9:16.',
     },
     settings: {
       title: 'Ajustes',
@@ -270,6 +273,9 @@ export default defineMessages(
         stageHint: 'One large stage, StreamYard style',
         deskHint: 'Program and Preview side by side, OBS style',
         autoHint: 'Automatically takes Preview to Program',
+        vertical: '9:16 Vertical',
+        verticalHint: 'Vertical 720×1280 output. Stop recording/streaming to change the format.',
+        verticalDisabled: 'Stop recording or streaming to switch between 16:9 and 9:16.',
       },
       settings: {
         title: 'Settings',
@@ -495,6 +501,9 @@ export default defineMessages(
         stageHint: 'Un escenario grande, estilo StreamYard',
         deskHint: 'Programa y Montaje lado a lado, estilo OBS',
         autoHint: 'Lleva el Montaje al Programa automáticamente',
+        vertical: '9:16 Vertical',
+        verticalHint: 'Salida vertical 720×1280. Detén la grabación/transmisión para cambiar el formato.',
+        verticalDisabled: 'Detén la grabación o la transmisión para cambiar entre 16:9 y 9:16.',
       },
       settings: {
         title: 'Ajustes',

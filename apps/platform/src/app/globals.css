@@ -6542,6 +6542,11 @@ a.shell-user[aria-current='page'] {
   color: #fbbf24;
 }
 
+.studio-mode-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 .studio-topbar .btn {
   white-space: nowrap;
 }
@@ -8136,6 +8141,54 @@ a.shell-user[aria-current='page'] {
   height: 100vh;
   aspect-ratio: auto;
   border-radius: 0;
+}
+
+.studio-canvas.vertical {
+  width: min(100cqw, calc(100cqh * 9 / 16));
+  aspect-ratio: 9 / 16;
+}
+
+.studio-canvas.fill.vertical {
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+}
+
+.studio-layout.vertical {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 2px;
+}
+
+.studio-layout.vertical > * {
+  min-height: 0;
+}
+
+.studio-layout.vertical.solo > *,
+.studio-layout.vertical.stack > * {
+  flex: 1;
+}
+
+.studio-layout.vertical.screen .studio-tile.screen {
+  flex: 1.5;
+}
+
+.studio-layout.vertical.screen .studio-vertical-people {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-height: 0;
+}
+
+.studio-layout.vertical.screen .studio-vertical-people > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-guest-stage .studio-canvas.vertical {
+  width: min(100%, calc(100vh * 9 / 16));
+  max-height: 100%;
 }
 
 .studio-layout {

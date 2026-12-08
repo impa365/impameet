@@ -222,8 +222,11 @@ export function StudioCanvas(props: {
   emptyText?: string;
   /** Soft fade when Program updates after a fade transition. */
   fadeKey?: string;
+  /** Portrait 9:16 output for Reels/TikTok/Shorts. */
+  vertical?: boolean;
 }) {
   const { state, tracks } = props;
+  const vertical = props.vertical === true;
   const [fade, setFade] = useState(false);
   useEffect(() => {
     if (!props.fadeKey) {
@@ -238,7 +241,7 @@ export function StudioCanvas(props: {
   const people = state.stage
     .map((id) => cameraOf(tracks, id))
     .filter((t): t is TrackReferenceOrPlaceholder => t !== undefined)
-    .slice(0, shape.max);
+    .slice(0, vertical ? 6 : shape.max);
   const screen = screenOf(tracks, state.screen);
   const banner = state.banners.find((b) => b.id === state.banner) ?? null;
   const speaking = (t: TrackReferenceOrPlaceholder) => t.participant.isSpeaking;
@@ -248,7 +251,39 @@ export function StudioCanvas(props: {
   } as CSSProperties;
 
   let body;
-  if (screen && shape.screenFirst) {
+  if (vertical) {
+    if (screen) {
+      body = (
+        <div className="studio-layout vertical screen">
+          <Screen trackRef={screen} />
+          {people.length > 0 && (
+            <div className="studio-vertical-people">
+              {people.slice(0, 3).map((p) => (
+                <Person
+                  key={p.participant.identity}
+                  trackRef={p}
+                  names={state.names}
+                  speaking={speaking(p)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    } else if (people.length === 0) {
+      body = (
+        <div className="studio-layout vertical empty">{props.emptyText && <p>{props.emptyText}</p>}</div>
+      );
+    } else {
+      body = (
+        <div className={`studio-layout vertical ${people.length === 1 ? 'solo' : 'stack'}`}>
+          {people.map((p) => (
+            <Person key={p.participant.identity} trackRef={p} names={state.names} speaking={speaking(p)} />
+          ))}
+        </div>
+      );
+    }
+  } else if (screen && shape.screenFirst) {
     body =
       state.layout === 'pip' ? (
         <div className="studio-layout pip">
@@ -318,7 +353,12 @@ export function StudioCanvas(props: {
   const layers = sortedSources(state);
 
   return (
-    <div className={props.fill ? 'studio-canvas fill' : 'studio-canvas'} style={style}>
+    <div
+      className={['studio-canvas', props.fill ? 'fill' : '', vertical ? 'vertical' : '']
+        .filter(Boolean)
+        .join(' ')}
+      style={style}
+    >
       {body}
       {layers.map((src) => (
         <SourceLayer key={src.id} source={src} />

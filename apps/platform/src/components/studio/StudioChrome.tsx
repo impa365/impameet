@@ -36,6 +36,10 @@ export function StudioTopBar(props: {
   onDeskMode: (on: boolean) => void;
   autoCut: boolean;
   onAutoCut: (on: boolean) => void;
+  vertical: boolean;
+  onVertical: (on: boolean) => void;
+  /** Format cannot change while a recording or stream is running. */
+  verticalDisabled?: boolean;
   recording?: {
     canRecord: boolean;
     active: boolean;
@@ -90,6 +94,17 @@ export function StudioTopBar(props: {
         >
           <Icon name="auto_awesome" size={16} />
           <span>{t('studio.shell.auto')}</span>
+        </button>
+        <button
+          type="button"
+          className={props.vertical ? 'studio-mode-btn on' : 'studio-mode-btn'}
+          aria-pressed={props.vertical}
+          disabled={props.verticalDisabled}
+          title={props.verticalDisabled ? t('studio.shell.verticalDisabled') : t('studio.shell.verticalHint')}
+          onClick={() => props.onVertical(!props.vertical)}
+        >
+          <Icon name="send_to_mobile" size={16} />
+          <span>{t('studio.shell.vertical')}</span>
         </button>
       </div>
       <div className="studio-topbar-status">

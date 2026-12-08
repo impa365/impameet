@@ -8,6 +8,7 @@ import { canModerate } from '../moderation/service';
 import { tenantLimits } from '../plans';
 import { publishRoomState, publishRoomStateById } from '../room-state';
 import { type Room, canManageAllRooms } from '../rooms/service';
+import { studioState } from '../studio/service';
 import type { RecordingEgress } from './egress';
 import { recordingFileName } from './files';
 
@@ -105,11 +106,13 @@ export async function beginRecording(
     throw err;
   }
   const fileName = recordingFileName(room.tenantId, id);
+  const vertical = room.studio ? (await studioState(sql, room)).vertical : false;
   try {
     const egressId = await deps.egress.start(
       livekitRoomName(room.tenantId, room.slug),
       `${deps.outputDir}/${fileName}`,
       room.studio ? deps.studioUrl : undefined,
+      { vertical },
     );
     await sql`
       update recordings set file_name = ${fileName}, egress_id = ${egressId}, status = 'recording'
