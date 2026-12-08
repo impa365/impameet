@@ -721,6 +721,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   emptyText={t('studio.emptyProgram')}
                   fadeKey={state.transition === 'fade' ? bodyKey(program) : undefined}
                   vertical={state.vertical}
+                  showMeters
                 />
               </div>
             </section>
@@ -780,6 +781,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   tracks={tracks}
                   emptyText={t('studio.emptyStage')}
                   vertical={state.vertical}
+                  showMeters
                 />
               </div>
             </section>
@@ -860,6 +862,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   stageView === 'program' && state.transition === 'fade' ? bodyKey(program) : undefined
                 }
                 vertical={state.vertical}
+                showMeters
               />
             </div>
           </section>

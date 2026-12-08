@@ -250,6 +250,15 @@ export function StudioBottomBar(props: {
         </button>
         <button
           type="button"
+          className={props.panel === 'audio' ? 'studio-bottom-btn on' : 'studio-bottom-btn'}
+          aria-pressed={props.panel === 'audio'}
+          onClick={() => props.onPanel('audio')}
+        >
+          <Icon name="graphic_eq" size={20} />
+          <span>{t('studio.shell.audio')}</span>
+        </button>
+        <button
+          type="button"
           className={props.panel === 'studio' ? 'studio-bottom-btn on' : 'studio-bottom-btn'}
           aria-pressed={props.panel === 'studio'}
           onClick={() => props.onPanel('studio')}

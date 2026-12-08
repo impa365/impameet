@@ -3,6 +3,7 @@ import {
   VOLUME_DEFAULT,
   VOLUME_MAX,
   clampVolume,
+  effectiveVolume,
   volumeFromPercent,
   volumePercent,
 } from '@/lib/participant-volume';
@@ -15,5 +16,11 @@ describe('participant volume', () => {
     expect(volumePercent(1.5)).toBe(150);
     expect(volumeFromPercent(200)).toBe(2);
     expect(volumeFromPercent(50)).toBe(0.5);
+  });
+
+  it('combines the person fader with the monitor master', () => {
+    expect(effectiveVolume(1.5, 0.5)).toBe(0.75);
+    expect(effectiveVolume(2, 2)).toBe(VOLUME_MAX);
+    expect(effectiveVolume(0.5, 0)).toBe(0);
   });
 });

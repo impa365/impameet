@@ -20,3 +20,8 @@ export function volumePercent(volume: number): number {
 export function volumeFromPercent(percent: number): number {
   return clampVolume(percent / 100);
 }
+
+/** Person volume combined with the monitor master. */
+export function effectiveVolume(volume: number, master: number): number {
+  return clampVolume(clampVolume(volume) * clampVolume(master));
+}

@@ -26,6 +26,7 @@ export type PanelId =
   | 'copilot'
   | 'workspace'
   | 'studio'
+  | 'audio'
   | 'live';
 
 export interface MoreItem {
