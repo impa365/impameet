@@ -72,6 +72,12 @@ export interface StudioControl {
   /** Saved / saving / waiting / failed, shown in the studio toolbar. */
   saveState: StudioSaveState;
   retrySave: () => void;
+  /** Stage mode (one big monitor) or switcher desk (Program + Preview). */
+  deskMode: boolean;
+  setDeskMode: (on: boolean) => void;
+  /** Automatically take Preview to Program after edits settle. */
+  autoCut: boolean;
+  setAutoCut: (on: boolean) => void;
   /** Edit the Preview (draft) only — does not change what is on air until goLive. */
   changePreview: (edit: (scene: StudioScene) => StudioScene) => void;
   /** Copy Preview → Program (cut/fade to air). */
@@ -107,6 +113,32 @@ export function useStudioControl(
   errorRef.current = onError;
   const fallback = t('studio.saveFailed');
   const [saveState, setSaveState] = useState<StudioSaveState>('saved');
+  const [deskMode, setDeskModeState] = useState(false);
+  const [autoCut, setAutoCutState] = useState(false);
+  useEffect(() => {
+    try {
+      setDeskModeState(window.localStorage.getItem('impa.studio.desk') === '1');
+      setAutoCutState(window.localStorage.getItem('impa.studio.auto') === '1');
+    } catch {
+      /* private mode */
+    }
+  }, []);
+  const setDeskMode = useCallback((on: boolean) => {
+    setDeskModeState(on);
+    try {
+      window.localStorage.setItem('impa.studio.desk', on ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+  }, []);
+  const setAutoCut = useCallback((on: boolean) => {
+    setAutoCutState(on);
+    try {
+      window.localStorage.setItem('impa.studio.auto', on ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+  }, []);
   const queueRef = useRef<StudioState | null>(null);
   const timerRef = useRef<number | null>(null);
   const sendingRef = useRef(false);
@@ -291,6 +323,10 @@ export function useStudioControl(
     preview: previewScene(state),
     saveState,
     retrySave,
+    deskMode,
+    setDeskMode,
+    autoCut,
+    setAutoCut,
     changePreview,
     goLive,
     loadPreview,
@@ -415,6 +451,8 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     state,
     program,
     preview,
+    deskMode,
+    autoCut,
     changePreview,
     goLive,
     loadPreview,
@@ -438,6 +476,8 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
   const directorRef = useRef<HTMLDivElement>(null);
   const programRef = useRef<HTMLElement>(null);
   const previewRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
+  const [stageView, setStageView] = useState<'preview' | 'program'>('preview');
   const sharing = new Set(
     tracks
       .filter((r) => r.source === Track.Source.ScreenShare && isTrackReference(r))
@@ -455,6 +495,14 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
       sources: s.sources,
     });
   const dirty = bodyKey(program) !== bodyKey(preview);
+  const previewKey = bodyKey(preview);
+
+  // Auto-cut: after the producer stops editing, Preview goes to Program by itself.
+  useEffect(() => {
+    if (!autoCut || !dirty) return;
+    const timer = window.setTimeout(() => goLive(), 600);
+    return () => window.clearTimeout(timer);
+  }, [autoCut, dirty, goLive, previewKey]);
 
   const toggleFullscreen = useCallback((el: HTMLElement | null) => {
     if (!el) return;
@@ -572,60 +620,133 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
         } as CSSProperties
       }
     >
-      <div className="studio-desk-top">
-        <div ref={directorRef} className="studio-director" aria-label={t('studio.director')}>
+      <div className={deskMode ? 'studio-desk-top' : 'studio-desk-top solo'}>
+        {deskMode ? (
+          <div ref={directorRef} className="studio-director" aria-label={t('studio.director')}>
+            <section
+              ref={programRef}
+              className={props.onAir ? 'studio-monitor program on-air' : 'studio-monitor program'}
+            >
+              <header className="studio-monitor-head">
+                <span className={props.onAir ? 'studio-pill live' : 'studio-pill program'}>
+                  {t('studio.program')}
+                </span>
+                {props.onAir && (
+                  <span className="studio-on-air-tag" aria-live="polite">
+                    <span className="rec-dot" aria-hidden />
+                    {t('studio.onAirShort')}
+                  </span>
+                )}
+                <small className="muted">{program.name}</small>
+                <button
+                  type="button"
+                  className="icon-btn studio-fs"
+                  aria-label={t('studio.fullscreenProgram')}
+                  title={t('studio.fullscreenProgram')}
+                  onClick={() => toggleFullscreen(programRef.current)}
+                >
+                  <Icon name="fullscreen" size={18} />
+                </button>
+              </header>
+              <div className="studio-preview">
+                <StudioCanvas
+                  state={program}
+                  tracks={tracks}
+                  emptyText={t('studio.emptyProgram')}
+                  fadeKey={state.transition === 'fade' ? bodyKey(program) : undefined}
+                />
+              </div>
+            </section>
+            <button
+              type="button"
+              className="studio-split studio-split-v"
+              aria-label={t('studio.resizeCol')}
+              title={t('studio.resizeCol')}
+              onPointerDown={startColDrag}
+              onDoubleClick={() => setDeskCol(DESK_COL_DEFAULT)}
+            />
+            <section ref={previewRef} className="studio-monitor preview">
+              <header className="studio-monitor-head">
+                <span className="studio-pill draft">{t('studio.preview')}</span>
+                <small className="muted">{preview.name}</small>
+                <button
+                  type="button"
+                  className="icon-btn studio-fs"
+                  aria-label={t('studio.fullscreenPreview')}
+                  title={t('studio.fullscreenPreview')}
+                  onClick={() => toggleFullscreen(previewRef.current)}
+                >
+                  <Icon name="fullscreen" size={18} />
+                </button>
+                <select
+                  className="studio-transition"
+                  aria-label={t('studio.transition')}
+                  value={state.transition}
+                  onChange={(e) => setTransitionMode(e.target.value as 'cut' | 'fade')}
+                >
+                  <option value="cut">{t('studio.transitionCut')}</option>
+                  <option value="fade">{t('studio.transitionFade')}</option>
+                </select>
+                <button
+                  type="button"
+                  className="btn text small"
+                  onClick={() => pullProgram()}
+                  title={t('studio.pullProgramHelp')}
+                  aria-label={t('studio.pullProgram')}
+                >
+                  <Icon name="content_copy" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="btn small studio-take"
+                  disabled={!dirty}
+                  onClick={() => goLive()}
+                  title={t('studio.goLiveHelp')}
+                >
+                  <Icon name="play_arrow" size={18} />
+                  {t('studio.cutToProgram')}
+                </button>
+              </header>
+              <div className="studio-preview">
+                <StudioCanvas state={preview} tracks={tracks} emptyText={t('studio.emptyStage')} />
+              </div>
+            </section>
+          </div>
+        ) : (
           <section
-            ref={programRef}
-            className={props.onAir ? 'studio-monitor program on-air' : 'studio-monitor program'}
+            ref={stageRef}
+            className={
+              stageView === 'program' ? 'studio-monitor stage program on-air' : 'studio-monitor stage preview'
+            }
           >
             <header className="studio-monitor-head">
-              <span className={props.onAir ? 'studio-pill live' : 'studio-pill program'}>
-                {t('studio.program')}
-              </span>
-              {props.onAir && (
-                <span className="studio-on-air-tag" aria-live="polite">
-                  <span className="rec-dot" aria-hidden />
-                  {t('studio.onAirShort')}
-                </span>
-              )}
-              <small className="muted">{program.name}</small>
+              <div className="studio-stage-tabs" role="tablist" aria-label={t('studio.director')}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={stageView === 'preview'}
+                  className={stageView === 'preview' ? 'on' : undefined}
+                  onClick={() => setStageView('preview')}
+                >
+                  {t('studio.preview')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={stageView === 'program'}
+                  className={stageView === 'program' ? 'on' : undefined}
+                  onClick={() => setStageView('program')}
+                >
+                  {t('studio.program')}
+                </button>
+              </div>
+              <small className="muted">{(stageView === 'program' ? program : preview).name}</small>
               <button
                 type="button"
                 className="icon-btn studio-fs"
                 aria-label={t('studio.fullscreenProgram')}
                 title={t('studio.fullscreenProgram')}
-                onClick={() => toggleFullscreen(programRef.current)}
-              >
-                <Icon name="fullscreen" size={18} />
-              </button>
-            </header>
-            <div className="studio-preview">
-              <StudioCanvas
-                state={program}
-                tracks={tracks}
-                emptyText={t('studio.emptyProgram')}
-                fadeKey={state.transition === 'fade' ? bodyKey(program) : undefined}
-              />
-            </div>
-          </section>
-          <button
-            type="button"
-            className="studio-split studio-split-v"
-            aria-label={t('studio.resizeCol')}
-            title={t('studio.resizeCol')}
-            onPointerDown={startColDrag}
-            onDoubleClick={() => setDeskCol(DESK_COL_DEFAULT)}
-          />
-          <section ref={previewRef} className="studio-monitor preview">
-            <header className="studio-monitor-head">
-              <span className="studio-pill draft">{t('studio.preview')}</span>
-              <small className="muted">{preview.name}</small>
-              <button
-                type="button"
-                className="icon-btn studio-fs"
-                aria-label={t('studio.fullscreenPreview')}
-                title={t('studio.fullscreenPreview')}
-                onClick={() => toggleFullscreen(previewRef.current)}
+                onClick={() => toggleFullscreen(stageRef.current)}
               >
                 <Icon name="fullscreen" size={18} />
               </button>
@@ -659,10 +780,17 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
               </button>
             </header>
             <div className="studio-preview">
-              <StudioCanvas state={preview} tracks={tracks} emptyText={t('studio.emptyStage')} />
+              <StudioCanvas
+                state={stageView === 'program' ? program : preview}
+                tracks={tracks}
+                emptyText={stageView === 'program' ? t('studio.emptyProgram') : t('studio.emptyStage')}
+                fadeKey={
+                  stageView === 'program' && state.transition === 'fade' ? bodyKey(program) : undefined
+                }
+              />
             </div>
           </section>
-        </div>
+        )}
       </div>
 
       <button
