@@ -49,6 +49,7 @@ import { WorkspaceView, useWorkspace, workspaceOffered } from './Workspace';
 import { type BoardChange, ChangeDigest } from '@/lib/board-text';
 import { api } from '../api';
 import { StudioMain, StudioPanel, useStudioControl } from '../studio/StudioRoom';
+import { StudioBottomBar, StudioTopBar } from '../studio/StudioChrome';
 import { LivePanel, useLive } from './LivePanel';
 import { useVoiceCommands } from './useVoiceCommands';
 import { useDubAudio } from './useDubAudio';
@@ -393,6 +394,7 @@ export function MeetRoom(props: {
     };
   }, [room, props.canChat]);
   const isModerator = localRole === 'moderator';
+  const studioMode = props.studio === true && isModerator;
   const policiesRef = useRef(policies);
   policiesRef.current = policies;
   const allowedBy = useCallback(
@@ -530,6 +532,12 @@ export function MeetRoom(props: {
   }, [effectiveSpeakerVoice, props.slug, props.token, voiceOptions.length, connectionState]);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
+  useEffect(() => {
+    if (!studioMode) return;
+    if (window.matchMedia('(min-width: 901px)').matches) {
+      setPanel((current) => current ?? 'studio');
+    }
+  }, [studioMode]);
   const workspace = useWorkspace(room);
   const hasWorkspace = workspaceOffered(participants);
   const [workspaceSeen, setWorkspaceSeen] = useState(false);
@@ -1228,37 +1236,62 @@ export function MeetRoom(props: {
 
   return (
     <ParticipantVolumeProvider>
-      <div className={prefs.largeCaptions ? 'meet theme-dark big-captions' : 'meet theme-dark'}>
+      <div
+        className={[
+          'meet theme-dark',
+          prefs.largeCaptions ? 'big-captions' : '',
+          studioMode ? 'studio-shell' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <a className="skip-link" href="#meet-controls">
           {t('room.stage.skipToControls')}
         </a>
         <LiveRegions polite={polite} urgent={urgent} />
-        <div className="meet-body">
-          <main className="meet-main" aria-label={t('room.stage.participants')}>
-            <MobileTopBar
-              roomName={props.roomName}
-              breakout={props.breakout}
-              people={participants.length}
-              unreadChat={unreadChat}
-              activitiesDot={board.unseen || unseenPolls}
-              canManage={canManage || isModerator}
-              onPanel={openPanel}
-            />
+        {studioMode && (
+          <StudioTopBar
+            roomName={props.roomName}
+            saveState={studio.saveState}
+            onRetrySave={studio.retrySave}
+            recording={{
+              canRecord: recording.canRecord,
+              active: recording.recording,
+              phase: recording.phase,
+              busy: recording.busy,
+              toggle: recording.toggle,
+            }}
+            live={{
+              active: live.live !== null,
+              canLive: !!live.view?.canLive || live.live !== null,
+              onOpen: () => setPanel('live'),
+            }}
+            onSettings={() => setPanel('host')}
+            onLeave={() => void room.disconnect()}
+          />
+        )}
+        <div className={studioMode ? 'meet-body studio-body' : 'meet-body'}>
+          <main
+            className={studioMode ? 'meet-main studio-main-area' : 'meet-main'}
+            aria-label={t('room.stage.participants')}
+          >
+            {!studioMode && (
+              <MobileTopBar
+                roomName={props.roomName}
+                breakout={props.breakout}
+                people={participants.length}
+                unreadChat={unreadChat}
+                activitiesDot={board.unseen || unseenPolls}
+                canManage={canManage || isModerator}
+                onPanel={openPanel}
+              />
+            )}
             {props.studio ? (
               <StudioMain
                 producer={isModerator}
                 control={studio}
-                onPanel={() => openPanel('studio')}
-                onLive={live.view?.canLive || live.live ? () => openPanel('live') : undefined}
                 onAir={live.live !== null}
                 onError={notify}
-                recording={{
-                  canRecord: recording.canRecord,
-                  active: recording.recording,
-                  phase: recording.phase,
-                  busy: recording.busy,
-                  toggle: recording.toggle,
-                }}
               />
             ) : (
               <MeetStage />
@@ -1309,17 +1342,24 @@ export function MeetRoom(props: {
               )}
             </div>
             {captionsShown && <CaptionsOverlay captions={captions} />}
-            <div className="reactions" aria-hidden>
-              {reactions.map((r) => (
-                <span key={r.key} className="reaction">
-                  <span className="reaction-emoji">{r.emoji}</span>
-                  <small>{r.from}</small>
-                </span>
-              ))}
-            </div>
+            {!studioMode && (
+              <div className="reactions" aria-hidden>
+                {reactions.map((r) => (
+                  <span key={r.key} className="reaction">
+                    <span className="reaction-emoji">{r.emoji}</span>
+                    <small>{r.from}</small>
+                  </span>
+                ))}
+              </div>
+            )}
           </main>
 
-          <SidePanel panel={panel} onPanel={openPanel} theme={surface}>
+          <SidePanel
+            panel={panel}
+            onPanel={studioMode ? (next) => setPanel(next) : openPanel}
+            theme={surface}
+            studio={studioMode}
+          >
             <ChatView
               slug={props.slug}
               token={props.token}
@@ -1424,30 +1464,46 @@ export function MeetRoom(props: {
           </SidePanel>
         </div>
 
-        <MeetBar
-          roomName={props.roomName}
-          breakout={props.breakout}
-          panel={panel}
-          onPanel={togglePanel}
-          people={participants.length}
-          unreadChat={unreadChat}
-          qaEnabled={qaEnabled}
-          activitiesDot={board.unseen || unseenPolls}
-          captions={captionsControl}
-          handUp={handUp}
-          onHand={() => void toggleHand()}
-          onReact={(emoji) => void react(emoji)}
-          more={more}
-          onEffects={effectsAvailable ? () => openPanel('effects') : undefined}
-          onError={notify}
-          audioAllowed={policies.audio && !micBlocked}
-          videoAllowed={policies.video}
-          screenAllowed={policies.screen}
-          canManage={canManage || isModerator}
-          producer={props.studio === true && isModerator}
-          lobbyWaiting={lobbyWaiting}
-          onLeave={() => void room.disconnect()}
-        />
+        {studioMode ? (
+          <StudioBottomBar
+            panel={panel}
+            onPanel={(next) => setPanel(next)}
+            people={participants.length}
+            lobbyWaiting={lobbyWaiting}
+            unreadChat={unreadChat}
+            audioAllowed={policies.audio && !micBlocked}
+            videoAllowed={policies.video}
+            screenAllowed={policies.screen}
+            onInvite={() => void copyInvite()}
+            onLeave={() => void room.disconnect()}
+            onError={notify}
+          />
+        ) : (
+          <MeetBar
+            roomName={props.roomName}
+            breakout={props.breakout}
+            panel={panel}
+            onPanel={togglePanel}
+            people={participants.length}
+            unreadChat={unreadChat}
+            qaEnabled={qaEnabled}
+            activitiesDot={board.unseen || unseenPolls}
+            captions={captionsControl}
+            handUp={handUp}
+            onHand={() => void toggleHand()}
+            onReact={(emoji) => void react(emoji)}
+            more={more}
+            onEffects={effectsAvailable ? () => openPanel('effects') : undefined}
+            onError={notify}
+            audioAllowed={policies.audio && !micBlocked}
+            videoAllowed={policies.video}
+            screenAllowed={policies.screen}
+            canManage={canManage || isModerator}
+            producer={props.studio === true && isModerator}
+            lobbyWaiting={lobbyWaiting}
+            onLeave={() => void room.disconnect()}
+          />
+        )}
 
         {dmTarget && (
           <PrivateChat

@@ -30,11 +30,22 @@ const TITLES: Record<PanelId, MessageKey> = {
 
 const SUBVIEWS: Partial<Record<PanelId, PanelId>> = { polls: 'activities' };
 
+/** The tabs of the producer's docked sidebar. */
+const STUDIO_TABS: { id: PanelId; icon: IconName; labelKey: MessageKey }[] = [
+  { id: 'people', icon: 'group', labelKey: 'studio.shell.people' },
+  { id: 'studio', icon: 'tune', labelKey: 'studio.shell.studio' },
+  { id: 'chat', icon: 'chat', labelKey: 'studio.shell.chat' },
+  { id: 'host', icon: 'settings', labelKey: 'studio.shell.settings' },
+  { id: 'live', icon: 'sensors', labelKey: 'studio.shell.live' },
+];
+
 /** Meet's side panel: one at a time, beside the stage, in the theme the person chose. */
 export function SidePanel(props: {
   panel: PanelId | null;
   onPanel: (panel: PanelId | null) => void;
   theme: 'light' | 'dark';
+  /** The studio's docked producer sidebar, with its own tabs. */
+  studio?: boolean;
   children: ReactNode;
 }) {
   const t = useT();
@@ -46,19 +57,54 @@ export function SidePanel(props: {
   }, [panel]);
   const title = panel ? t(TITLES[panel]) : undefined;
   return (
-    <aside className={`meet-panel theme-${props.theme}`} hidden={!panel} aria-label={title}>
-      <header className="meet-panel-head">
-        {back && (
-          <button className="icon-btn" aria-label={t('common.back')} onClick={() => props.onPanel(back)}>
-            <Icon name="arrow_back" />
-          </button>
+    <aside
+      className={`meet-panel theme-${props.theme}${props.studio ? ' studio-sidebar' : ''}`}
+      hidden={!panel}
+      aria-label={title}
+    >
+      <header className={props.studio ? 'meet-panel-head studio-sidebar-head' : 'meet-panel-head'}>
+        {props.studio ? (
+          <>
+            <div className="studio-sidebar-tabs" role="tablist">
+              {STUDIO_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={panel === tab.id}
+                  className={panel === tab.id ? 'on' : undefined}
+                  title={t(tab.labelKey)}
+                  onClick={() => props.onPanel(tab.id)}
+                >
+                  <Icon name={tab.icon} size={18} />
+                  <span>{t(tab.labelKey)}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="icon-btn studio-sidebar-close"
+              aria-label={t('common.close')}
+              onClick={() => props.onPanel(null)}
+            >
+              <Icon name="close" />
+            </button>
+          </>
+        ) : (
+          <>
+            {back && (
+              <button className="icon-btn" aria-label={t('common.back')} onClick={() => props.onPanel(back)}>
+                <Icon name="arrow_back" />
+              </button>
+            )}
+            <h3 ref={heading} tabIndex={-1}>
+              {title ?? ''}
+            </h3>
+            <button className="icon-btn" aria-label={t('common.close')} onClick={() => props.onPanel(null)}>
+              <Icon name="close" />
+            </button>
+          </>
         )}
-        <h3 ref={heading} tabIndex={-1}>
-          {title ?? ''}
-        </h3>
-        <button className="icon-btn" aria-label={t('common.close')} onClick={() => props.onPanel(null)}>
-          <Icon name="close" />
-        </button>
       </header>
       {props.children}
     </aside>

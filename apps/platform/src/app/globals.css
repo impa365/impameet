@@ -6413,6 +6413,310 @@ a.shell-user[aria-current='page'] {
   border-color: color-mix(in srgb, var(--danger) 40%, var(--border-soft));
 }
 
+/* Studio shell: its own top bar, docked sidebar and bottom bar (no meeting chrome). */
+
+.meet.studio-shell {
+  grid-template-rows: 56px minmax(0, 1fr) 64px;
+  background: #090d13;
+}
+
+.studio-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  background: #0e131b;
+}
+
+.studio-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.studio-topbar-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--brand) 24%, #0e131b);
+  color: var(--brand-text);
+}
+
+.studio-topbar-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.studio-topbar-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.studio-topbar-name small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.studio-topbar-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.studio-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.studio-topbar .btn {
+  white-space: nowrap;
+}
+
+.studio-body {
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+}
+
+.studio-main-area {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.meet-panel.studio-sidebar {
+  width: 360px;
+  height: auto;
+  border-radius: 0;
+  border-left: 1px solid rgb(255 255 255 / 8%);
+  background: #0e131b;
+}
+
+.studio-sidebar-head {
+  height: 52px;
+  padding: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+}
+
+.studio-sidebar-tabs {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.studio-sidebar-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.studio-sidebar-tabs button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 68px;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.studio-sidebar-tabs button.on {
+  border-bottom-color: var(--brand);
+  color: #fff;
+}
+
+.studio-sidebar-close {
+  display: none;
+  flex: none;
+  margin: 0 4px;
+}
+
+.studio-bottombar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 16px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  background: #0e131b;
+}
+
+.studio-bottom-devices,
+.studio-bottom-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.studio-bottom-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-bottom-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.studio-bottom-btn:hover {
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+
+.studio-bottom-btn.on {
+  background: color-mix(in srgb, var(--brand) 20%, transparent);
+  color: #fff;
+}
+
+.studio-bottom-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.studio-bottom-badge {
+  position: absolute;
+  top: 1px;
+  right: 8px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-text);
+  font-size: 10px;
+  font-style: normal;
+  line-height: 16px;
+  text-align: center;
+}
+
+.studio-bottom-devices .studio-bottom-btn {
+  min-width: 0;
+  padding: 4px 6px;
+}
+
+.studio-bottom-devices .studio-bottom-btn span {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .studio-topbar-status .chip-rec {
+    display: none;
+  }
+
+  .studio-bottom-btn {
+    min-width: 54px;
+  }
+
+  .studio-bottom-btn span {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 900px) {
+  .meet.studio-shell {
+    grid-template-rows: 52px minmax(0, 1fr) 60px;
+  }
+
+  .studio-topbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .studio-topbar-name small {
+    display: none;
+  }
+
+  .studio-topbar-actions {
+    gap: 4px;
+  }
+
+  .studio-topbar-actions .btn {
+    gap: 0;
+    padding: 7px 8px;
+    font-size: 0;
+  }
+
+  .studio-topbar-actions .icon-btn {
+    flex: none;
+  }
+
+  .studio-sidebar-head {
+    padding-right: 2px;
+  }
+
+  .meet-panel.studio-sidebar {
+    position: fixed;
+    inset: 52px 0 60px 0;
+    z-index: 95;
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid rgb(255 255 255 / 8%);
+  }
+
+  .studio-sidebar-close {
+    display: inline-flex;
+  }
+
+  .studio-bottombar {
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .studio-bottom-actions .btn {
+    gap: 0;
+    padding: 8px;
+    font-size: 0;
+  }
+
+  .studio-bottom-btn {
+    min-width: 46px;
+    padding: 5px 4px;
+  }
+
+  .studio-bottom-nav {
+    justify-content: space-around;
+  }
+}
+
 /* Studio: producer desk (OBS-style) + guest program view. */
 
 .studio-main.producer {
