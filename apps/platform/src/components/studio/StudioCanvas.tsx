@@ -21,6 +21,7 @@ import {
   sortedSources,
 } from '@/lib/studio';
 import { useRoomState } from '../meet/useRoomState';
+import { StudioLevel } from './StudioLevel';
 
 /** Full studio state (scenes + program/preview) from room metadata. */
 export function useStudioState(): StudioState {
@@ -55,10 +56,17 @@ function nameOf(p: Participant): string {
   return displayName(p);
 }
 
-function Person(props: { trackRef: TrackReferenceOrPlaceholder; names: boolean; speaking: boolean }) {
+function Person(props: {
+  trackRef: TrackReferenceOrPlaceholder;
+  names: boolean;
+  speaking: boolean;
+  mic?: TrackReferenceOrPlaceholder;
+  showMeter?: boolean;
+}) {
   const { trackRef } = props;
   const name = nameOf(trackRef.participant);
   const video = isTrackReference(trackRef) && !trackRef.publication.isMuted;
+  const mic = isTrackReference(props.mic) ? props.mic.publication.track?.mediaStreamTrack : undefined;
   return (
     <div className={props.speaking ? 'studio-tile speaking' : 'studio-tile'}>
       {video ? (
@@ -69,6 +77,11 @@ function Person(props: { trackRef: TrackReferenceOrPlaceholder; names: boolean; 
         </span>
       )}
       {props.names && <span className="studio-name">{name}</span>}
+      {props.showMeter && (
+        <span className="studio-person-meter" aria-hidden>
+          <StudioLevel track={mic} muted={!trackRef.participant.isMicrophoneEnabled} compact />
+        </span>
+      )}
     </div>
   );
 }
@@ -224,9 +237,24 @@ export function StudioCanvas(props: {
   fadeKey?: string;
   /** Portrait 9:16 output for Reels/TikTok/Shorts. */
   vertical?: boolean;
+  /** Live mic meters over the tiles (producer monitors only, never the egress). */
+  showMeters?: boolean;
 }) {
   const { state, tracks } = props;
   const vertical = props.vertical === true;
+  const showMeters = props.showMeters === true && props.fill !== true;
+  const micTracks = useTracks([{ source: Track.Source.Microphone, withPlaceholder: false }]);
+  const micOf = (identity: string) => micTracks.find((track) => track.participant.identity === identity);
+  const renderPerson = (trackRef: TrackReferenceOrPlaceholder) => (
+    <Person
+      key={trackRef.participant.identity}
+      trackRef={trackRef}
+      names={state.names}
+      speaking={trackRef.participant.isSpeaking}
+      mic={micOf(trackRef.participant.identity)}
+      showMeter={showMeters}
+    />
+  );
   const [fade, setFade] = useState(false);
   useEffect(() => {
     if (!props.fadeKey) {
@@ -244,7 +272,6 @@ export function StudioCanvas(props: {
     .slice(0, vertical ? 6 : shape.max);
   const screen = screenOf(tracks, state.screen);
   const banner = state.banners.find((b) => b.id === state.banner) ?? null;
-  const speaking = (t: TrackReferenceOrPlaceholder) => t.participant.isSpeaking;
   const style = {
     '--studio-accent': state.brand.color,
     '--studio-bg': state.brand.background,
@@ -257,16 +284,7 @@ export function StudioCanvas(props: {
         <div className="studio-layout vertical screen">
           <Screen trackRef={screen} />
           {people.length > 0 && (
-            <div className="studio-vertical-people">
-              {people.slice(0, 3).map((p) => (
-                <Person
-                  key={p.participant.identity}
-                  trackRef={p}
-                  names={state.names}
-                  speaking={speaking(p)}
-                />
-              ))}
-            </div>
+            <div className="studio-vertical-people">{people.slice(0, 3).map((p) => renderPerson(p))}</div>
           )}
         </div>
       );
@@ -277,9 +295,7 @@ export function StudioCanvas(props: {
     } else {
       body = (
         <div className={`studio-layout vertical ${people.length === 1 ? 'solo' : 'stack'}`}>
-          {people.map((p) => (
-            <Person key={p.participant.identity} trackRef={p} names={state.names} speaking={speaking(p)} />
-          ))}
+          {people.map((p) => renderPerson(p))}
         </div>
       );
     }
@@ -289,44 +305,20 @@ export function StudioCanvas(props: {
         <div className="studio-layout pip">
           <Screen trackRef={screen} />
           {people.length > 0 && (
-            <div className="studio-pip">
-              {people.slice(0, 2).map((p) => (
-                <Person
-                  key={p.participant.identity}
-                  trackRef={p}
-                  names={state.names}
-                  speaking={speaking(p)}
-                />
-              ))}
-            </div>
+            <div className="studio-pip">{people.slice(0, 2).map((p) => renderPerson(p))}</div>
           )}
         </div>
       ) : (
         <div className={people.length > 0 ? 'studio-layout side' : 'studio-layout solo'}>
           <Screen trackRef={screen} />
-          {people.length > 0 && (
-            <div className="studio-aside">
-              {people.map((p) => (
-                <Person
-                  key={p.participant.identity}
-                  trackRef={p}
-                  names={state.names}
-                  speaking={speaking(p)}
-                />
-              ))}
-            </div>
-          )}
+          {people.length > 0 && <div className="studio-aside">{people.map((p) => renderPerson(p))}</div>}
         </div>
       );
   } else if (state.layout === 'leader' && people.length > 1) {
     body = (
       <div className="studio-layout side">
-        <Person trackRef={people[0]} names={state.names} speaking={speaking(people[0])} />
-        <div className="studio-aside">
-          {people.slice(1).map((p) => (
-            <Person key={p.participant.identity} trackRef={p} names={state.names} speaking={speaking(p)} />
-          ))}
-        </div>
+        {renderPerson(people[0])}
+        <div className="studio-aside">{people.slice(1).map((p) => renderPerson(p))}</div>
       </div>
     );
   } else {
@@ -343,7 +335,7 @@ export function StudioCanvas(props: {
             t.source === Track.Source.ScreenShare ? (
               <Screen key={`screen-${t.participant.identity}`} trackRef={t} />
             ) : (
-              <Person key={t.participant.identity} trackRef={t} names={state.names} speaking={speaking(t)} />
+              renderPerson(t)
             ),
           )}
         </div>

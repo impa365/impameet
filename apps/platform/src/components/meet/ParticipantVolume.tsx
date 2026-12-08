@@ -18,6 +18,7 @@ import {
   VOLUME_MAX,
   VOLUME_MIN,
   clampVolume,
+  effectiveVolume,
   volumeFromPercent,
   volumePercent,
 } from '@/lib/participant-volume';
@@ -25,9 +26,15 @@ import { Icon } from '../ui/Icon';
 
 type Volumes = Record<string, number>;
 
+const MASTER_KEY = 'impa.monitor.master';
+
 interface VolumeApi {
   get: (identity: string) => number;
   set: (identity: string, volume: number) => void;
+  /** Person volume already scaled by the monitor master. */
+  effective: (identity: string) => number;
+  master: number;
+  setMaster: (volume: number) => void;
 }
 
 const VolumeContext = createContext<VolumeApi | null>(null);
@@ -43,18 +50,66 @@ export function ParticipantVolumeProvider({ children }: { children: ReactNode })
   const [volumes, setVolumes] = useState<Volumes>({});
   const volumesRef = useRef(volumes);
   volumesRef.current = volumes;
+  const [master, setMasterState] = useState(VOLUME_DEFAULT);
+  const masterRef = useRef(master);
+  masterRef.current = master;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(MASTER_KEY);
+      if (raw === null) return;
+      const saved = clampVolume(Number(raw));
+      setMasterState(saved);
+      masterRef.current = saved;
+      if (saved === VOLUME_DEFAULT) return;
+      room.remoteParticipants.forEach((participant) => {
+        applyToParticipant(
+          participant,
+          effectiveVolume(volumesRef.current[participant.identity] ?? VOLUME_DEFAULT, saved),
+        );
+      });
+    } catch {
+      /* private mode */
+    }
+  }, [room]);
 
   const set = useCallback(
     (identity: string, volume: number) => {
       const next = clampVolume(volume);
       setVolumes((prev) => (prev[identity] === next ? prev : { ...prev, [identity]: next }));
       const participant = room.getParticipantByIdentity(identity);
-      if (participant instanceof RemoteParticipant) applyToParticipant(participant, next);
+      if (participant instanceof RemoteParticipant) {
+        applyToParticipant(participant, effectiveVolume(next, masterRef.current));
+      }
     },
     [room],
   );
 
   const get = useCallback((identity: string) => volumes[identity] ?? VOLUME_DEFAULT, [volumes]);
+  const effective = useCallback(
+    (identity: string) => effectiveVolume(volumes[identity] ?? VOLUME_DEFAULT, master),
+    [volumes, master],
+  );
+
+  const setMaster = useCallback(
+    (volume: number) => {
+      const next = clampVolume(volume);
+      setMasterState(next);
+      masterRef.current = next;
+      try {
+        window.localStorage.setItem(MASTER_KEY, String(next));
+      } catch {
+        /* private mode */
+      }
+      room.remoteParticipants.forEach((participant) => {
+        applyToParticipant(
+          participant,
+          effectiveVolume(volumesRef.current[participant.identity] ?? VOLUME_DEFAULT, next),
+        );
+      });
+    },
+    [room],
+  );
 
   useEffect(() => {
     const onSubscribed = (
@@ -63,8 +118,11 @@ export function ParticipantVolumeProvider({ children }: { children: ReactNode })
       participant: { identity: string; isLocal: boolean },
     ) => {
       if (participant.isLocal || publication.kind !== Track.Kind.Audio) return;
-      const volume = volumesRef.current[participant.identity];
-      if (volume === undefined || volume === VOLUME_DEFAULT) return;
+      const volume = effectiveVolume(
+        volumesRef.current[participant.identity] ?? VOLUME_DEFAULT,
+        masterRef.current,
+      );
+      if (volume === VOLUME_DEFAULT) return;
       const remote = room.getParticipantByIdentity(participant.identity);
       if (remote instanceof RemoteParticipant) {
         remote.setVolume(
@@ -79,7 +137,10 @@ export function ParticipantVolumeProvider({ children }: { children: ReactNode })
     };
   }, [room]);
 
-  const api = useMemo(() => ({ get, set }), [get, set]);
+  const api = useMemo(
+    () => ({ get, set, effective, master, setMaster }),
+    [get, set, effective, master, setMaster],
+  );
   return <VolumeContext.Provider value={api}>{children}</VolumeContext.Provider>;
 }
 

@@ -5,6 +5,7 @@ import {
   useLocalParticipant,
   useMediaDeviceSelect,
   useTrackToggle,
+  useTracks,
   VideoTrack,
 } from '@livekit/components-react';
 import { ParticipantEvent, Track } from 'livekit-client';
@@ -18,6 +19,7 @@ import { DeviceControl } from '../meet/DeviceControl';
 import { initial } from '../meet/Avatar';
 import { Icon } from '../ui/Icon';
 import { StudioCanvas, useStudioState, useStudioTracks } from './StudioCanvas';
+import { StudioLevel } from './StudioLevel';
 import { StudioSettings } from './StudioSettings';
 
 const QUALITY_LABEL: Record<string, MessageKey> = {
@@ -96,6 +98,11 @@ export function StudioGuest(props: {
   const program = programScene(studio);
   const tracks = useStudioTracks();
   const self = tracks.find((track) => track.participant.isLocal && track.source === Track.Source.Camera);
+  const micTracks = useTracks([{ source: Track.Source.Microphone, withPlaceholder: false }]);
+  const selfMic = micTracks.find((track) => track.participant.isLocal);
+  const selfMicTrack = isTrackReference(selfMic) ? selfMic.publication.track?.mediaStreamTrack : undefined;
+  const micMuted =
+    !localParticipant.isMicrophoneEnabled || (isTrackReference(selfMic) && selfMic.publication.isMuted);
   const onStage = program.stage.includes(localParticipant.identity);
   const name = displayName(localParticipant, t('room.aiAssistant'));
   const [quality, setQuality] = useState(String(localParticipant.connectionQuality ?? 'unknown'));
@@ -164,6 +171,9 @@ export function StudioGuest(props: {
               ) : (
                 <span className="studio-guest-self-avatar">{initial(name)}</span>
               )}
+              <div className="studio-guest-self-meter">
+                <StudioLevel track={selfMicTrack} muted={micMuted} orientation="horizontal" compact />
+              </div>
               <span className="studio-guest-self-name">{name}</span>
             </div>
           </div>

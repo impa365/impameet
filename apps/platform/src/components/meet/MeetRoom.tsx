@@ -50,6 +50,7 @@ import { type BoardChange, ChangeDigest } from '@/lib/board-text';
 import { api } from '../api';
 import { StudioMain, StudioPanel, useStudioControl } from '../studio/StudioRoom';
 import { StudioBottomBar, StudioTopBar } from '../studio/StudioChrome';
+import { StudioMixer } from '../studio/StudioMixer';
 import { StudioSettings } from '../studio/StudioSettings';
 import { StudioDirector } from '../studio/StudioDirector';
 import { StudioGuest } from '../studio/StudioGuest';
@@ -1495,6 +1496,9 @@ export function MeetRoom(props: {
             {panel === 'copilot' && <CopilotView insights={insights} />}
             {panel === 'workspace' && <WorkspaceView snapshot={workspace} />}
             {panel === 'studio' && props.studio && isModerator && <StudioPanel control={studio} />}
+            {panel === 'audio' && props.studio && isModerator && (
+              <StudioMixer control={studio} audioAllowed={policies.audio && !micBlocked} onError={notify} />
+            )}
             {panel === 'settings' && props.studio && isModerator && (
               <StudioSettings roomName={props.roomName} slug={props.slug} token={props.token} />
             )}

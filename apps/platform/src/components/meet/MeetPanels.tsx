@@ -27,6 +27,7 @@ const TITLES: Record<PanelId, MessageKey> = {
   copilot: 'room.panels.copilot',
   workspace: 'room.panels.workspace',
   studio: 'studio.panel.title',
+  audio: 'studio.mixer.title',
   live: 'live.panel',
 };
 
@@ -36,6 +37,7 @@ const SUBVIEWS: Partial<Record<PanelId, PanelId>> = { polls: 'activities' };
 const STUDIO_TABS: { id: PanelId; icon: IconName; labelKey: MessageKey }[] = [
   { id: 'people', icon: 'group', labelKey: 'studio.shell.people' },
   { id: 'studio', icon: 'tune', labelKey: 'studio.shell.studio' },
+  { id: 'audio', icon: 'graphic_eq', labelKey: 'studio.shell.audio' },
   { id: 'chat', icon: 'chat', labelKey: 'studio.shell.chat' },
   { id: 'director', icon: 'auto_awesome', labelKey: 'studio.director.title' },
   { id: 'host', icon: 'settings', labelKey: 'studio.shell.settings' },
