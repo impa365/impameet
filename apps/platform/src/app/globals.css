@@ -9543,8 +9543,8 @@ a.shell-user[aria-current='page'] {
   z-index: 4;
   display: flex;
   height: 34%;
-  min-height: 20px;
-  max-height: 14cqh;
+  min-height: 24px;
+  max-height: 30cqh;
   pointer-events: none;
 }
 
@@ -9882,4 +9882,9 @@ a.shell-user[aria-current='page'] {
 
 .studio-mixer > .small-print {
   margin: 0;
+}
+
+.studio-mixer-master,
+.studio-mixer-channels {
+  flex: none;
 }
