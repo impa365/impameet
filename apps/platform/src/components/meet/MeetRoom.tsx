@@ -1357,7 +1357,7 @@ export function MeetRoom(props: {
           <SidePanel
             panel={panel}
             onPanel={studioMode ? (next) => setPanel(next) : openPanel}
-            theme={surface}
+            theme={studioMode ? 'dark' : surface}
             studio={studioMode}
           >
             <ChatView

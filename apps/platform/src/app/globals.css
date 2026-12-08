@@ -6505,6 +6505,10 @@ a.shell-user[aria-current='page'] {
   background: #0e131b;
 }
 
+.studio-sidebar .meet-panel-body {
+  padding-top: 16px;
+}
+
 .studio-sidebar-head {
   height: 52px;
   padding: 0;
