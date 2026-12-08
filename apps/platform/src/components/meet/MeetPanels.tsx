@@ -21,6 +21,8 @@ const TITLES: Record<PanelId, MessageKey> = {
   breakouts: 'room.panels.breakouts',
   effects: 'room.panels.effects',
   host: 'room.panels.host',
+  settings: 'studio.settings.title',
+  director: 'studio.director.title',
   a11y: 'room.panels.a11y',
   copilot: 'room.panels.copilot',
   workspace: 'room.panels.workspace',
@@ -35,7 +37,9 @@ const STUDIO_TABS: { id: PanelId; icon: IconName; labelKey: MessageKey }[] = [
   { id: 'people', icon: 'group', labelKey: 'studio.shell.people' },
   { id: 'studio', icon: 'tune', labelKey: 'studio.shell.studio' },
   { id: 'chat', icon: 'chat', labelKey: 'studio.shell.chat' },
+  { id: 'director', icon: 'auto_awesome', labelKey: 'studio.director.title' },
   { id: 'host', icon: 'settings', labelKey: 'studio.shell.settings' },
+  { id: 'settings', icon: 'tune', labelKey: 'studio.settings.title' },
   { id: 'live', icon: 'sensors', labelKey: 'studio.shell.live' },
 ];
 

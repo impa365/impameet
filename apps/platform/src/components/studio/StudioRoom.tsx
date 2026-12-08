@@ -64,6 +64,22 @@ const LAYOUT_LABEL: Record<StudioLayout, MessageKey> = {
 
 /** How a change is doing on its way to the server. */
 export type StudioSaveState = 'saved' | 'saving' | 'dirty' | 'error';
+export type StudioAutoProfile = 'podcast' | 'show' | 'ritmo' | 'igreja';
+export type StudioAutoSensitivity = 'low' | 'medium' | 'high';
+
+/** Base wait after the last edit before Auto takes Preview to Program. */
+export const AUTO_PROFILE_DELAY: Record<StudioAutoProfile, number> = {
+  podcast: 1200,
+  show: 600,
+  ritmo: 300,
+  igreja: 1000,
+};
+
+export const AUTO_SENSITIVITY_FACTOR: Record<StudioAutoSensitivity, number> = {
+  low: 1.5,
+  medium: 1,
+  high: 0.6,
+};
 
 export interface StudioControl {
   state: StudioState;
@@ -78,6 +94,10 @@ export interface StudioControl {
   /** Automatically take Preview to Program after edits settle. */
   autoCut: boolean;
   setAutoCut: (on: boolean) => void;
+  autoProfile: StudioAutoProfile;
+  setAutoProfile: (profile: StudioAutoProfile) => void;
+  autoSensitivity: StudioAutoSensitivity;
+  setAutoSensitivity: (sensitivity: StudioAutoSensitivity) => void;
   /** Edit the Preview (draft) only — does not change what is on air until goLive. */
   changePreview: (edit: (scene: StudioScene) => StudioScene) => void;
   /** Copy Preview → Program (cut/fade to air). */
@@ -115,10 +135,20 @@ export function useStudioControl(
   const [saveState, setSaveState] = useState<StudioSaveState>('saved');
   const [deskMode, setDeskModeState] = useState(false);
   const [autoCut, setAutoCutState] = useState(false);
+  const [autoProfile, setAutoProfileState] = useState<StudioAutoProfile>('show');
+  const [autoSensitivity, setAutoSensitivityState] = useState<StudioAutoSensitivity>('medium');
   useEffect(() => {
     try {
       setDeskModeState(window.localStorage.getItem('impa.studio.desk') === '1');
       setAutoCutState(window.localStorage.getItem('impa.studio.auto') === '1');
+      const profile = window.localStorage.getItem('impa.studio.autoProfile');
+      if (profile === 'podcast' || profile === 'show' || profile === 'ritmo' || profile === 'igreja') {
+        setAutoProfileState(profile);
+      }
+      const sensitivity = window.localStorage.getItem('impa.studio.autoSensitivity');
+      if (sensitivity === 'low' || sensitivity === 'medium' || sensitivity === 'high') {
+        setAutoSensitivityState(sensitivity);
+      }
     } catch {
       /* private mode */
     }
@@ -135,6 +165,22 @@ export function useStudioControl(
     setAutoCutState(on);
     try {
       window.localStorage.setItem('impa.studio.auto', on ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+  }, []);
+  const setAutoProfile = useCallback((profile: StudioAutoProfile) => {
+    setAutoProfileState(profile);
+    try {
+      window.localStorage.setItem('impa.studio.autoProfile', profile);
+    } catch {
+      /* private mode */
+    }
+  }, []);
+  const setAutoSensitivity = useCallback((sensitivity: StudioAutoSensitivity) => {
+    setAutoSensitivityState(sensitivity);
+    try {
+      window.localStorage.setItem('impa.studio.autoSensitivity', sensitivity);
     } catch {
       /* private mode */
     }
@@ -327,6 +373,10 @@ export function useStudioControl(
     setDeskMode,
     autoCut,
     setAutoCut,
+    autoProfile,
+    setAutoProfile,
+    autoSensitivity,
+    setAutoSensitivity,
     changePreview,
     goLive,
     loadPreview,
@@ -453,6 +503,8 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     preview,
     deskMode,
     autoCut,
+    autoProfile,
+    autoSensitivity,
     changePreview,
     goLive,
     loadPreview,
@@ -496,13 +548,14 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     });
   const dirty = bodyKey(program) !== bodyKey(preview);
   const previewKey = bodyKey(preview);
+  const autoDelay = Math.round(AUTO_PROFILE_DELAY[autoProfile] * AUTO_SENSITIVITY_FACTOR[autoSensitivity]);
 
   // Auto-cut: after the producer stops editing, Preview goes to Program by itself.
   useEffect(() => {
     if (!autoCut || !dirty) return;
-    const timer = window.setTimeout(() => goLive(), 600);
+    const timer = window.setTimeout(() => goLive(), autoDelay);
     return () => window.clearTimeout(timer);
-  }, [autoCut, dirty, goLive, previewKey]);
+  }, [autoCut, dirty, goLive, previewKey, autoDelay]);
 
   const toggleFullscreen = useCallback((el: HTMLElement | null) => {
     if (!el) return;
@@ -622,7 +675,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     >
       <div className={deskMode ? 'studio-desk-top' : 'studio-desk-top solo'}>
         {deskMode ? (
-          <div ref={directorRef} className="studio-director" aria-label={t('studio.director')}>
+          <div ref={directorRef} className="studio-director" aria-label={t('studio.directorDesk')}>
             <section
               ref={programRef}
               className={props.onAir ? 'studio-monitor program on-air' : 'studio-monitor program'}
@@ -720,7 +773,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
             }
           >
             <header className="studio-monitor-head">
-              <div className="studio-stage-tabs" role="tablist" aria-label={t('studio.director')}>
+              <div className="studio-stage-tabs" role="tablist" aria-label={t('studio.directorDesk')}>
                 <button
                   type="button"
                   role="tab"

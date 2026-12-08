@@ -20,6 +20,8 @@ export type PanelId =
   | 'breakouts'
   | 'effects'
   | 'host'
+  | 'settings'
+  | 'director'
   | 'a11y'
   | 'copilot'
   | 'workspace'

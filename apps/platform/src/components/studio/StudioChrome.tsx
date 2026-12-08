@@ -191,6 +191,8 @@ export function StudioBottomBar(props: {
   audioAllowed: boolean;
   videoAllowed: boolean;
   screenAllowed: boolean;
+  names: boolean;
+  onNames: () => void;
   onInvite: () => void;
   onLeave: () => void;
   onError?: (message: string) => void;
@@ -239,6 +241,24 @@ export function StudioBottomBar(props: {
         >
           <Icon name="tune" size={20} />
           <span>{t('studio.shell.studio')}</span>
+        </button>
+        <button
+          type="button"
+          className={props.names ? 'studio-bottom-btn on' : 'studio-bottom-btn'}
+          aria-pressed={props.names}
+          onClick={props.onNames}
+        >
+          <Icon name="badge" size={20} />
+          <span>{t('studio.shell.names')}</span>
+        </button>
+        <button
+          type="button"
+          className={props.panel === 'settings' ? 'studio-bottom-btn on' : 'studio-bottom-btn'}
+          aria-pressed={props.panel === 'settings'}
+          onClick={() => props.onPanel('settings')}
+        >
+          <Icon name="settings" size={20} />
+          <span>{t('studio.shell.devices')}</span>
         </button>
         <button
           type="button"
