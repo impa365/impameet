@@ -566,6 +566,9 @@ export function cutPreviewToProgram(state: StudioState): StudioState {
 
 export function setPreviewScene(state: StudioState, sceneId: string): StudioState {
   if (!state.scenes.some((s) => s.id === sceneId)) return state;
+  // Program is the output, never a draft. Pointing Preview at it would force ensureDirectorPair
+  // to create a duplicate scene; clicking the Program chip must not clone the whole stage.
+  if (sceneId === state.programId) return state;
   return { ...state, previewId: sceneId };
 }
 

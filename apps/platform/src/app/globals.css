@@ -6992,6 +6992,14 @@ a.shell-user[aria-current='page'] {
   transform: scale(0.98);
 }
 
+.studio-scene-btn.static {
+  cursor: default;
+}
+
+.studio-scene-btn.static:active {
+  transform: none;
+}
+
 .studio-scene-btn small {
   color: #fecdd3;
   font-size: 10px;

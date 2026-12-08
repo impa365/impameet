@@ -1436,9 +1436,19 @@ export function MeetRoom(props: {
             {panel === 'host' && (canManage || isModerator) && (
               <div className="meet-panel-body">
                 {canManage ? (
-                  <RoomSettingsEditor slug={props.slug} showAgent onChanged={applyPolicies} />
+                  <RoomSettingsEditor
+                    slug={props.slug}
+                    showAgent
+                    studio={props.studio === true}
+                    onChanged={applyPolicies}
+                  />
                 ) : (
-                  <MeetingControls slug={props.slug} token={props.token} onChanged={applyPolicies} />
+                  <MeetingControls
+                    slug={props.slug}
+                    token={props.token}
+                    studio={props.studio === true}
+                    onChanged={applyPolicies}
+                  />
                 )}
               </div>
             )}

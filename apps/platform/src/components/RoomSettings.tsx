@@ -109,6 +109,8 @@ export function useRoomSettings(slug: string, enabled: boolean) {
 export function RoomSettingsEditor(props: {
   slug: string;
   showAgent?: boolean;
+  /** Studio rooms only get access, invites, lock and chat — not meeting-only controls. */
+  studio?: boolean;
   onChanged?: (patch: Partial<Settings>, live?: { removed: number; dispatched: number } | null) => void;
 }) {
   const { slug } = props;
@@ -216,7 +218,11 @@ export function RoomSettingsEditor(props: {
             </span>
           </label>
         ))}
-        <p className="muted small-print">{t('dashboard.roomSettings.accessNote')}</p>
+        <p className="muted small-print">
+          {props.studio
+            ? t('dashboard.roomSettings.accessNoteStudio')
+            : t('dashboard.roomSettings.accessNote')}
+        </p>
         <label className="switch">
           <input
             type="checkbox"
@@ -253,42 +259,46 @@ export function RoomSettingsEditor(props: {
         </button>
       </form>
 
-      <fieldset className="group" disabled={busy}>
-        <legend>{t('dashboard.roomSettings.permissions')}</legend>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.whiteboard')}</span>
-          <select
-            value={settings.boardPolicy}
-            onChange={(e) =>
-              void patch(
-                { boardPolicy: e.target.value as CollabPolicy },
-                t('dashboard.roomSettings.boardUpdated'),
-              )
-            }
-          >
-            <option value="everyone">{t('dashboard.roomSettings.boardEveryone')}</option>
-            <option value="moderators">{t('dashboard.roomSettings.boardModerators')}</option>
-          </select>
-        </label>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.polls')}</span>
-          <select
-            value={settings.pollsPolicy}
-            onChange={(e) =>
-              void patch(
-                { pollsPolicy: e.target.value as CollabPolicy },
-                t('dashboard.roomSettings.pollsUpdated'),
-              )
-            }
-          >
-            <option value="everyone">{t('dashboard.roomSettings.pollsEveryone')}</option>
-            <option value="moderators">{t('dashboard.roomSettings.pollsModerators')}</option>
-          </select>
-        </label>
-      </fieldset>
+      {!props.studio && (
+        <fieldset className="group" disabled={busy}>
+          <legend>{t('dashboard.roomSettings.permissions')}</legend>
+          <label className="field-row">
+            <span>{t('dashboard.roomSettings.whiteboard')}</span>
+            <select
+              value={settings.boardPolicy}
+              onChange={(e) =>
+                void patch(
+                  { boardPolicy: e.target.value as CollabPolicy },
+                  t('dashboard.roomSettings.boardUpdated'),
+                )
+              }
+            >
+              <option value="everyone">{t('dashboard.roomSettings.boardEveryone')}</option>
+              <option value="moderators">{t('dashboard.roomSettings.boardModerators')}</option>
+            </select>
+          </label>
+          <label className="field-row">
+            <span>{t('dashboard.roomSettings.polls')}</span>
+            <select
+              value={settings.pollsPolicy}
+              onChange={(e) =>
+                void patch(
+                  { pollsPolicy: e.target.value as CollabPolicy },
+                  t('dashboard.roomSettings.pollsUpdated'),
+                )
+              }
+            >
+              <option value="everyone">{t('dashboard.roomSettings.pollsEveryone')}</option>
+              <option value="moderators">{t('dashboard.roomSettings.pollsModerators')}</option>
+            </select>
+          </label>
+        </fieldset>
+      )}
 
       <fieldset className="group" disabled={busy}>
-        <legend>{t('dashboard.roomSettings.audienceLegend')}</legend>
+        <legend>
+          {props.studio ? t('dashboard.roomSettings.chatLegend') : t('dashboard.roomSettings.audienceLegend')}
+        </legend>
         <label className="field-row">
           <span>{t('dashboard.roomSettings.chatPolicy')}</span>
           <select
@@ -307,46 +317,50 @@ export function RoomSettingsEditor(props: {
             ))}
           </select>
         </label>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.publishPolicy')}</span>
-          <select
-            value={settings.publishPolicy}
-            onChange={(e) =>
-              void patch(
-                { publishPolicy: e.target.value as PublishPolicy },
-                t('dashboard.roomSettings.publishUpdated'),
-              )
-            }
-          >
-            {PUBLISH_POLICIES.map((policy) => (
-              <option key={policy} value={policy}>
-                {t(PUBLISH_LABEL[policy])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field-row">
-          <span>{t('dashboard.roomSettings.qaPolicy')}</span>
-          <select
-            value={settings.qaPolicy}
-            onChange={(e) =>
-              void patch({ qaPolicy: e.target.value as QaPolicy }, t('dashboard.roomSettings.qaUpdated'))
-            }
-          >
-            {QA_POLICIES.map((policy) => (
-              <option key={policy} value={policy}>
-                {t(QA_LABEL[policy])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="muted small-print">
-          {t(audienceHintKeys(settings.chatPolicy, settings.publishPolicy)[0])}{' '}
-          {t(audienceHintKeys(settings.chatPolicy, settings.publishPolicy)[1])}
-        </p>
+        {!props.studio && (
+          <>
+            <label className="field-row">
+              <span>{t('dashboard.roomSettings.publishPolicy')}</span>
+              <select
+                value={settings.publishPolicy}
+                onChange={(e) =>
+                  void patch(
+                    { publishPolicy: e.target.value as PublishPolicy },
+                    t('dashboard.roomSettings.publishUpdated'),
+                  )
+                }
+              >
+                {PUBLISH_POLICIES.map((policy) => (
+                  <option key={policy} value={policy}>
+                    {t(PUBLISH_LABEL[policy])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field-row">
+              <span>{t('dashboard.roomSettings.qaPolicy')}</span>
+              <select
+                value={settings.qaPolicy}
+                onChange={(e) =>
+                  void patch({ qaPolicy: e.target.value as QaPolicy }, t('dashboard.roomSettings.qaUpdated'))
+                }
+              >
+                {QA_POLICIES.map((policy) => (
+                  <option key={policy} value={policy}>
+                    {t(QA_LABEL[policy])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted small-print">
+              {t(audienceHintKeys(settings.chatPolicy, settings.publishPolicy)[0])}{' '}
+              {t(audienceHintKeys(settings.chatPolicy, settings.publishPolicy)[1])}
+            </p>
+          </>
+        )}
       </fieldset>
 
-      {props.showAgent && settings.agentsAllowed && (
+      {!props.studio && props.showAgent && settings.agentsAllowed && (
         <fieldset className="group" disabled={busy}>
           <legend>{t('dashboard.roomSettings.agentsLegend')}</legend>
           <AgentChecklist
@@ -507,53 +521,55 @@ export function RoomSettingsEditor(props: {
           </div>
         </fieldset>
       )}
-      <fieldset className="group" disabled={busy}>
-        <legend>{t('dashboard.roomSettings.mediaLegend')}</legend>
-        <p className="muted small-print">{t('dashboard.roomSettings.mediaHint')}</p>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={settings.allowAudio}
-            onChange={(e) =>
-              void patch({ allowAudio: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>{t('dashboard.roomSettings.allowAudio')}</span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={settings.allowVideo}
-            onChange={(e) =>
-              void patch({ allowVideo: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>{t('dashboard.roomSettings.allowVideo')}</span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={settings.allowScreen}
-            onChange={(e) =>
-              void patch({ allowScreen: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>{t('dashboard.roomSettings.allowScreen')}</span>
-        </label>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={settings.chatImages}
-            onChange={(e) =>
-              void patch({ chatImages: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
-            }
-          />
-          <span>
-            {t('dashboard.roomSettings.chatImages')}
-            <small>{t('dashboard.roomSettings.chatImagesHint')}</small>
-          </span>
-        </label>
-      </fieldset>
+      {!props.studio && (
+        <fieldset className="group" disabled={busy}>
+          <legend>{t('dashboard.roomSettings.mediaLegend')}</legend>
+          <p className="muted small-print">{t('dashboard.roomSettings.mediaHint')}</p>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={settings.allowAudio}
+              onChange={(e) =>
+                void patch({ allowAudio: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>{t('dashboard.roomSettings.allowAudio')}</span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={settings.allowVideo}
+              onChange={(e) =>
+                void patch({ allowVideo: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>{t('dashboard.roomSettings.allowVideo')}</span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={settings.allowScreen}
+              onChange={(e) =>
+                void patch({ allowScreen: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>{t('dashboard.roomSettings.allowScreen')}</span>
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={settings.chatImages}
+              onChange={(e) =>
+                void patch({ chatImages: e.target.checked }, t('dashboard.roomSettings.mediaUpdated'))
+              }
+            />
+            <span>
+              {t('dashboard.roomSettings.chatImages')}
+              <small>{t('dashboard.roomSettings.chatImagesHint')}</small>
+            </span>
+          </label>
+        </fieldset>
+      )}
       {!props.showAgent && (
         <fieldset className="group" disabled={busy}>
           <legend>{t('studio.kind.title')}</legend>
@@ -577,6 +593,7 @@ export function RoomSettingsEditor(props: {
           </label>
         </fieldset>
       )}
+      {props.studio && <p className="muted small-print">{t('dashboard.roomSettings.studioSettingsNote')}</p>}
       <div className="error" role="alert">
         {error}
       </div>

@@ -19,6 +19,7 @@ import {
   removeSourceFromPreview,
   renameScene,
   setTransition,
+  setPreviewScene,
   sortedSources,
   updatePreview,
   updateSourceInPreview,
@@ -94,6 +95,14 @@ describe('studio stage', () => {
     expect(programScene(state).stage).toEqual(['u-1']);
     expect(programScene(state).layout).toBe('solo');
     expect(previewScene(state).stage).toEqual(['u-1']);
+  });
+
+  it('never duplicates the program scene when previewing it', () => {
+    const state = parseStudio({});
+    const next = setPreviewScene(state, state.programId);
+    expect(next).toBe(state);
+    expect(next.scenes).toHaveLength(2);
+    expect(next.previewId).toBe(state.previewId);
   });
 
   it('adds scenes and knows layout shapes', () => {
