@@ -46,8 +46,8 @@ export interface LiveKitAdmin {
   listRooms(): Promise<LiveRoom[]>;
   /** Closes an open room and disconnects whoever is still in it (nothing to do when absent). */
   deleteRoom?(room: string): Promise<void>;
-  /** Mutes or unmutes one published track (microphone or camera). */
-  muteTrack(room: string, identity: string, trackSid: string, muted?: boolean): Promise<void>;
+  /** Mutes one published track (microphone or camera); its owner can turn it on again. */
+  muteTrack(room: string, identity: string, trackSid: string): Promise<void>;
   remove(room: string, identity: string): Promise<void>;
   setRole(room: string, identity: string, role: string): Promise<void>;
   /** Live promotion/demotion: change what a participant may publish and send without rejoining. */
@@ -120,8 +120,8 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
         if (err?.status !== 404) throw err;
       });
     },
-    async muteTrack(room, identity, trackSid, muted = true) {
-      await client.mutePublishedTrack(room, identity, trackSid, muted);
+    async muteTrack(room, identity, trackSid) {
+      await client.mutePublishedTrack(room, identity, trackSid, true);
     },
     async remove(room, identity) {
       await client.removeParticipant(room, identity);

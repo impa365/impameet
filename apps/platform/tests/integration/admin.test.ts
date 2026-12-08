@@ -95,8 +95,8 @@ class FakeLiveKit implements LiveKitAdmin {
   async deleteRoom(room: string) {
     this.calls.push(`delete ${room}`);
   }
-  async muteTrack(room: string, identity: string, sid: string, muted = true) {
-    this.calls.push(`${muted ? 'mute' : 'unmute'} ${identity} ${sid}`);
+  async muteTrack(room: string, identity: string, sid: string) {
+    this.calls.push(`mute ${identity} ${sid}`);
   }
   async remove(room: string, identity: string) {
     this.calls.push(`remove ${identity}`);
@@ -534,7 +534,7 @@ describe('moderation', () => {
     await moderate(db(), lk, room, admin, 'unmute', 'g-123456789abc', null);
     expect(lk.calls).toEqual([
       'mute g-123456789abc TR_g-123456789abc',
-      'unmute g-123456789abc TR_g-123456789abc',
+      `data ${lkRoom} impa.media {"action":"program_unmute","identity":"g-123456789abc"}`,
     ]);
   });
 

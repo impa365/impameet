@@ -160,7 +160,7 @@ function Channel(props: {
       className={[
         'studio-mixer-ch',
         props.onAir ? 'on-air' : '',
-        props.programMuted ? 'program-muted' : '',
+        props.onAir && props.programMuted ? 'program-muted' : '',
         monitorMuted ? 'monitor-muted' : '',
       ]
         .filter(Boolean)

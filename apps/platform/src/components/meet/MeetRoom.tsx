@@ -654,6 +654,11 @@ export function MeetRoom(props: {
           if (data.action === 'unblock_mic' && data.identity === localParticipant.identity) {
             setMicBlocked(false);
           }
+          if (data.action === 'program_unmute' && data.identity === localParticipant.identity) {
+            void localParticipant
+              .setMicrophoneEnabled(true, audioCaptureOptions(audioPrefs))
+              .catch(() => undefined);
+          }
         } catch {
           /* ignore malformed */
         }
@@ -701,7 +706,7 @@ export function MeetRoom(props: {
     return () => {
       room.off(RoomEvent.DataReceived, onData);
     };
-  }, [room, notify, tr, localParticipant]);
+  }, [room, notify, tr, localParticipant, audioPrefs]);
 
   // Screen reader announcements and sounds for what happens in the room.
   useEffect(() => {

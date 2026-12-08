@@ -308,7 +308,13 @@ export async function moderate(
         for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
         break;
       case 'unmute':
-        for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid, false);
+        // LiveKit disables remote unmute by default for privacy. The guest's own client
+        // re-enables its microphone when it receives this server message.
+        await lk.sendData(
+          lkRoom,
+          JSON.stringify({ action: 'program_unmute', identity: p.identity }),
+          MEDIA_TOPIC,
+        );
         break;
       case 'remove':
         await lk.remove(lkRoom, p.identity);
