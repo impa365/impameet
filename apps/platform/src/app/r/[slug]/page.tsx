@@ -21,6 +21,7 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
       roomName={room.name}
       productName={ctx.branding.productName}
       userName={user?.name ?? null}
+      studio={room.studio}
     />
   );
 }

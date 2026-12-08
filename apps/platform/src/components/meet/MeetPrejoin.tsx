@@ -28,7 +28,7 @@ function inAppBrowser(): boolean {
   return IN_APP.test(navigator.userAgent);
 }
 
-function DevicePicker(props: {
+function LobbyDevicePicker(props: {
   kind: MediaDeviceKind;
   label: string;
   icon: 'mic' | 'videocam';
@@ -36,17 +36,20 @@ function DevicePicker(props: {
   onChange: (id: string) => void;
 }) {
   const devices = useMediaDevices({ kind: props.kind });
-  if (devices.length === 0) return null;
   return (
-    <label className="device-pick">
-      <Icon name={props.icon} size={18} />
-      <select aria-label={props.label} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        {devices.map((d, i) => (
-          <option key={d.deviceId || i} value={d.deviceId}>
-            {d.label || `${props.label} ${i + 1}`}
-          </option>
-        ))}
-      </select>
+    <label className="lobby-field">
+      <span>{props.label}</span>
+      <span className="lobby-select">
+        <Icon name={props.icon} size={18} />
+        <select aria-label={props.label} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+          {devices.length === 0 && <option value={props.value}>{props.label}</option>}
+          {devices.map((d, i) => (
+            <option key={d.deviceId || i} value={d.deviceId}>
+              {d.label || `${props.label} ${i + 1}`}
+            </option>
+          ))}
+        </select>
+      </span>
     </label>
   );
 }
@@ -61,9 +64,11 @@ export function MeetPrejoin(props: {
   extra?: ReactNode;
   /** `assisted` when the person came in through the guided entry (the lobby then speaks too). */
   onJoin: (choices: LocalUserChoices, assisted: boolean) => void;
+  /** A studio lobby says "Entrar no estúdio" and keeps the producer language. */
+  studio?: boolean;
 }) {
   const t = useT();
-  const [audioPrefs] = useAudioPrefs();
+  const [audioPrefs, updateAudioPrefs] = useAudioPrefs();
   const [assisted, setAssisted] = useState(false);
   // The saved choices live in this browser: rendering them on the server would show stale
   // microphone and camera states (hydration keeps the server's attributes).
@@ -118,6 +123,13 @@ export function MeetPrejoin(props: {
   const tracks = usePreviewTracks(options, onError);
   const videoTrack = tracks?.find((t) => t.kind === Track.Kind.Video) as LocalVideoTrack | undefined;
   const audioTrack = tracks?.find((t) => t.kind === Track.Kind.Audio) as LocalAudioTrack | undefined;
+  let previewHeight = 0;
+  try {
+    previewHeight = videoTrack?.mediaStreamTrack.getSettings().height ?? 0;
+  } catch {
+    previewHeight = 0;
+  }
+  const hd = previewHeight >= 720;
 
   useEffect(() => {
     if (!video.current || !videoTrack) return;
@@ -189,136 +201,201 @@ export function MeetPrejoin(props: {
     setTimeout(() => setCopied(false), 1800);
   }
 
-  if (!mounted) return <main className="green-room theme-dark" aria-busy="true" />;
+  if (!mounted) return <main className="lobby theme-dark" aria-busy="true" />;
 
   return (
-    <main className="green-room theme-dark" aria-labelledby="green-title" style={{ position: 'relative' }}>
-      <div className="green-language">
-        <LanguageSwitcher compact />
-      </div>
-      <section className="green-preview">
-        <div className="green-video">
-          {videoEnabled && videoTrack ? (
-            <video ref={video} className={mirror ? 'mirror' : undefined} muted playsInline aria-hidden />
-          ) : (
-            <div className="green-off">
-              {name ? (
-                <span className="tile-avatar" style={{ background: avatarColor(name) }}>
-                  {initial(name)}
-                </span>
-              ) : (
-                <span>{t('room.prejoin.cameraOff')}</span>
-              )}
-            </div>
-          )}
-          {name && <span className="green-name">{name}</span>}
-          <div className="green-toggles">
-            <button
-              type="button"
-              className={audioEnabled ? 'round' : 'round off'}
-              aria-label={audioEnabled ? t('room.device.micOff') : t('room.device.micOn')}
-              data-tip={audioEnabled ? t('room.device.micOff') : t('room.device.micOn')}
-              onClick={() => setAudioEnabled(!audioEnabled)}
-            >
-              <Icon name={audioEnabled ? 'mic' : 'mic_off'} />
-            </button>
-            <button
-              type="button"
-              className={videoEnabled ? 'round' : 'round off'}
-              aria-label={videoEnabled ? t('room.device.camOff') : t('room.device.camOn')}
-              data-tip={videoEnabled ? t('room.device.camOff') : t('room.device.camOn')}
-              onClick={() => setVideoEnabled(!videoEnabled)}
-            >
-              <Icon name={videoEnabled ? 'videocam' : 'videocam_off'} />
-            </button>
-          </div>
-        </div>
-        <div className="green-devices" key={tracks?.length ?? 0}>
-          <DevicePicker
-            kind="audioinput"
-            label={t('room.device.microphone')}
-            icon="mic"
-            value={audioDeviceId}
-            onChange={setAudioDeviceId}
-          />
-          <DevicePicker
-            kind="videoinput"
-            label={t('room.device.camera')}
-            icon="videocam"
-            value={videoDeviceId}
-            onChange={setVideoDeviceId}
-          />
-        </div>
-        {audioEnabled && <MicMeter track={audioTrack?.mediaStreamTrack} />}
-        {mediaError && (
-          <div className="media-error" role="alert">
-            <p className="error">
-              {mediaError === 'blocked' ? t('room.prejoin.blocked') : t('room.prejoin.mediaFailed')}
-            </p>
-            <button type="button" className="btn small tonal" onClick={() => void retryMedia()}>
-              {t('room.prejoin.retry')}
-            </button>
-          </div>
-        )}
-      </section>
-
-      {assisted ? (
-        <AssistedJoin
-          roomName={props.roomName}
-          fixedName={props.userName}
-          name={username}
-          onName={setUsername}
-          audioEnabled={audioEnabled}
-          onAudio={setAudioEnabled}
-          videoEnabled={videoEnabled}
-          onVideo={setVideoEnabled}
-          mediaError={mediaError}
-          wakeWord={wakeWord}
-          busy={props.busy}
-          error={props.error}
-          extra={props.extra}
-          onJoin={join}
-          onCancel={() => setAssisted(false)}
-        />
-      ) : (
-        <form className="green-join" onSubmit={submit}>
-          {inApp && (
-            <div className="call-notice" role="status">
-              <p>{t('room.inAppBrowser')}</p>
-              <button type="button" className="btn small tonal" onClick={() => void copyLink()}>
-                <Icon name={copied ? 'check' : 'content_copy'} size={16} />
-                {copied ? t('room.info.linkCopied') : t('room.openInBrowser')}
+    <main className="lobby theme-dark" aria-labelledby="green-title">
+      <div className="lobby-card">
+        <section className="lobby-preview" aria-label={t('room.prejoin.cameraPreview')}>
+          <div className="lobby-video">
+            {videoEnabled && videoTrack ? (
+              <video ref={video} className={mirror ? 'mirror' : undefined} muted playsInline aria-hidden />
+            ) : (
+              <div className="lobby-off">
+                {name ? (
+                  <span className="tile-avatar" style={{ background: avatarColor(name) }}>
+                    {initial(name)}
+                  </span>
+                ) : (
+                  <span>{t('room.prejoin.cameraOff')}</span>
+                )}
+              </div>
+            )}
+            <span className="lobby-badge">{t('room.prejoin.cameraPreview')}</span>
+            {videoEnabled && (
+              <span className={hd ? 'lobby-hd' : 'lobby-hd sd'}>
+                <span className="lobby-dot" aria-hidden /> {hd ? 'HD' : 'SD'}
+              </span>
+            )}
+            {audioEnabled && audioTrack && (
+              <div className="lobby-vu">
+                <MicMeter track={audioTrack.mediaStreamTrack} orientation="vertical" hideLabel />
+              </div>
+            )}
+            <div className="lobby-video-actions">
+              <button
+                type="button"
+                className={audioEnabled ? 'round' : 'round off'}
+                aria-label={audioEnabled ? t('room.device.micOff') : t('room.device.micOn')}
+                data-tip={audioEnabled ? t('room.device.micOff') : t('room.device.micOn')}
+                onClick={() => setAudioEnabled(!audioEnabled)}
+              >
+                <Icon name={audioEnabled ? 'mic' : 'mic_off'} />
+              </button>
+              <button
+                type="button"
+                className={videoEnabled ? 'round' : 'round off'}
+                aria-label={videoEnabled ? t('room.device.camOff') : t('room.device.camOn')}
+                data-tip={videoEnabled ? t('room.device.camOff') : t('room.device.camOn')}
+                onClick={() => setVideoEnabled(!videoEnabled)}
+              >
+                <Icon name={videoEnabled ? 'videocam' : 'videocam_off'} />
               </button>
             </div>
-          )}
-          <h1 id="green-title">{t('room.prejoin.ready')}</h1>
-          <p className="muted">{props.roomName}</p>
-          <button type="button" className="btn tonal" onClick={() => setAssisted(true)}>
-            <Icon name="accessibility_new" size={18} />
-            {t('room.assist.open')}
-          </button>
-          {props.userName === null && (
-            <input
-              className="field"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder={t('room.prejoin.namePlaceholder')}
-              aria-label={t('room.prejoin.nameLabel')}
-              maxLength={80}
-              autoComplete="name"
-              required
-            />
-          )}
-          {props.extra}
-          <button className="btn large" disabled={!name || props.busy}>
-            {props.busy ? t('room.prejoin.joining') : t('room.prejoin.joinNow')}
-          </button>
-          <PwaInstall productName={props.productName} />
-          <div className="error" role="alert">
-            {props.error}
           </div>
-        </form>
-      )}
+        </section>
+
+        <section className="lobby-form">
+          {assisted ? (
+            <AssistedJoin
+              roomName={props.roomName}
+              fixedName={props.userName}
+              name={username}
+              onName={setUsername}
+              audioEnabled={audioEnabled}
+              onAudio={setAudioEnabled}
+              videoEnabled={videoEnabled}
+              onVideo={setVideoEnabled}
+              mediaError={mediaError}
+              wakeWord={wakeWord}
+              busy={props.busy}
+              error={props.error}
+              extra={props.extra}
+              onJoin={join}
+              onCancel={() => setAssisted(false)}
+            />
+          ) : (
+            <form className="lobby-form-inner" onSubmit={submit}>
+              <header className="lobby-head">
+                <h1 id="green-title">{props.roomName}</h1>
+                <p>{t('room.prejoin.subtitle')}</p>
+              </header>
+
+              {inApp && (
+                <div className="call-notice" role="status">
+                  <p>{t('room.inAppBrowser')}</p>
+                  <button type="button" className="btn small tonal" onClick={() => void copyLink()}>
+                    <Icon name={copied ? 'check' : 'content_copy'} size={16} />
+                    {copied ? t('room.info.linkCopied') : t('room.openInBrowser')}
+                  </button>
+                </div>
+              )}
+
+              <div className="lobby-field">
+                <span>{t('room.prejoin.language')}</span>
+                <LanguageSwitcher />
+              </div>
+
+              <label className="lobby-field">
+                <span>{t('room.prejoin.nameLabel')}</span>
+                <input
+                  className="lobby-input"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder={t('room.prejoin.namePlaceholder')}
+                  aria-label={t('room.prejoin.nameLabel')}
+                  maxLength={80}
+                  autoComplete="name"
+                  disabled={props.userName !== null}
+                  required
+                />
+              </label>
+
+              <LobbyDevicePicker
+                kind="videoinput"
+                label={t('room.device.camera')}
+                icon="videocam"
+                value={videoDeviceId}
+                onChange={setVideoDeviceId}
+              />
+              <LobbyDevicePicker
+                kind="audioinput"
+                label={t('room.device.microphone')}
+                icon="mic"
+                value={audioDeviceId}
+                onChange={setAudioDeviceId}
+              />
+
+              <details className="lobby-advanced">
+                <summary>
+                  <span>{t('room.prejoin.advanced')}</span>
+                  <small>{t('room.prejoin.advancedSummary')}</small>
+                  <Icon name="keyboard_arrow_down" size={18} />
+                </summary>
+                <div className="lobby-advanced-body">
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={audioPrefs.noiseSuppression}
+                      onChange={(e) => updateAudioPrefs({ noiseSuppression: e.target.checked })}
+                    />
+                    <span>{t('room.device.noiseSuppression')}</span>
+                  </label>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={audioPrefs.echoCancellation}
+                      onChange={(e) => updateAudioPrefs({ echoCancellation: e.target.checked })}
+                    />
+                    <span>{t('room.device.echoCancellation')}</span>
+                  </label>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={audioPrefs.autoGainControl}
+                      onChange={(e) => updateAudioPrefs({ autoGainControl: e.target.checked })}
+                    />
+                    <span>{t('room.device.autoGainControl')}</span>
+                  </label>
+                  {audioEnabled && <MicMeter track={audioTrack?.mediaStreamTrack} />}
+                  <p className="muted small-print">{t('room.prejoin.advancedHint')}</p>
+                </div>
+              </details>
+
+              {mediaError && (
+                <div className="media-error" role="alert">
+                  <p className="error">
+                    {mediaError === 'blocked' ? t('room.prejoin.blocked') : t('room.prejoin.mediaFailed')}
+                  </p>
+                  <button type="button" className="btn small tonal" onClick={() => void retryMedia()}>
+                    {t('room.prejoin.retry')}
+                  </button>
+                </div>
+              )}
+
+              {props.extra}
+
+              <button className="lobby-enter" disabled={!name || props.busy}>
+                {props.busy
+                  ? t('room.prejoin.joining')
+                  : t(props.studio ? 'room.prejoin.enterStudio' : 'room.prejoin.enterMeeting')}
+                <Icon name="arrow_forward" size={20} />
+              </button>
+
+              <div className="lobby-secondary">
+                <button type="button" className="lobby-assist" onClick={() => setAssisted(true)}>
+                  {t('room.assist.open')}
+                </button>
+                <PwaInstall productName={props.productName} />
+              </div>
+
+              <div className="error" role="alert">
+                {props.error}
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

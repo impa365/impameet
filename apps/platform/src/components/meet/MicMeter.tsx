@@ -18,7 +18,17 @@ function levelOf(samples: Float32Array): number {
  * Live microphone level, so people can see whether their voice is actually being captured.
  * Shows "no signal" after a couple of seconds of silence instead of failing silently.
  */
-export function MicMeter({ track, label }: { track?: MediaStreamTrack | null; label?: string }) {
+export function MicMeter({
+  track,
+  label,
+  orientation = 'horizontal',
+  hideLabel = false,
+}: {
+  track?: MediaStreamTrack | null;
+  label?: string;
+  orientation?: 'horizontal' | 'vertical';
+  hideLabel?: boolean;
+}) {
   const t = useT();
   const [level, setLevel] = useState(0);
   const [state, setState] = useState<MeterState>('waiting');
@@ -89,12 +99,14 @@ export function MicMeter({ track, label }: { track?: MediaStreamTrack | null; la
   const percent = Math.round(level * 100);
   const name = label ?? t('room.device.micLevel');
   return (
-    <div className="mic-meter" data-state={state}>
-      <div className="mic-meter-head">
-        <span>{name}</span>
-        {state === 'silent' && <span className="mic-meter-note">{t('room.device.micLevelSilent')}</span>}
-        {state === 'ok' && <span className="mic-meter-note">{t('room.device.micLevelOk')}</span>}
-      </div>
+    <div className={`mic-meter ${orientation}`} data-state={state}>
+      {!hideLabel && (
+        <div className="mic-meter-head">
+          <span>{name}</span>
+          {state === 'silent' && <span className="mic-meter-note">{t('room.device.micLevelSilent')}</span>}
+          {state === 'ok' && <span className="mic-meter-note">{t('room.device.micLevelOk')}</span>}
+        </div>
+      )}
       <div
         className="mic-meter-bar"
         role="meter"
@@ -103,7 +115,7 @@ export function MicMeter({ track, label }: { track?: MediaStreamTrack | null; la
         aria-valuemax={100}
         aria-valuenow={percent}
       >
-        <span style={{ width: `${percent}%` }} />
+        <span style={orientation === 'vertical' ? { height: `${percent}%` } : { width: `${percent}%` }} />
       </div>
     </div>
   );
