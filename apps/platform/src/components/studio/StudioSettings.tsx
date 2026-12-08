@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
 import { audioCaptureOptions } from '@/lib/audio-prefs';
 import { useAudioPrefs } from '@/lib/use-audio-prefs';
+import { api } from '../api';
 import { Icon } from '../ui/Icon';
 
 const QUALITY = {
@@ -24,7 +25,7 @@ const LOCAL_KEYS = [
 ];
 
 /** Studio device settings: name, camera quality, microphone, pure audio, diagnostics. */
-export function StudioSettings({ roomName }: { roomName: string }) {
+export function StudioSettings({ roomName, slug, token }: { roomName: string; slug: string; token: string }) {
   const t = useT();
   const { localParticipant } = useLocalParticipant();
   const camera = useMediaDeviceSelect({ kind: 'videoinput' });
@@ -64,7 +65,11 @@ export function StudioSettings({ roomName }: { roomName: string }) {
       : { ...audioPrefs, noiseSuppression: true, echoCancellation: true, autoGainControl: true };
     updateAudioPrefs(nextPrefs);
     try {
-      await localParticipant.setName(trimmed);
+      const saved = await api<{ name: string }>(`/api/rooms/${encodeURIComponent(slug)}/display-name`, {
+        method: 'POST',
+        body: { token, name: trimmed },
+      });
+      setName(saved.name);
       const mic = localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
       if (mic) await mic.restartTrack(audioCaptureOptions(nextPrefs));
       const cam = localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;

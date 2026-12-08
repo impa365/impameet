@@ -1462,7 +1462,7 @@ export function MeetRoom(props: {
             {panel === 'workspace' && <WorkspaceView snapshot={workspace} />}
             {panel === 'studio' && props.studio && isModerator && <StudioPanel control={studio} />}
             {panel === 'settings' && props.studio && isModerator && (
-              <StudioSettings roomName={props.roomName} />
+              <StudioSettings roomName={props.roomName} slug={props.slug} token={props.token} />
             )}
             {panel === 'director' && props.studio && isModerator && <StudioDirector control={studio} />}
             {panel === 'live' && (

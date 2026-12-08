@@ -57,6 +57,8 @@ export interface LiveKitAdmin {
     permissions: { canPublish: boolean; canPublishData: boolean; canPublishSources?: TrackSource[] },
   ): Promise<void>;
   setAttributes(room: string, identity: string, attributes: Record<string, string>): Promise<void>;
+  /** Renames a participant on the live room (the token does not allow self-service metadata). */
+  setName?(room: string, identity: string, name: string): Promise<void>;
   /** A running room's metadata (a studio's stage); nothing to do when the room is not open. */
   updateRoomMetadata?(room: string, metadata: string): Promise<void>;
   dispatchAgent(room: string, agentName: string, metadata: string): Promise<void>;
@@ -139,6 +141,9 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
     },
     async setAttributes(room, identity, attributes) {
       await client.updateParticipant(room, identity, { attributes });
+    },
+    async setName(room, identity, name) {
+      await client.updateParticipant(room, identity, { name });
     },
     async updateRoomMetadata(room, metadata) {
       await client.updateRoomMetadata(room, metadata).catch((err: { status?: number }) => {
