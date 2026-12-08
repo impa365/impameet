@@ -123,6 +123,13 @@ function Channel(props: {
   const faderLabel = props.local ? t('studio.mixer.micGain') : t('studio.mixer.monitor');
   const faderValue = props.local ? micGainPercent(props.gain) : volumePercent(props.volume);
   const readout = props.local ? gainReadout(props.gain) : gainReadout(props.volume);
+  const muteLabel = props.local
+    ? muteOn
+      ? t('studio.mixer.micOn')
+      : t('studio.mixer.micOff')
+    : muteOn
+      ? t('studio.mixer.monitorUnmute')
+      : t('studio.mixer.monitorMute');
 
   function toggleMute() {
     if (props.local) {
@@ -181,16 +188,9 @@ function Channel(props: {
           type="button"
           className={muteOn ? 'studio-mixer-mute on' : 'studio-mixer-mute'}
           aria-pressed={muteOn}
+          aria-label={muteLabel}
           disabled={props.local ? props.micDisabled : false}
-          title={
-            props.local
-              ? muteOn
-                ? t('studio.mixer.micOn')
-                : t('studio.mixer.micOff')
-              : muteOn
-                ? t('studio.mixer.monitorUnmute')
-                : t('studio.mixer.monitorMute')
-          }
+          title={muteLabel}
           onClick={toggleMute}
         >
           <Icon
@@ -254,6 +254,7 @@ export function StudioMixer(props: {
   );
   const masterReading = useCombinedAudioLevel(programTracks);
   const masterMuted = volumes.master === 0;
+  const masterLabel = masterMuted ? t('studio.mixer.masterUnmute') : t('studio.mixer.masterMute');
 
   function toggleMasterMute() {
     if (masterMuted) {
@@ -289,7 +290,8 @@ export function StudioMixer(props: {
             type="button"
             className={masterMuted ? 'studio-mixer-master-mute on' : 'studio-mixer-master-mute'}
             aria-pressed={masterMuted}
-            title={masterMuted ? t('studio.mixer.masterUnmute') : t('studio.mixer.masterMute')}
+            aria-label={masterLabel}
+            title={masterLabel}
             onClick={toggleMasterMute}
           >
             <Icon name={masterMuted ? 'volume_off' : 'volume_up'} size={16} />
