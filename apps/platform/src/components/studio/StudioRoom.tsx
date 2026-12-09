@@ -109,6 +109,8 @@ export interface StudioControl {
   changePreview: (edit: (scene: StudioScene) => StudioScene) => void;
   /** Edit the Program in place, used by playout controls for media already on air. */
   changeProgram: (edit: (scene: StudioScene) => StudioScene) => void;
+  /** Remember a video length so the server can advance the playlist when this tab is gone. */
+  noteVideoDuration: (sourceId: string, duration: number) => void;
   /** Copy Preview → Program (cut/fade to air). */
   goLive: () => void;
   loadPreview: (sceneId: string) => void;
@@ -378,6 +380,28 @@ export function useStudioControl(
     [save],
   );
 
+  const noteVideoDuration = useCallback(
+    (sourceId: string, duration: number) => {
+      if (!Number.isFinite(duration) || duration <= 0 || duration > 86_400) return;
+      const state = stateRef.current;
+      let changed = false;
+      const scenes = state.scenes.map((scene) => {
+        const source = scene.sources.find((item) => item.id === sourceId);
+        if (source?.type !== 'video') return scene;
+        if (source.duration !== null && Math.abs(source.duration - duration) <= 0.25) return scene;
+        changed = true;
+        return {
+          ...scene,
+          sources: scene.sources.map((item) =>
+            item.type === 'video' && item.id === sourceId ? { ...item, duration } : item,
+          ),
+        };
+      });
+      if (changed) save({ ...state, scenes });
+    },
+    [save],
+  );
+
   const addSource = useCallback(
     (source: StudioSource) => {
       save(addSourceToPreview(stateRef.current, source), true);
@@ -415,6 +439,7 @@ export function useStudioControl(
     setAutoSensitivity,
     changePreview,
     changeProgram,
+    noteVideoDuration,
     goLive,
     loadPreview,
     newScene,
@@ -548,6 +573,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     autoSensitivity,
     changePreview,
     changeProgram,
+    noteVideoDuration,
     goLive,
     loadPreview,
     newScene,
@@ -595,6 +621,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
               playing: false,
               startedAt: null,
               offset: 0,
+              duration: null,
               volume: 1,
               muted: true,
               loop: false,
@@ -725,7 +752,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     const current = scene.sources.find(
       (source): source is StudioVideoSource => source.id === sourceId && source.type === 'video',
     );
-    if (!current?.nextId) return;
+    if (!current?.nextId || !current.playing) return;
     const next = scene.sources.find(
       (source): source is StudioVideoSource => source.id === current.nextId && source.type === 'video',
     );
@@ -795,6 +822,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   showMeters
                   showGuides={state.guides}
                   onVideoEnded={(id) => advanceVideo('program', id)}
+                  onVideoDuration={noteVideoDuration}
                 />
               </div>
             </section>
@@ -857,6 +885,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   showMeters
                   showGuides={state.guides}
                   onVideoEnded={(id) => advanceVideo('preview', id)}
+                  onVideoDuration={noteVideoDuration}
                 />
               </div>
             </section>
@@ -940,6 +969,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                 showMeters
                 showGuides={state.guides}
                 onVideoEnded={(id) => advanceVideo(stageView === 'program' ? 'program' : 'preview', id)}
+                onVideoDuration={noteVideoDuration}
               />
             </div>
           </section>

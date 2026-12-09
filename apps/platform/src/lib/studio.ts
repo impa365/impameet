@@ -77,11 +77,13 @@ export interface StudioVideoSource extends StudioSourceBase {
   startedAt: number | null;
   /** Seconds into the media at the start/pause point. */
   offset: number;
+  /** Video length in seconds, learned from the browser; lets the server advance the queue. */
+  duration: number | null;
   /** Video source id to play when this one ends; null stops after it. */
   nextId: string | null;
 }
 
-const MAX_PLAYHEAD_SECONDS = 24 * 60 * 60;
+export const MAX_PLAYHEAD_SECONDS = 24 * 60 * 60;
 
 function parsePlayout(d: Record<string, unknown>) {
   return {
@@ -89,6 +91,10 @@ function parsePlayout(d: Record<string, unknown>) {
     playing: d.playing !== false,
     startedAt: typeof d.startedAt === 'number' && Number.isFinite(d.startedAt) ? d.startedAt : null,
     offset: clamp(Number(d.offset) || 0, 0, MAX_PLAYHEAD_SECONDS),
+    duration:
+      typeof d.duration === 'number' && Number.isFinite(d.duration) && d.duration > 0
+        ? Math.min(d.duration, MAX_PLAYHEAD_SECONDS)
+        : null,
     nextId: typeof d.nextId === 'string' && d.nextId.length > 0 && d.nextId.length <= 40 ? d.nextId : null,
   };
 }
@@ -287,6 +293,7 @@ export const SOURCE_PRESETS: {
       playing: true,
       startedAt: null,
       offset: 0,
+      duration: null,
       nextId: null,
       visible: true,
       z: 18,
@@ -616,6 +623,85 @@ export function updateProgram(
     ...state,
     scenes: state.scenes.map((s) => (s.id === current.id ? next : s)),
   });
+}
+
+/** Videos in playlist order: follow `nextId` links, then append unreferenced videos in scene order. */
+export function videoQueue(scene: StudioScene): StudioVideoSource[] {
+  const videos = scene.sources.filter((source): source is StudioVideoSource => source.type === 'video');
+  const byId = new Map(videos.map((video) => [video.id, video]));
+  const referenced = new Set(videos.map((video) => video.nextId).filter((id): id is string => id !== null));
+  const ordered: StudioVideoSource[] = [];
+  const seen = new Set<string>();
+  const walk = (start: StudioVideoSource) => {
+    let current: StudioVideoSource | undefined = start;
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      ordered.push(current);
+      current = current.nextId ? byId.get(current.nextId) : undefined;
+    }
+  };
+  for (const video of videos) if (!referenced.has(video.id)) walk(video);
+  for (const video of videos) if (!seen.has(video.id)) walk(video);
+  return ordered;
+}
+
+/** Rewrites the playlist links to the given order; items with a successor stop looping. */
+export function chainVideoQueue(scene: StudioScene, ids: string[]): StudioScene {
+  const videos = scene.sources.filter((source): source is StudioVideoSource => source.type === 'video');
+  const known = new Set(videos.map((video) => video.id));
+  const order: string[] = [];
+  for (const id of ids) if (known.has(id) && !order.includes(id)) order.push(id);
+  for (const video of videoQueue(scene)) if (!order.includes(video.id)) order.push(video.id);
+  const next = new Map<string, string>();
+  for (let index = 0; index < order.length - 1; index += 1) {
+    next.set(order[index], order[index + 1]);
+  }
+  return {
+    ...scene,
+    sources: scene.sources.map((source) =>
+      source.type !== 'video'
+        ? source
+        : {
+            ...source,
+            nextId: next.get(source.id) ?? null,
+            ...(next.has(source.id) ? { loop: false } : {}),
+          },
+    ),
+  };
+}
+
+const PLAYLIST_GRACE_MS = 1_000;
+
+/**
+ * Server fallback for the playlist: when a Program video has run past its stored duration, stop it
+ * and start the linked next one. Returns null while nothing is due.
+ */
+export function advanceProgramPlaylist(state: StudioState, now = Date.now()): StudioState | null {
+  const program = programScene(state);
+  const scene = state.scenes.find((item) => item.id === program.id);
+  if (!scene) return null;
+  const ended = scene.sources.find((source): source is StudioVideoSource => {
+    if (source.type !== 'video' || !source.playing || source.loop) return false;
+    if (source.startedAt === null || source.duration === null) return false;
+    const remaining = Math.max(0, source.duration - source.offset) * 1000;
+    return now >= source.startedAt + remaining + PLAYLIST_GRACE_MS;
+  });
+  if (!ended) return null;
+  const next = ended.nextId
+    ? scene.sources.find(
+        (source): source is StudioVideoSource => source.type === 'video' && source.id === ended.nextId,
+      )
+    : null;
+  const sources = scene.sources.map((source) => {
+    if (source.type !== 'video') return source;
+    if (source.id === ended.id) return { ...source, playing: false, startedAt: null, offset: 0 };
+    if (next && source.id === next.id) return { ...source, playing: true, startedAt: now, offset: 0 };
+    return source;
+  });
+  return {
+    ...state,
+    scenes: state.scenes.map((item) => (item.id === scene.id ? { ...scene, sources } : item)),
+  };
 }
 
 /** Copy Preview → Program (OBS Transition). */

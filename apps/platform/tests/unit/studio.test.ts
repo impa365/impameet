@@ -7,6 +7,8 @@ import {
   SOURCE_PRESETS,
   addScene,
   addSourceToPreview,
+  advanceProgramPlaylist,
+  chainVideoQueue,
   copyProgramToPreview,
   cutPreviewToProgram,
   deleteScene,
@@ -26,6 +28,7 @@ import {
   sortedSources,
   updatePreview,
   updateSourceInPreview,
+  videoQueue,
 } from '@/lib/studio';
 
 describe('studio stage', () => {
@@ -120,6 +123,7 @@ describe('studio stage', () => {
           playing: true,
           startedAt: 123,
           offset: 5,
+          duration: 42,
           nextId: 'src_next',
         },
       ],
@@ -131,6 +135,7 @@ describe('studio stage', () => {
       playing: true,
       startedAt: 123,
       offset: 5,
+      duration: 42,
       nextId: 'src_next',
     });
     const next = updateProgram(state, (scene) => ({
@@ -141,6 +146,77 @@ describe('studio stage', () => {
     }));
     const edited = next.scenes.find((scene) => scene.id === next.programId)?.sources[0];
     expect(edited).toMatchObject({ playing: false, startedAt: null });
+  });
+
+  it('orders the video queue and advances a program video when its time is up', () => {
+    const video = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      type: 'video',
+      name: id,
+      url: `https://example.test/${id}.mp4`,
+      loop: false,
+      muted: true,
+      fit: 'contain',
+      volume: 1,
+      playing: false,
+      startedAt: null,
+      offset: 0,
+      duration: 10,
+      nextId: null,
+      visible: true,
+      z: 1,
+      opacity: 1,
+      box: { x: 0, y: 0, w: 100, h: 100 },
+      ...extra,
+    });
+    const parsed = parseStudio({
+      sources: [video('a', { loop: true }), video('b'), video('c')],
+    });
+    const scene = programScene(parsed);
+    expect(videoQueue(scene).map((item) => item.id)).toEqual(['a', 'b', 'c']);
+    const chained = chainVideoQueue(scene, ['c', 'a', 'b']);
+    expect(chained.sources.find((s) => s.id === 'c')).toMatchObject({ nextId: 'a', loop: false });
+    expect(chained.sources.find((s) => s.id === 'a')).toMatchObject({ nextId: 'b', loop: false });
+    expect(chained.sources.find((s) => s.id === 'b')).toMatchObject({ nextId: null });
+    expect(videoQueue(chained).map((item) => item.id)).toEqual(['c', 'a', 'b']);
+
+    const playing = updateProgram(parsed, (current) => ({
+      ...current,
+      sources: current.sources.map((item) =>
+        item.id === 'a'
+          ? { ...item, playing: true, startedAt: 1_000, duration: 10, nextId: 'b', loop: false }
+          : item,
+      ),
+    }));
+    expect(advanceProgramPlaylist(playing, 1_000 + 10_000)).toBeNull();
+    const advanced = advanceProgramPlaylist(playing, 1_000 + 10_000 + 1_001);
+    expect(advanced).not.toBeNull();
+    const program = advanced!.scenes.find((item) => item.id === advanced!.programId)!;
+    expect(program.sources.find((s) => s.id === 'a')).toMatchObject({
+      playing: false,
+      startedAt: null,
+    });
+    expect(program.sources.find((s) => s.id === 'b')).toMatchObject({
+      playing: true,
+      startedAt: 12_001,
+      offset: 0,
+    });
+    const looping = updateProgram(playing, (current) => ({
+      ...current,
+      sources: current.sources.map((item) => (item.id === 'a' ? { ...item, loop: true } : item)),
+    }));
+    expect(advanceProgramPlaylist(looping, 20_000)).toBeNull();
+
+    const noNext = updateProgram(playing, (current) => ({
+      ...current,
+      sources: current.sources
+        .filter((item) => item.id !== 'b')
+        .map((item) => (item.id === 'a' ? { ...item, nextId: null } : item)),
+    }));
+    const stopped = advanceProgramPlaylist(noNext, 20_000);
+    expect(
+      stopped?.scenes.find((item) => item.id === stopped.programId)?.sources.find((item) => item.id === 'a'),
+    ).toMatchObject({ playing: false, startedAt: null, offset: 0 });
   });
 
   it('parses safe guides and PIP placement', () => {
