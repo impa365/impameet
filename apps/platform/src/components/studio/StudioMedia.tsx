@@ -1,10 +1,22 @@
 'use client';
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
 import { MAX_SOURCES, type StudioScene, type StudioVideoSource } from '@/lib/studio';
+import { api } from '../api';
 import { Icon } from '../ui/Icon';
 import type { StudioControl } from './StudioRoom';
+
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+
+interface LibraryItem {
+  id: string;
+  name: string;
+  mime: 'video/mp4' | 'video/webm';
+  bytes: number;
+  createdAt: string;
+  url: string;
+}
 
 const isVideo = (source: StudioScene['sources'][number]): source is StudioVideoSource =>
   source.type === 'video';
@@ -18,6 +30,11 @@ function timecode(seconds: number): string {
   const minutes = Math.floor(safe / 60);
   const rest = Math.floor(safe % 60);
   return `${minutes}:${String(rest).padStart(2, '0')}`;
+}
+
+function sizeLabel(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  return bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 }
 
 function MediaItem(props: {
@@ -136,32 +153,58 @@ function MediaItem(props: {
   );
 }
 
-/** Media library and playout: add an https video, play/pause it and control its audio. */
-export function StudioMedia({ control }: { control: StudioControl }) {
+/** Media library and playout: upload or link an https video, play it and control its audio. */
+export function StudioMedia(props: { control: StudioControl; slug: string; token: string }) {
   const t = useT();
+  const { control, slug, token } = props;
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [library, setLibrary] = useState<LibraryItem[]>([]);
+  const [libraryError, setLibraryError] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
   const preview = control.preview.sources.filter(isVideo);
   const program = control.program.sources.filter(isVideo);
 
-  function add(event: FormEvent) {
-    event.preventDefault();
-    const value = url.trim();
-    if (!value.startsWith('https://') || value.length < 9) {
+  const load = useCallback(async () => {
+    try {
+      const data = await api<{ media: LibraryItem[] }>(`/api/rooms/${encodeURIComponent(slug)}/media`, {
+        headers: { 'x-room-token': token },
+      });
+      setLibrary(data.media);
+      setLibraryError('');
+    } catch (cause) {
+      setLibraryError(cause instanceof Error ? cause.message : t('studio.media.libraryFailed'));
+    }
+  }, [slug, token, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function addSource(mediaName: string, mediaUrl: string) {
+    if (control.preview.sources.length >= MAX_SOURCES) {
+      setError(t('studio.media.full'));
+      return;
+    }
+    let absolute: string;
+    try {
+      absolute = new URL(mediaUrl, window.location.origin).toString();
+    } catch {
       setError(t('studio.media.needHttps'));
       return;
     }
-    if (control.preview.sources.length >= MAX_SOURCES) {
-      setError(t('studio.media.full'));
+    if (!absolute.startsWith('https://')) {
+      setError(t('studio.media.needHttps'));
       return;
     }
     const id = `src_${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`;
     const source: StudioVideoSource = {
       id,
       type: 'video',
-      name: name.trim() || `Mídia ${preview.length + 1}`,
-      url: value,
+      name: mediaName.trim().slice(0, 60) || `Mídia ${preview.length + 1}`,
+      url: absolute,
       loop: false,
       muted: false,
       fit: 'contain',
@@ -175,9 +218,81 @@ export function StudioMedia({ control }: { control: StudioControl }) {
       box: { x: 0, y: 0, w: 100, h: 100 },
     };
     control.changePreview((scene) => ({ ...scene, sources: [...scene.sources, source] }));
+    setError('');
+  }
+
+  function add(event: FormEvent) {
+    event.preventDefault();
+    const value = url.trim();
+    if (!value.startsWith('https://') || value.length < 9) {
+      setError(t('studio.media.needHttps'));
+      return;
+    }
+    addSource(
+      name ||
+        value
+          .split('/')
+          .pop()
+          ?.replace(/\.[^.]+$/, '') ||
+        'Mídia',
+      value,
+    );
     setUrl('');
     setName('');
+  }
+
+  async function upload(file: File) {
+    const mime = file.type === 'video/mp4' || file.type === 'video/webm' ? file.type : '';
+    if (!mime) {
+      setError(t('studio.media.needVideo'));
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(t('studio.media.tooLarge'));
+      return;
+    }
+    setUploading(true);
     setError('');
+    try {
+      const response = await fetch(`/api/rooms/${encodeURIComponent(slug)}/media`, {
+        method: 'POST',
+        headers: {
+          'content-type': mime,
+          'x-room-token': token,
+          'x-media-name': encodeURIComponent(name.trim() || file.name),
+        },
+        body: file,
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        media?: LibraryItem;
+        error?: { message?: string };
+      };
+      if (!response.ok || !data.media) {
+        throw new Error(data.error?.message ?? t('studio.media.uploadFailed'));
+      }
+      setLibrary((current) => [data.media!, ...current]);
+      addSource(data.media.name, data.media.url);
+      setName('');
+      setUrl('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('studio.media.uploadFailed'));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function remove(item: LibraryItem) {
+    if (!window.confirm(t('studio.media.deleteConfirm'))) return;
+    try {
+      await api(`/api/rooms/${encodeURIComponent(slug)}/media/${item.id}`, {
+        method: 'DELETE',
+        body: {},
+        headers: { 'x-room-token': token },
+      });
+      setLibrary((current) => current.filter((entry) => entry.id !== item.id));
+    } catch (cause) {
+      setLibraryError(cause instanceof Error ? cause.message : t('studio.media.libraryFailed'));
+    }
   }
 
   return (
@@ -206,13 +321,68 @@ export function StudioMedia({ control }: { control: StudioControl }) {
             placeholder="https://…mp4"
           />
         </label>
-        <button className="btn small" disabled={!url.trim()}>
-          <Icon name="add" size={16} />
-          {t('studio.media.add')}
-        </button>
+        <div className="studio-media-add">
+          <button className="btn small" disabled={!url.trim()}>
+            <Icon name="add" size={16} />
+            {t('studio.media.add')}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="video/mp4,video/webm"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void upload(file);
+              event.currentTarget.value = '';
+            }}
+          />
+          <button
+            type="button"
+            className="btn small tonal"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+          >
+            <Icon name="upload_file" size={16} />
+            {uploading ? t('studio.media.uploading') : t('studio.media.upload')}
+          </button>
+        </div>
         {error && <p className="error small-print">{error}</p>}
       </form>
       <p className="muted small-print">{t('studio.media.audioHint')}</p>
+
+      <section>
+        <h5>{t('studio.media.library')}</h5>
+        {libraryError && <p className="error small-print">{libraryError}</p>}
+        {library.length === 0 ? (
+          <p className="muted small-print">{t('studio.media.emptyLibrary')}</p>
+        ) : (
+          <ul className="studio-media-library">
+            {library.map((item) => (
+              <li key={item.id}>
+                <div className="studio-media-library-name">
+                  <strong>{item.name}</strong>
+                  <small className="muted">
+                    {sizeLabel(item.bytes)} · {item.mime === 'video/mp4' ? 'MP4' : 'WebM'}
+                  </small>
+                </div>
+                <button type="button" className="btn small" onClick={() => addSource(item.name, item.url)}>
+                  {t('studio.media.use')}
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t('studio.media.delete')}
+                  title={t('studio.media.delete')}
+                  onClick={() => void remove(item)}
+                >
+                  <Icon name="delete" size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section>
         <h5>{t('studio.media.program')}</h5>

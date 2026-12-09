@@ -1123,7 +1123,7 @@ export function StudioMain(props: {
 const newId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 12);
 
 /** Side panel: banners, name tags and look for the Preview (draft) scene. */
-export function StudioPanel(props: { control: StudioControl }) {
+export function StudioPanel(props: { control: StudioControl; slug: string; token: string }) {
   const t = useT();
   const { preview, changePreview } = props.control;
   const [text, setText] = useState('');
@@ -1160,7 +1160,7 @@ export function StudioPanel(props: { control: StudioControl }) {
         ))}
       </div>
       {tab === 'sources' && <StudioSourcesPanel control={props.control} />}
-      {tab === 'media' && <StudioMedia control={props.control} />}
+      {tab === 'media' && <StudioMedia control={props.control} slug={props.slug} token={props.token} />}
       {tab === 'banners' && (
         <>
           <h4>{t('studio.banners')}</h4>
