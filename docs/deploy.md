@@ -1,7 +1,7 @@
 # Guia de instalação e operação
 
 Este guia leva uma instalação do zero até a produção em Docker Swarm, pela linha de comando ou
-pelo Portainer. Para uma visão geral do projeto, veja o [README](../README.md).
+pelo Portainer. Para uma visão geral do projeto, veja o [README em português](../README.pt-BR.md).
 
 - [1. Antes de começar](#1-antes-de-começar)
 - [2. Segredos](#2-segredos)
