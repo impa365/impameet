@@ -122,7 +122,8 @@ function tick(now: number) {
   const running = context?.state === 'running';
 
   for (const entry of entries.values()) {
-    const live = running && entry.track.readyState === 'live' && !entry.track.muted;
+    // Samples decide silence: a local track can report `muted` while the publication is live.
+    const live = running && entry.track.readyState === 'live';
     let peakDb = AUDIO_FLOOR_DB;
 
     if (live) {
