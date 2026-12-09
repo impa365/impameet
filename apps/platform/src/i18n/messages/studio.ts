@@ -54,7 +54,8 @@ export default defineMessages(
       emptyLibrary: 'Nenhum vídeo enviado ainda.',
       retention: 'Arquivos que não estão em nenhuma cena expiram em 30 dias.',
       queue: 'Fila da montagem',
-      queueHint: 'Arraste para definir a ordem. Quando um vídeo termina, o próximo começa sozinho.',
+      queueHint:
+        'Arraste para definir a ordem. Quando um vídeo termina, o próximo começa sozinho. Se os mesmos vídeos estão no programa, a ordem vale para o ar.',
       queueEmpty: 'Adicione vídeos na montagem para montar a fila.',
       playQueue: 'Tocar fila',
       startFrom: 'Tocar deste item',
@@ -397,7 +398,8 @@ export default defineMessages(
         emptyLibrary: 'No video uploaded yet.',
         retention: 'Files that are not in any scene expire after 30 days.',
         queue: 'Preview queue',
-        queueHint: 'Drag to set the order. When a video ends, the next one starts by itself.',
+        queueHint:
+          'Drag to set the order. When a video ends, the next one starts by itself. If the same videos are in Program, the order applies on air.',
         queueEmpty: 'Add videos to the preview to build the queue.',
         playQueue: 'Play queue',
         startFrom: 'Play from this item',
@@ -738,7 +740,8 @@ export default defineMessages(
         emptyLibrary: 'Todavía no hay videos subidos.',
         retention: 'Los archivos que no están en ninguna escena vencen a los 30 días.',
         queue: 'Fila del montaje',
-        queueHint: 'Arrastra para definir el orden. Cuando termina un video, el siguiente empieza solo.',
+        queueHint:
+          'Arrastra para definir el orden. Cuando termina un video, el siguiente empieza solo. Si los mismos videos están en el programa, el orden vale al aire.',
         queueEmpty: 'Agrega videos al montaje para armar la fila.',
         playQueue: 'Reproducir fila',
         startFrom: 'Reproducir desde este elemento',
