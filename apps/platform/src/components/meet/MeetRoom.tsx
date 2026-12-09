@@ -1517,7 +1517,9 @@ export function MeetRoom(props: {
             )}
             {panel === 'copilot' && <CopilotView insights={insights} />}
             {panel === 'workspace' && <WorkspaceView snapshot={workspace} />}
-            {panel === 'studio' && props.studio && isModerator && <StudioPanel control={studio} />}
+            {panel === 'studio' && props.studio && isModerator && (
+              <StudioPanel control={studio} slug={props.slug} token={props.token} />
+            )}
             {panel === 'audio' && props.studio && isModerator && (
               <StudioMixer
                 control={studio}
