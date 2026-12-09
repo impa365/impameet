@@ -13,14 +13,14 @@ Open source, auto-hospedada e pronta para Docker Swarm e Portainer.
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-34a853)
 
+🌐 **Português** · [English](README.en.md) · [Español](README.es.md)
+
 [Recursos](#recursos) ·
 [Instalação](#instalação-em-10-minutos) ·
 [Arquitetura](#arquitetura) ·
 [Desenvolvimento](#desenvolvimento) ·
 [Comunidade](#comunidade) ·
 [Apoie o projeto](#apoie-o-projeto)
-
-**Português** · [English](README.en.md) · [Español](README.es.md)
 
 <img src="docs/assets/room.png" alt="Sala de reunião do IMPA Meet no estilo Google Meet" width="900">
 
@@ -60,6 +60,12 @@ empresas.
 - **Estúdio no estilo StreamYard**: palco e bastidores, levar e tirar pessoas do palco, layouts
   (uma pessoa, grade, destaque, tela + pessoas, tela cheia), tela compartilhada no palco, nomes,
   **banners** (faixa ou letreiro) e a sua marca (cores e logo).
+- **Mesa de áudio e intercom**: faders, medidores em dBFS, mute de programa, retorno de
+  convidados e um canal de intercom separado que não entra no ar.
+- **Mídia e playlist**: envie vídeos MP4/WebM (até 200 MB), toque com áudio, arraste para montar
+  a fila e deixe o próximo entrar sozinho — inclusive com a aba do produtor fechada.
+- **Tally, guias e 9:16**: indicadores de no ar, áreas seguras e saída vertical 720×1280 para
+  Reels, TikTok e Shorts.
 - **Transmissão ao vivo** para o **YouTube** (conectando a conta: a live é criada sozinha, sem
   copiar chave) e para **qualquer servidor RTMP** (Facebook, Instagram, Twitch, LinkedIn...),
   com **até 5 destinos ao mesmo tempo**.
@@ -286,6 +292,12 @@ produto derivado precisa ter outro nome.
 
 Tire dúvidas, acompanhe novidades e troque ideia com outras pessoas que usam o IMPA Meet no
 **[grupo do WhatsApp](https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM)**.
+
+## Idiomas
+
+Este README está disponível em **português**, [inglês](README.en.md) e [espanhol](README.es.md).
+A interface do produto fala PT, EN e ES; a documentação técnica em [`docs/`](docs/) está em
+português. Contribuições de tradução são bem-vindas.
 
 ## Apoie o projeto
 

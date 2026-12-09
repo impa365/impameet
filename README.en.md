@@ -13,14 +13,14 @@ Open source, self-hosted, ready for Docker Swarm and Portainer.
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![Languages](https://img.shields.io/badge/languages-PT%20%7C%20EN%20%7C%20ES-34a853)
 
+🌐 [Português](README.md) · **English** · [Español](README.es.md)
+
 [Features](#features) ·
 [Install](#install-in-10-minutes) ·
 [Architecture](#architecture) ·
 [Development](#development) ·
 [Community](#community) ·
 [Support the project](#support-the-project)
-
-[Português](README.md) · **English** · [Español](README.es.md)
 
 <img src="docs/assets/room.png" alt="IMPA Meet meeting room in Google Meet style" width="900">
 
@@ -60,6 +60,12 @@ businesses.
 - **StreamYard-style studio**: stage and backstage, bring people on and off stage, layouts
   (one person, grid, spotlight, screen + people, full screen), screen sharing on stage, name
   tags, **banners** (bar or scrolling ticker) and your brand (colours and logo).
+- **Audio mixer and intercom**: faders, dBFS meters, program mute, guest return and a separate
+  intercom channel that never goes on air.
+- **Media and playlist**: upload MP4/WebM videos (up to 200 MB), play them with audio, drag to
+  build the queue and let the next one start by itself — even with the producer tab closed.
+- **Tally, guides and 9:16**: on-air indicators, safe areas and a vertical 720×1280 output for
+  Reels, TikTok and Shorts.
 - **Live streaming** to **YouTube** (by connecting the account: the live is created by itself,
   no key to copy) and to **any RTMP server** (Facebook, Instagram, Twitch, LinkedIn...), with
   **up to 5 destinations at once**.
@@ -283,6 +289,12 @@ derivative product must use a different name.
 
 Ask questions, follow the news and meet other IMPA Meet users in the
 **[WhatsApp group](https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM)**.
+
+## Languages
+
+This README is available in [Portuguese](README.md), **English** and
+[Spanish](README.es.md). The product UI speaks PT, EN and ES; the technical docs under
+[`docs/`](docs/) are in Portuguese. Translation contributions are welcome.
 
 ## Support the project
 
