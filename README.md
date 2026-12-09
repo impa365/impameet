@@ -17,6 +17,7 @@ Open source, auto-hospedada e pronta para Docker Swarm e Portainer.
 [Instalação](#instalação-em-10-minutos) ·
 [Arquitetura](#arquitetura) ·
 [Desenvolvimento](#desenvolvimento) ·
+[Comunidade](#comunidade) ·
 [Apoie o projeto](#apoie-o-projeto)
 
 **Português** · [English](README.en.md) · [Español](README.es.md)
@@ -281,6 +282,11 @@ além dos avisos de copyright do código.
 Os nomes "Impa 365", "IMPA365" e "IMPA Meet" e os seus logos não fazem parte da licença: um
 produto derivado precisa ter outro nome.
 
+## Comunidade
+
+Tire dúvidas, acompanhe novidades e troque ideia com outras pessoas que usam o IMPA Meet no
+**[grupo do WhatsApp](https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM)**.
+
 ## Apoie o projeto
 
 O IMPA Meet é gratuito e aberto. Se ele foi útil para você ou para a sua empresa, considere
@@ -289,17 +295,36 @@ apoiar o desenvolvimento com um Pix de qualquer valor. 💙
 <table>
   <tr>
     <td align="center" width="240">
-      <img src="docs/assets/pix-qrcode.png" alt="QR code Pix para doação" width="200"><br>
+      <img src="docs/assets/pix-qrcode-09824496580.png" alt="QR code Pix para doação" width="200"><br>
       <sub>Aponte a câmera do app do seu banco</sub>
+    </td>
+    <td>
+      <strong>Chave Pix:</strong> <code>09824496580</code><br><br>
+      <strong>Pix copia e cola:</strong>
+      <pre>00020126330014br.gov.bcb.pix0111098244965805204000053039865802BR5909IMPA MEET6006BRASIL62070503***63042C2B</pre>
+      Em seguida, é só digitar o valor no app do banco.
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>Outra opção: Pix por e-mail (<code>pix1@impa365.com</code>)</summary>
+
+<table>
+  <tr>
+    <td align="center" width="240">
+      <img src="docs/assets/pix-qrcode.png" alt="QR code Pix da chave de e-mail" width="160"><br>
+      <sub>Chave antiga, mantida como alternativa</sub>
     </td>
     <td>
       <strong>Chave Pix (e-mail):</strong> <code>pix1@impa365.com</code><br><br>
       <strong>Pix copia e cola:</strong>
       <pre>00020126380014br.gov.bcb.pix0116pix1@impa365.com5204000053039865802BR5908IMPA 3656006BRASIL62120508IMPAMEET63043764</pre>
-      Em seguida, é só digitar o valor no app do banco.
     </td>
   </tr>
 </table>
+
+</details>
 
 Também ajuda muito dar uma ⭐ no repositório e compartilhar com quem precisa.
 

@@ -17,6 +17,7 @@ Código abierto, autoalojada y lista para Docker Swarm y Portainer.
 [Instalación](#instalación-en-10-minutos) ·
 [Arquitectura](#arquitectura) ·
 [Desarrollo](#desarrollo) ·
+[Comunidad](#comunidad) ·
 [Apoya el proyecto](#apoya-el-proyecto)
 
 [Português](README.md) · [English](README.en.md) · **Español**
@@ -285,6 +286,11 @@ además de los avisos de copyright del código.
 Los nombres "Impa 365", "IMPA365" e "IMPA Meet" y sus logos no forman parte de la licencia: un
 producto derivado debe tener otro nombre.
 
+## Comunidad
+
+Haz preguntas, sigue las novedades y conoce a otras personas que usan IMPA Meet en el
+**[grupo de WhatsApp](https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM)**.
+
 ## Apoya el proyecto
 
 IMPA Meet es gratuito y abierto. Si te fue útil a ti o a tu empresa, considera apoyar el
@@ -293,17 +299,36 @@ desarrollo con un Pix (el pago instantáneo de Brasil) de cualquier valor. 💙
 <table>
   <tr>
     <td align="center" width="240">
-      <img src="docs/assets/pix-qrcode.png" alt="Código QR de Pix para donaciones" width="200"><br>
+      <img src="docs/assets/pix-qrcode-09824496580.png" alt="Código QR de Pix para donaciones" width="200"><br>
       <sub>Escanéalo con la app de tu banco</sub>
+    </td>
+    <td>
+      <strong>Clave Pix:</strong> <code>09824496580</code><br><br>
+      <strong>Pix copia y pega:</strong>
+      <pre>00020126330014br.gov.bcb.pix0111098244965805204000053039865802BR5909IMPA MEET6006BRASIL62070503***63042C2B</pre>
+      Después, solo escribe el valor en la app del banco.
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>Otra opción: Pix por correo (<code>pix1@impa365.com</code>)</summary>
+
+<table>
+  <tr>
+    <td align="center" width="240">
+      <img src="docs/assets/pix-qrcode.png" alt="Código QR de Pix de la clave de correo" width="160"><br>
+      <sub>Clave anterior, mantenida como alternativa</sub>
     </td>
     <td>
       <strong>Clave Pix (correo):</strong> <code>pix1@impa365.com</code><br><br>
       <strong>Pix copia y pega:</strong>
       <pre>00020126380014br.gov.bcb.pix0116pix1@impa365.com5204000053039865802BR5908IMPA 3656006BRASIL62120508IMPAMEET63043764</pre>
-      Después, solo escribe el valor en la app del banco.
     </td>
   </tr>
 </table>
+
+</details>
 
 También ayuda mucho darle una ⭐ al repositorio y compartirlo con quien lo necesite.
 

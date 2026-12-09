@@ -17,6 +17,7 @@ Open source, self-hosted, ready for Docker Swarm and Portainer.
 [Install](#install-in-10-minutes) ·
 [Architecture](#architecture) ·
 [Development](#development) ·
+[Community](#community) ·
 [Support the project](#support-the-project)
 
 [Português](README.md) · **English** · [Español](README.es.md)
@@ -278,6 +279,11 @@ with the copyright notices in the code.
 The names "Impa 365", "IMPA365" and "IMPA Meet" and their logos are not part of the license: a
 derivative product must use a different name.
 
+## Community
+
+Ask questions, follow the news and meet other IMPA Meet users in the
+**[WhatsApp group](https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM)**.
+
 ## Support the project
 
 IMPA Meet is free and open. If it helped you or your business, consider supporting its
@@ -286,17 +292,36 @@ development with a Pix (Brazil's instant payment) of any amount. 💙
 <table>
   <tr>
     <td align="center" width="240">
-      <img src="docs/assets/pix-qrcode.png" alt="Pix QR code for donations" width="200"><br>
+      <img src="docs/assets/pix-qrcode-09824496580.png" alt="Pix QR code for donations" width="200"><br>
       <sub>Scan it with your bank's app</sub>
+    </td>
+    <td>
+      <strong>Pix key:</strong> <code>09824496580</code><br><br>
+      <strong>Pix copy and paste:</strong>
+      <pre>00020126330014br.gov.bcb.pix0111098244965805204000053039865802BR5909IMPA MEET6006BRASIL62070503***63042C2B</pre>
+      Then just type the amount in your bank's app.
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>Another option: Pix by e-mail (<code>pix1@impa365.com</code>)</summary>
+
+<table>
+  <tr>
+    <td align="center" width="240">
+      <img src="docs/assets/pix-qrcode.png" alt="Pix QR code for the e-mail key" width="160"><br>
+      <sub>Older key, kept as an alternative</sub>
     </td>
     <td>
       <strong>Pix key (e-mail):</strong> <code>pix1@impa365.com</code><br><br>
       <strong>Pix copy and paste:</strong>
       <pre>00020126380014br.gov.bcb.pix0116pix1@impa365.com5204000053039865802BR5908IMPA 3656006BRASIL62120508IMPAMEET63043764</pre>
-      Then just type the amount in your bank's app.
     </td>
   </tr>
 </table>
+
+</details>
 
 A ⭐ on the repository and sharing it with whoever needs it help a lot too.
 
