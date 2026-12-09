@@ -41,6 +41,8 @@ export default defineMessages(
       volume: 'Volume',
       mute: 'Silenciar',
       loop: 'Repetir',
+      next: 'Próxima mídia',
+      nextNone: 'Nada (parar)',
       audioHint: 'Com o vídeo sem mute, o áudio entra no programa e na gravação. Use fones para monitorar.',
       needHttps: 'Use um endereço https:// para o vídeo.',
       full: 'A Montagem já está no limite de fontes.',
@@ -373,6 +375,8 @@ export default defineMessages(
         volume: 'Volume',
         mute: 'Mute',
         loop: 'Loop',
+        next: 'Next media',
+        nextNone: 'Nothing (stop)',
         audioHint:
           'With the video unmuted, its audio enters the program and the recording. Monitor with headphones.',
         needHttps: 'Use an https:// address for the video.',
@@ -704,6 +708,8 @@ export default defineMessages(
         volume: 'Volumen',
         mute: 'Silenciar',
         loop: 'Repetir',
+        next: 'Siguiente medio',
+        nextNone: 'Nada (parar)',
         audioHint:
           'Con el video sin mute, el audio entra al programa y a la grabación. Usa auriculares para monitorear.',
         needHttps: 'Usa una dirección https:// para el video.',

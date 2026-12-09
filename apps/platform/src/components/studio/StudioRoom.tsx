@@ -33,6 +33,7 @@ import {
   type StudioPipSize,
   type StudioScene,
   type StudioSource,
+  type StudioVideoSource,
   type StudioState,
   addScene,
   addSourceToPreview,
@@ -546,6 +547,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     autoProfile,
     autoSensitivity,
     changePreview,
+    changeProgram,
     goLive,
     loadPreview,
     newScene,
@@ -596,6 +598,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
               volume: 1,
               muted: true,
               loop: false,
+              nextId: null,
             }
           : source,
       ),
@@ -716,6 +719,33 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
     );
   }
 
+  /** Playlist: when a video ends, start the next source it points to in the same scene. */
+  function advanceVideo(where: 'program' | 'preview', sourceId: string) {
+    const scene = where === 'program' ? program : preview;
+    const current = scene.sources.find(
+      (source): source is StudioVideoSource => source.id === sourceId && source.type === 'video',
+    );
+    if (!current?.nextId) return;
+    const next = scene.sources.find(
+      (source): source is StudioVideoSource => source.id === current.nextId && source.type === 'video',
+    );
+    if (!next) return;
+    const edit = (s: StudioScene): StudioScene => ({
+      ...s,
+      sources: s.sources.map((source) =>
+        source.type === 'video'
+          ? source.id === current.id
+            ? { ...source, playing: false, startedAt: null, offset: 0 }
+            : source.id === next.id
+              ? { ...source, playing: true, startedAt: Date.now(), offset: 0 }
+              : source
+          : source,
+      ),
+    });
+    if (where === 'program') changeProgram(edit);
+    else changePreview(edit);
+  }
+
   return (
     <div
       ref={deskRef}
@@ -764,6 +794,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   vertical={state.vertical}
                   showMeters
                   showGuides={state.guides}
+                  onVideoEnded={(id) => advanceVideo('program', id)}
                 />
               </div>
             </section>
@@ -825,6 +856,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                   vertical={state.vertical}
                   showMeters
                   showGuides={state.guides}
+                  onVideoEnded={(id) => advanceVideo('preview', id)}
                 />
               </div>
             </section>
@@ -907,6 +939,7 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
                 vertical={state.vertical}
                 showMeters
                 showGuides={state.guides}
+                onVideoEnded={(id) => advanceVideo(stageView === 'program' ? 'program' : 'preview', id)}
               />
             </div>
           </section>
