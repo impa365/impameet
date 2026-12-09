@@ -16,7 +16,14 @@ import {
   readJson,
   sessionCookie,
 } from '@/server/http';
-import { JOIN_TOKEN_TTL_SECONDS, issueJoinToken, livekitRoomName } from '@/server/livekit';
+import {
+  INTERCOM_TOKEN_TTL_SECONDS,
+  JOIN_TOKEN_TTL_SECONDS,
+  intercomRoomName,
+  issueIntercomToken,
+  issueJoinToken,
+  livekitRoomName,
+} from '@/server/livekit';
 
 const KEY = 'APItestkey';
 const SECRET = 'a-very-long-livekit-secret-for-tests-0123456789';
@@ -52,6 +59,30 @@ describe('livekit join token', () => {
     expect(claims.roomConfig?.agents?.[0]?.agentName).toBe('kaiser');
     expect(claims.roomConfig?.maxParticipants).toBe(12);
     expect(Number(claims.exp) - Number(claims.nbf)).toBe(JOIN_TOKEN_TTL_SECONDS);
+  });
+
+  it('issues a microphone-only token for the intercom side room', async () => {
+    const jwt = await issueIntercomToken({
+      apiKey: KEY,
+      apiSecret: SECRET,
+      tenantId: TENANT,
+      roomSlug: 'daily',
+      identity: 'u-1',
+      displayName: 'Ana',
+    });
+    const claims = await new TokenVerifier(KEY, SECRET).verify(jwt);
+    expect(intercomRoomName(TENANT, 'daily')).toBe(`${TENANT}.daily.intercom`);
+    expect(claims.video).toMatchObject({
+      roomJoin: true,
+      room: `${TENANT}.daily.intercom`,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: false,
+      canUpdateOwnMetadata: false,
+      canPublishSources: ['microphone'],
+    });
+    expect(claims.attributes).toEqual({ role: 'participant', tier: 'member' });
+    expect(Number(claims.exp) - Number(claims.nbf)).toBe(INTERCOM_TOKEN_TTL_SECONDS);
   });
 
   it('keeps audience grants read-only', async () => {

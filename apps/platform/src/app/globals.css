@@ -10040,3 +10040,100 @@ a.shell-user[aria-current='page'] {
   gap: 4px;
   font-size: 12px;
 }
+
+/* Studio intercom: backchannel floating above the bottom bar. */
+
+.studio-intercom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  background: #0e131b;
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+
+.studio-intercom.floating {
+  position: fixed;
+  bottom: 88px;
+  left: 16px;
+  z-index: 70;
+}
+
+.studio-intercom.on {
+  border-color: rgb(52 211 153 / 45%);
+}
+
+.studio-intercom-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 12px var(--font);
+  cursor: pointer;
+}
+
+.studio-intercom-start:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.studio-intercom-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #86efac;
+  font: 700 10px var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.studio-intercom .studio-level {
+  width: 56px;
+}
+
+.studio-intercom .studio-level.horizontal .studio-level-track {
+  height: 6px;
+}
+
+.studio-intercom-talk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 5%);
+  color: var(--text);
+  font: 700 10px var(--font);
+  cursor: pointer;
+}
+
+.studio-intercom-talk.on {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
+}
+
+.studio-intercom-remote {
+  color: var(--muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.studio-intercom .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-width: 900px) {
+  .studio-intercom.floating {
+    bottom: 84px;
+    left: 8px;
+  }
+}

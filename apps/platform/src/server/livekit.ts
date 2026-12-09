@@ -4,6 +4,12 @@ import { baseTier, type ParticipantTier } from '@/lib/audience';
 export type ParticipantRole = 'moderator' | 'participant' | 'guest';
 
 export const JOIN_TOKEN_TTL_SECONDS = 2 * 60 * 60;
+export const INTERCOM_TOKEN_TTL_SECONDS = 60 * 60;
+
+/** The backchannel lives in its own room, so Egress never hears it. */
+export function intercomRoomName(tenantId: string, roomSlug: string): string {
+  return `${livekitRoomName(tenantId, roomSlug)}.intercom`;
+}
 
 /**
  * Tenants share one LiveKit server; the tenant id prefix keeps their rooms apart. Breakout
@@ -11,6 +17,40 @@ export const JOIN_TOKEN_TTL_SECONDS = 2 * 60 * 60;
  */
 export function livekitRoomName(tenantId: string, roomSlug: string, breakout = 0): string {
   return breakout > 0 ? `${tenantId}.${roomSlug}~${breakout}` : `${tenantId}.${roomSlug}`;
+}
+
+export interface IntercomTokenRequest {
+  apiKey: string;
+  apiSecret: string;
+  tenantId: string;
+  roomSlug: string;
+  identity: string;
+  displayName: string;
+}
+
+/** Microphone-only token for the intercom room; no camera, screen, chat or metadata. */
+export async function issueIntercomToken(req: IntercomTokenRequest): Promise<string> {
+  const token = new AccessToken(req.apiKey, req.apiSecret, {
+    identity: req.identity,
+    name: req.displayName,
+    ttl: INTERCOM_TOKEN_TTL_SECONDS,
+    attributes: { role: 'participant', tier: 'member' },
+  });
+  token.addGrant({
+    roomJoin: true,
+    room: intercomRoomName(req.tenantId, req.roomSlug),
+    canPublish: true,
+    canSubscribe: true,
+    canPublishData: false,
+    canPublishSources: [TrackSource.MICROPHONE],
+    canUpdateOwnMetadata: false,
+  });
+  token.roomConfig = new RoomConfiguration({
+    maxParticipants: 50,
+    metadata: '',
+    agents: [],
+  });
+  return token.toJwt();
 }
 
 export interface JoinTokenRequest {

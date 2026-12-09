@@ -18,6 +18,7 @@ import { ChatView } from '../meet/ChatView';
 import { DeviceControl } from '../meet/DeviceControl';
 import { initial } from '../meet/Avatar';
 import { Icon } from '../ui/Icon';
+import { IntercomControl } from './IntercomControl';
 import { StudioCanvas, useStudioState, useStudioTracks } from './StudioCanvas';
 import { StudioLevel } from './StudioLevel';
 import { StudioSettings } from './StudioSettings';
@@ -217,6 +218,8 @@ export function StudioGuest(props: {
           />
         </aside>
       </div>
+
+      <IntercomControl floating slug={props.slug} token={props.token} onError={props.onError} />
 
       <footer className="studio-guest-bottom">
         <button type="button" className="studio-guest-btn" onClick={fullscreen}>

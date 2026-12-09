@@ -17,6 +17,7 @@ import { type T, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/keys';
 import { resolvePanelTheme } from '@/lib/a11y';
 import { audioCaptureOptions, isPushToTalkKey } from '@/lib/audio-prefs';
+import { INTERCOM_OPEN_ACTION, INTERCOM_TOPIC } from '@/lib/intercom';
 import { useAudioPrefs } from '@/lib/use-audio-prefs';
 import {
   canAsk,
@@ -50,6 +51,7 @@ import { type BoardChange, ChangeDigest } from '@/lib/board-text';
 import { api } from '../api';
 import { StudioMain, StudioPanel, useStudioControl } from '../studio/StudioRoom';
 import { StudioBottomBar, StudioTopBar } from '../studio/StudioChrome';
+import { IntercomControl } from '../studio/IntercomControl';
 import { StudioMixer } from '../studio/StudioMixer';
 import { StudioSettings } from '../studio/StudioSettings';
 import { StudioDirector } from '../studio/StudioDirector';
@@ -633,6 +635,20 @@ export function MeetRoom(props: {
         setLobbyWaiting((n) => n + 1);
         playCue('knock');
         notify(message, true);
+        return;
+      }
+      if (topic === INTERCOM_TOPIC && !from) {
+        try {
+          const data = JSON.parse(new TextDecoder().decode(payload)) as {
+            action?: string;
+            by?: string;
+          };
+          if (data.action === INTERCOM_OPEN_ACTION && data.by !== localParticipant.identity) {
+            notify(tr('room.announce.intercomOpen'), true);
+          }
+        } catch {
+          /* ignore malformed */
+        }
         return;
       }
       if (topic === 'impa.media' && !from) {
@@ -1288,6 +1304,7 @@ export function MeetRoom(props: {
           {t('room.stage.skipToControls')}
         </a>
         <LiveRegions polite={polite} urgent={urgent} />
+        {studioMode && <IntercomControl floating slug={props.slug} token={props.token} onError={notify} />}
         {studioMode && (
           <StudioTopBar
             roomName={props.roomName}
