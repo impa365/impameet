@@ -14,7 +14,8 @@ import { TrackSource } from 'livekit-server-sdk';
 import { agentDispatchMetadata, roomAgents } from '../agents/service';
 import type { Config } from '../config';
 import type { Sql } from '../db';
-import { type ParticipantRole, issueJoinToken } from '../livekit';
+import { type ParticipantRole, issueJoinToken, livekitRoomName } from '../livekit';
+import { lk } from '../livekit-client';
 import { micBlocked } from './mic-blocks';
 import { historyEnabled, startRoomSession } from './sessions';
 import { capParticipants, tenantLimits } from '../plans';
@@ -148,6 +149,7 @@ export async function grantJoin(
     translatedAudio(room.translationMode) && room.translationEngine === 'fish'
       ? await listTranslationVoices(sql, room.tenantId)
       : [];
+  const roomMetadata = JSON.stringify(await roomStateOf(sql, room));
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
@@ -167,8 +169,17 @@ export async function grantJoin(
     agentMetadata: agents.map((a) => agentDispatchMetadata(room.tenantId, a, room)),
     maxParticipants: capParticipants(room.maxParticipants, limits.maxParticipants),
     // The room opens knowing its stage (a studio) and whether it is recorded or live.
-    roomMetadata: JSON.stringify(await roomStateOf(sql, room)),
+    roomMetadata,
   });
+  // Metadata on a join token only applies when that join creates the room. An older token can
+  // have created it first, so a studio re-syncs the saved stage from the database on every join.
+  if (room.studio) {
+    try {
+      await lk().updateRoomMetadata?.(livekitRoomName(room.tenantId, room.slug), roomMetadata);
+    } catch {
+      // Metadata follows on the next save; a sync failure must not block the join.
+    }
+  }
   return {
     serverUrl: cfg.livekitUrl,
     token,

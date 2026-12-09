@@ -131,13 +131,26 @@ function ClockLayer({ source, box }: { source: StudioClockSource; box: CSSProper
 }
 
 /** Keeps the producer preview and the Egress page at the same playhead and volume. */
-function VideoLayer({ source, onEnded }: { source: StudioVideoSource; onEnded?: () => void }) {
+function VideoLayer({
+  source,
+  onEnded,
+  onDuration,
+}: {
+  source: StudioVideoSource;
+  onEnded?: () => void;
+  onDuration?: (duration: number) => void;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
+  const durationRef = useRef(onDuration);
+  durationRef.current = onDuration;
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     const sync = () => {
       const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+      if (duration > 0 && (source.duration === null || Math.abs(source.duration - duration) > 0.25)) {
+        durationRef.current?.(duration);
+      }
       let target = source.offset;
       if (source.playing && source.startedAt) target += (Date.now() - source.startedAt) / 1000;
       if (duration > 0) target = source.loop ? target % duration : Math.min(target, duration);
@@ -154,12 +167,22 @@ function VideoLayer({ source, onEnded }: { source: StudioVideoSource; onEnded?: 
     };
     if (video.readyState >= 1) sync();
     else video.addEventListener('loadedmetadata', sync, { once: true });
+    video.addEventListener('durationchange', sync);
     const id = window.setInterval(sync, 30_000);
     return () => {
       window.clearInterval(id);
       video.removeEventListener('loadedmetadata', sync);
+      video.removeEventListener('durationchange', sync);
     };
-  }, [source.url, source.playing, source.startedAt, source.offset, source.loop, source.volume]);
+  }, [
+    source.url,
+    source.playing,
+    source.startedAt,
+    source.offset,
+    source.duration,
+    source.loop,
+    source.volume,
+  ]);
   return (
     <video
       ref={ref}
@@ -178,9 +201,11 @@ function VideoLayer({ source, onEnded }: { source: StudioVideoSource; onEnded?: 
 function SourceLayer({
   source,
   onVideoEnded,
+  onVideoDuration,
 }: {
   source: StudioSource;
   onVideoEnded?: (sourceId: string) => void;
+  onVideoDuration?: (sourceId: string, duration: number) => void;
 }) {
   const box = {
     left: `${source.box.x}%`,
@@ -226,7 +251,11 @@ function SourceLayer({
     return (
       <div className="studio-source video" style={box}>
         {ready ? (
-          <VideoLayer source={source} onEnded={() => onVideoEnded?.(source.id)} />
+          <VideoLayer
+            source={source}
+            onEnded={() => onVideoEnded?.(source.id)}
+            onDuration={(duration) => onVideoDuration?.(source.id, duration)}
+          />
         ) : (
           <span className="studio-source-placeholder">{source.name}</span>
         )}
@@ -287,6 +316,8 @@ export function StudioCanvas(props: {
   showGuides?: boolean;
   /** Producer-only: a video ended, so the playlist can advance. */
   onVideoEnded?: (sourceId: string) => void;
+  /** Producer-only: the browser learned a video's length, for the server-side fallback. */
+  onVideoDuration?: (sourceId: string, duration: number) => void;
 }) {
   const { state, tracks } = props;
   const vertical = props.vertical === true;
@@ -401,7 +432,12 @@ export function StudioCanvas(props: {
     >
       {body}
       {layers.map((src) => (
-        <SourceLayer key={src.id} source={src} onVideoEnded={props.onVideoEnded} />
+        <SourceLayer
+          key={src.id}
+          source={src}
+          onVideoEnded={props.onVideoEnded}
+          onVideoDuration={props.onVideoDuration}
+        />
       ))}
       {state.brand.logo && (
         // eslint-disable-next-line @next/next/no-img-element -- any https logo the producer chose

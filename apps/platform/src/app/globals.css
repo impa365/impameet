@@ -10335,3 +10335,70 @@ a.shell-user[aria-current='page'] {
   color: var(--text);
   font: 500 10.5px var(--font);
 }
+
+.studio-media-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.studio-media-section-head h5 {
+  margin: 0;
+}
+
+.studio-media-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-media-queue li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 3%);
+  cursor: grab;
+}
+
+.studio-media-queue li.dragging {
+  opacity: 0.5;
+}
+
+.studio-media-queue-index {
+  min-width: 14px;
+  color: var(--muted);
+  font: 600 10px var(--font);
+  text-align: center;
+}
+
+.studio-media-queue-grip {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.studio-media-queue-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-media-queue-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.studio-media-queue-actions .icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}

@@ -2,7 +2,13 @@
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
-import { MAX_SOURCES, type StudioScene, type StudioVideoSource } from '@/lib/studio';
+import {
+  chainVideoQueue,
+  MAX_SOURCES,
+  type StudioScene,
+  type StudioVideoSource,
+  videoQueue,
+} from '@/lib/studio';
 import { api } from '../api';
 import { Icon } from '../ui/Icon';
 import type { StudioControl } from './StudioRoom';
@@ -174,6 +180,115 @@ function MediaItem(props: {
   );
 }
 
+/** Drag-and-drop order for the preview videos; rewires the same nextId chain the Egress follows. */
+function VideoQueue({ control }: { control: StudioControl }) {
+  const t = useT();
+  const queue = videoQueue(control.preview);
+  const ids = queue.map((item) => item.id);
+  const [drag, setDrag] = useState<number | null>(null);
+
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= ids.length || from === to) return;
+    const order = [...ids];
+    const [id] = order.splice(from, 1);
+    order.splice(to, 0, id);
+    control.changePreview((scene) => chainVideoQueue(scene, order));
+  };
+
+  const play = (id: string) => {
+    const startedAt = Date.now();
+    control.changePreview((scene) => ({
+      ...scene,
+      sources: scene.sources.map((source) =>
+        source.type === 'video'
+          ? {
+              ...source,
+              playing: source.id === id,
+              startedAt: source.id === id ? startedAt : null,
+              offset: 0,
+            }
+          : source,
+      ),
+    }));
+  };
+
+  return (
+    <section>
+      <div className="studio-media-section-head">
+        <h5>{t('studio.media.queue')}</h5>
+        {queue[0] && (
+          <button type="button" className="btn small" onClick={() => play(queue[0].id)}>
+            <Icon name="play_arrow" size={16} />
+            {t('studio.media.playQueue')}
+          </button>
+        )}
+      </div>
+      <p className="muted small-print">{t('studio.media.queueHint')}</p>
+      {queue.length === 0 ? (
+        <p className="muted small-print">{t('studio.media.queueEmpty')}</p>
+      ) : (
+        <ol className="studio-media-queue">
+          {queue.map((item, index) => (
+            <li
+              key={item.id}
+              draggable
+              className={drag === index ? 'dragging' : undefined}
+              onDragStart={() => setDrag(index)}
+              onDragEnd={() => setDrag(null)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (drag !== null) move(drag, index);
+                setDrag(null);
+              }}
+            >
+              <span className="studio-media-queue-index">{index + 1}</span>
+              <span className="studio-media-queue-grip" aria-hidden>
+                <Icon name="menu" size={14} />
+              </span>
+              <span className="studio-media-queue-name" title={item.name}>
+                {item.name}
+              </span>
+              {item.duration !== null && <small className="muted">{timecode(item.duration)}</small>}
+              <span className="studio-media-queue-actions">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t('studio.media.startFrom')}
+                  title={t('studio.media.startFrom')}
+                  onClick={() => play(item.id)}
+                >
+                  <Icon name="play_arrow" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t('studio.media.moveUp')}
+                  title={t('studio.media.moveUp')}
+                  disabled={index === 0}
+                  onClick={() => move(index, index - 1)}
+                >
+                  <Icon name="arrow_upward" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t('studio.media.moveDown')}
+                  title={t('studio.media.moveDown')}
+                  disabled={index === ids.length - 1}
+                  onClick={() => move(index, index + 1)}
+                >
+                  <Icon name="arrow_downward" size={16} />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 /** Media library and playout: upload or link an https video, play it and control its audio. */
 export function StudioMedia(props: { control: StudioControl; slug: string; token: string }) {
   const t = useT();
@@ -233,6 +348,7 @@ export function StudioMedia(props: { control: StudioControl; slug: string; token
       playing: false,
       startedAt: null,
       offset: 0,
+      duration: null,
       nextId: null,
       visible: true,
       z: 18,
@@ -432,6 +548,8 @@ export function StudioMedia(props: { control: StudioControl; slug: string; token
           </ul>
         )}
       </section>
+
+      <VideoQueue control={control} />
     </div>
   );
 }
