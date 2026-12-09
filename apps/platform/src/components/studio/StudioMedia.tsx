@@ -375,6 +375,7 @@ export function StudioMedia(props: { control: StudioControl; slug: string; token
 
       <section>
         <h5>{t('studio.media.library')}</h5>
+        <p className="muted small-print">{t('studio.media.retention')}</p>
         {libraryError && <p className="error small-print">{libraryError}</p>}
         {library.length === 0 ? (
           <p className="muted small-print">{t('studio.media.emptyLibrary')}</p>
