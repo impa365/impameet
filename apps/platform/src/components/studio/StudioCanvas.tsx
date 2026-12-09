@@ -131,7 +131,7 @@ function ClockLayer({ source, box }: { source: StudioClockSource; box: CSSProper
 }
 
 /** Keeps the producer preview and the Egress page at the same playhead and volume. */
-function VideoLayer({ source }: { source: StudioVideoSource }) {
+function VideoLayer({ source, onEnded }: { source: StudioVideoSource; onEnded?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = ref.current;
@@ -170,11 +170,18 @@ function VideoLayer({ source }: { source: StudioVideoSource }) {
       playsInline
       preload="auto"
       style={{ objectFit: source.fit }}
+      onEnded={onEnded}
     />
   );
 }
 
-function SourceLayer({ source }: { source: StudioSource }) {
+function SourceLayer({
+  source,
+  onVideoEnded,
+}: {
+  source: StudioSource;
+  onVideoEnded?: (sourceId: string) => void;
+}) {
   const box = {
     left: `${source.box.x}%`,
     top: `${source.box.y}%`,
@@ -219,7 +226,7 @@ function SourceLayer({ source }: { source: StudioSource }) {
     return (
       <div className="studio-source video" style={box}>
         {ready ? (
-          <VideoLayer source={source} />
+          <VideoLayer source={source} onEnded={() => onVideoEnded?.(source.id)} />
         ) : (
           <span className="studio-source-placeholder">{source.name}</span>
         )}
@@ -278,6 +285,8 @@ export function StudioCanvas(props: {
   showMeters?: boolean;
   /** Safe-area guides for the producer; never rendered into the egress. */
   showGuides?: boolean;
+  /** Producer-only: a video ended, so the playlist can advance. */
+  onVideoEnded?: (sourceId: string) => void;
 }) {
   const { state, tracks } = props;
   const vertical = props.vertical === true;
@@ -392,7 +401,7 @@ export function StudioCanvas(props: {
     >
       {body}
       {layers.map((src) => (
-        <SourceLayer key={src.id} source={src} />
+        <SourceLayer key={src.id} source={src} onVideoEnded={props.onVideoEnded} />
       ))}
       {state.brand.logo && (
         // eslint-disable-next-line @next/next/no-img-element -- any https logo the producer chose

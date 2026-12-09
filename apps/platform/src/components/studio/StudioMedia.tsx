@@ -51,6 +51,8 @@ function MediaItem(props: {
     return () => window.clearInterval(id);
   }, [source.playing]);
   const position = positionOf(source, now);
+  const scene = where === 'program' ? control.program : control.preview;
+  const nextOptions = scene.sources.filter(isVideo).filter((item) => item.id !== source.id);
 
   const patch = (next: Partial<StudioVideoSource>) => {
     const edit = (scene: StudioScene): StudioScene => ({
@@ -149,6 +151,25 @@ function MediaItem(props: {
           <span>{t('studio.media.loop')}</span>
         </label>
       </div>
+      <label className="studio-media-next">
+        <span>{t('studio.media.next')}</span>
+        <select
+          value={source.nextId ?? ''}
+          onChange={(event) =>
+            patch({
+              nextId: event.target.value || null,
+              ...(event.target.value ? { loop: false } : {}),
+            })
+          }
+        >
+          <option value="">{t('studio.media.nextNone')}</option>
+          {nextOptions.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </label>
     </li>
   );
 }
@@ -212,6 +233,7 @@ export function StudioMedia(props: { control: StudioControl; slug: string; token
       playing: false,
       startedAt: null,
       offset: 0,
+      nextId: null,
       visible: true,
       z: 18,
       opacity: 1,

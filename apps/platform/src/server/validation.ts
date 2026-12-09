@@ -421,6 +421,11 @@ const studioSource = z.discriminatedUnion('type', [
       playing: z.boolean().default(true),
       startedAt: z.number().finite().nullable().default(null),
       offset: z.number().min(0).max(86_400).default(0),
+      nextId: z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{1,40}$/)
+        .nullable()
+        .default(null),
     })
     .strict(),
   z

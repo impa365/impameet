@@ -77,6 +77,8 @@ export interface StudioVideoSource extends StudioSourceBase {
   startedAt: number | null;
   /** Seconds into the media at the start/pause point. */
   offset: number;
+  /** Video source id to play when this one ends; null stops after it. */
+  nextId: string | null;
 }
 
 const MAX_PLAYHEAD_SECONDS = 24 * 60 * 60;
@@ -87,6 +89,7 @@ function parsePlayout(d: Record<string, unknown>) {
     playing: d.playing !== false,
     startedAt: typeof d.startedAt === 'number' && Number.isFinite(d.startedAt) ? d.startedAt : null,
     offset: clamp(Number(d.offset) || 0, 0, MAX_PLAYHEAD_SECONDS),
+    nextId: typeof d.nextId === 'string' && d.nextId.length > 0 && d.nextId.length <= 40 ? d.nextId : null,
   };
 }
 
@@ -284,6 +287,7 @@ export const SOURCE_PRESETS: {
       playing: true,
       startedAt: null,
       offset: 0,
+      nextId: null,
       visible: true,
       z: 18,
       opacity: 1,

@@ -10317,3 +10317,21 @@ a.shell-user[aria-current='page'] {
 .studio-media-library-name small {
   font-size: 9px;
 }
+
+.studio-media-next {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.studio-media-next select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 6px;
+  background: #0b0f15;
+  color: var(--text);
+  font: 500 10.5px var(--font);
+}

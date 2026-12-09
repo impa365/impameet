@@ -120,6 +120,7 @@ describe('studio stage', () => {
           playing: true,
           startedAt: 123,
           offset: 5,
+          nextId: 'src_next',
         },
       ],
     });
@@ -130,6 +131,7 @@ describe('studio stage', () => {
       playing: true,
       startedAt: 123,
       offset: 5,
+      nextId: 'src_next',
     });
     const next = updateProgram(state, (scene) => ({
       ...scene,
