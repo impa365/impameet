@@ -51,11 +51,13 @@ import {
   setTransition,
   setVertical as setVerticalState,
   updatePreview,
+  updateProgram as updateProgramState,
   updateSourceInPreview,
 } from '@/lib/studio';
 import { ApiError, api } from '../api';
 import { Icon } from '../ui/Icon';
 import { StudioCanvas, useStudioState, useStudioTracks } from './StudioCanvas';
+import { StudioMedia } from './StudioMedia';
 import { StudioSourcesPanel } from './StudioSources';
 
 const LAYOUT_LABEL: Record<StudioLayout, MessageKey> = {
@@ -104,6 +106,8 @@ export interface StudioControl {
   setAutoSensitivity: (sensitivity: StudioAutoSensitivity) => void;
   /** Edit the Preview (draft) only — does not change what is on air until goLive. */
   changePreview: (edit: (scene: StudioScene) => StudioScene) => void;
+  /** Edit the Program in place, used by playout controls for media already on air. */
+  changeProgram: (edit: (scene: StudioScene) => StudioScene) => void;
   /** Copy Preview → Program (cut/fade to air). */
   goLive: () => void;
   loadPreview: (sceneId: string) => void;
@@ -366,6 +370,13 @@ export function useStudioControl(
     [save],
   );
 
+  const changeProgram = useCallback(
+    (edit: (scene: StudioScene) => StudioScene) => {
+      save(updateProgramState(stateRef.current, edit), true);
+    },
+    [save],
+  );
+
   const addSource = useCallback(
     (source: StudioSource) => {
       save(addSourceToPreview(stateRef.current, source), true);
@@ -402,6 +413,7 @@ export function useStudioControl(
     autoSensitivity,
     setAutoSensitivity,
     changePreview,
+    changeProgram,
     goLive,
     loadPreview,
     newScene,
@@ -572,7 +584,21 @@ function Producer(props: { control: StudioControl; onAir: boolean; onError: (mes
       banner: s.banner,
       names: s.names,
       brand: s.brand,
-      sources: s.sources,
+      // Playout is a control of what is already on air, not a scene change: changing play,
+      // pause, volume or mute must not make Auto cut Preview over Program.
+      sources: s.sources.map((source) =>
+        source.type === 'video'
+          ? {
+              ...source,
+              playing: false,
+              startedAt: null,
+              offset: 0,
+              volume: 1,
+              muted: true,
+              loop: false,
+            }
+          : source,
+      ),
     });
   const dirty = bodyKey(program) !== bodyKey(preview);
   const previewKey = bodyKey(preview);
@@ -1102,7 +1128,7 @@ export function StudioPanel(props: { control: StudioControl }) {
   const { preview, changePreview } = props.control;
   const [text, setText] = useState('');
   const [style, setStyle] = useState<StudioBanner['style']>('bar');
-  const [tab, setTab] = useState<'sources' | 'banners' | 'look'>('sources');
+  const [tab, setTab] = useState<'sources' | 'banners' | 'look' | 'media'>('sources');
   const [brand, setBrand] = useState(preview.brand);
   const brandKey = JSON.stringify(preview.brand);
   useEffect(() => setBrand(JSON.parse(brandKey) as StudioBrand), [brandKey]);
@@ -1120,7 +1146,7 @@ export function StudioPanel(props: { control: StudioControl }) {
     <div className="meet-panel-body studio-panel">
       <p className="muted small-print">{t('studio.panelPreviewHint')}</p>
       <div className="studio-tabs" role="tablist" aria-label={t('studio.panel.title')}>
-        {(['sources', 'banners', 'look'] as const).map((id) => (
+        {(['sources', 'banners', 'look', 'media'] as const).map((id) => (
           <button
             key={id}
             type="button"
@@ -1134,6 +1160,7 @@ export function StudioPanel(props: { control: StudioControl }) {
         ))}
       </div>
       {tab === 'sources' && <StudioSourcesPanel control={props.control} />}
+      {tab === 'media' && <StudioMedia control={props.control} />}
       {tab === 'banners' && (
         <>
           <h4>{t('studio.banners')}</h4>

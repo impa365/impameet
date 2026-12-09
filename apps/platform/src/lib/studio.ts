@@ -70,6 +70,24 @@ export interface StudioVideoSource extends StudioSourceBase {
   loop: boolean;
   muted: boolean;
   fit: 'contain' | 'cover';
+  /** Playback volume 0..1; the Egress captures the page audio at this level. */
+  volume: number;
+  playing: boolean;
+  /** Epoch milliseconds when the current play started; null when paused/stopped. */
+  startedAt: number | null;
+  /** Seconds into the media at the start/pause point. */
+  offset: number;
+}
+
+const MAX_PLAYHEAD_SECONDS = 24 * 60 * 60;
+
+function parsePlayout(d: Record<string, unknown>) {
+  return {
+    volume: clamp(Number(d.volume) ?? 1, 0, 1),
+    playing: d.playing !== false,
+    startedAt: typeof d.startedAt === 'number' && Number.isFinite(d.startedAt) ? d.startedAt : null,
+    offset: clamp(Number(d.offset) || 0, 0, MAX_PLAYHEAD_SECONDS),
+  };
 }
 
 export interface StudioTextSource extends StudioSourceBase {
@@ -262,6 +280,10 @@ export const SOURCE_PRESETS: {
       loop: true,
       muted: true,
       fit: 'cover',
+      volume: 1,
+      playing: true,
+      startedAt: null,
+      offset: 0,
       visible: true,
       z: 18,
       opacity: 1,
@@ -356,6 +378,7 @@ function parseSource(raw: unknown): StudioSource | null {
         loop: d.loop !== false,
         muted: d.muted !== false,
         fit: d.fit === 'contain' ? 'contain' : 'cover',
+        ...parsePlayout(d),
       };
     }
     if (!url) return null;
@@ -366,6 +389,7 @@ function parseSource(raw: unknown): StudioSource | null {
       loop: d.loop !== false,
       muted: d.muted !== false,
       fit: d.fit === 'contain' ? 'contain' : 'cover',
+      ...parsePlayout(d),
     };
   }
   if (d.type === 'text') {
@@ -560,6 +584,27 @@ export function updatePreview(
     ...nextBody,
     id: current.id,
     name: (nextBody.name ?? current.name).trim().slice(0, 40) || current.name,
+    brand: { ...DEFAULT_BRAND, ...nextBody.brand },
+    sources: (nextBody.sources ?? current.sources).map(cloneSource).slice(0, MAX_SOURCES),
+  };
+  return parseStudio({
+    ...state,
+    scenes: state.scenes.map((s) => (s.id === current.id ? next : s)),
+  });
+}
+
+/** Edit the Program in place (playout controls for what is already on air). */
+export function updateProgram(
+  state: StudioState,
+  edit: (scene: StudioScene) => StudioSceneBody,
+): StudioState {
+  const current = programScene(state);
+  const nextBody = edit(current);
+  const next: StudioScene = {
+    ...current,
+    ...nextBody,
+    id: current.id,
+    name: current.name,
     brand: { ...DEFAULT_BRAND, ...nextBody.brand },
     sources: (nextBody.sources ?? current.sources).map(cloneSource).slice(0, MAX_SOURCES),
   };

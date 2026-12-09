@@ -10137,3 +10137,135 @@ a.shell-user[aria-current='page'] {
     left: 8px;
   }
 }
+
+/* Studio media library and playout. */
+
+.studio-media {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-media h4 {
+  margin: 0;
+}
+
+.studio-media h5 {
+  margin: 4px 0 6px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.studio-media-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-media-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.studio-media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-media-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 3%);
+}
+
+.studio-media-item.playing {
+  border-color: rgb(52 211 153 / 45%);
+  background: rgb(52 211 153 / 6%);
+}
+
+.studio-media-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.studio-media-top strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-media-time {
+  flex: none;
+  color: var(--muted);
+  font:
+    600 10px/1 ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    monospace;
+}
+
+.studio-media-item > small {
+  overflow: hidden;
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-media-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.studio-media-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.studio-media-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.studio-media-volume input {
+  flex: 1;
+  accent-color: var(--brand);
+}
+
+.studio-media-volume output {
+  min-width: 32px;
+  color: var(--text);
+  font:
+    600 10px/1 ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    monospace;
+  text-align: right;
+}
+
+.studio-media-toggles {
+  display: flex;
+  gap: 10px;
+}
+
+.studio-media-toggles .switch {
+  font-size: 11px;
+}

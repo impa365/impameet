@@ -7,7 +7,7 @@ import {
   useTracks,
 } from '@livekit/components-react';
 import { type Participant, Track } from 'livekit-client';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { displayName } from '@/lib/a11y';
 import { useLocale } from '@/i18n/client';
 import {
@@ -16,6 +16,7 @@ import {
   type StudioSceneBody,
   type StudioSource,
   type StudioState,
+  type StudioVideoSource,
   formatClock,
   layoutShape,
   sortedSources,
@@ -129,6 +130,50 @@ function ClockLayer({ source, box }: { source: StudioClockSource; box: CSSProper
   );
 }
 
+/** Keeps the producer preview and the Egress page at the same playhead and volume. */
+function VideoLayer({ source }: { source: StudioVideoSource }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const sync = () => {
+      const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+      let target = source.offset;
+      if (source.playing && source.startedAt) target += (Date.now() - source.startedAt) / 1000;
+      if (duration > 0) target = source.loop ? target % duration : Math.min(target, duration);
+      if (Number.isFinite(target) && Math.abs(video.currentTime - target) > 0.75) {
+        try {
+          video.currentTime = target;
+        } catch {
+          /* metadata may not be ready yet */
+        }
+      }
+      video.volume = source.volume;
+      if (source.playing) void video.play().catch(() => undefined);
+      else video.pause();
+    };
+    if (video.readyState >= 1) sync();
+    else video.addEventListener('loadedmetadata', sync, { once: true });
+    const id = window.setInterval(sync, 30_000);
+    return () => {
+      window.clearInterval(id);
+      video.removeEventListener('loadedmetadata', sync);
+    };
+  }, [source.url, source.playing, source.startedAt, source.offset, source.loop, source.volume]);
+  return (
+    <video
+      ref={ref}
+      src={source.url}
+      autoPlay={source.playing}
+      loop={source.loop}
+      muted={source.muted || source.volume === 0}
+      playsInline
+      preload="auto"
+      style={{ objectFit: source.fit }}
+    />
+  );
+}
+
 function SourceLayer({ source }: { source: StudioSource }) {
   const box = {
     left: `${source.box.x}%`,
@@ -174,15 +219,7 @@ function SourceLayer({ source }: { source: StudioSource }) {
     return (
       <div className="studio-source video" style={box}>
         {ready ? (
-          <video
-            src={source.url}
-            autoPlay
-            loop={source.loop}
-            muted={source.muted}
-            playsInline
-            preload="auto"
-            style={{ objectFit: source.fit }}
-          />
+          <VideoLayer source={source} />
         ) : (
           <span className="studio-source-placeholder">{source.name}</span>
         )}
