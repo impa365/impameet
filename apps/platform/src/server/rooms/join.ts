@@ -150,6 +150,7 @@ export async function grantJoin(
       ? await listTranslationVoices(sql, room.tenantId)
       : [];
   const roomMetadata = JSON.stringify(await roomStateOf(sql, room));
+  const maxParticipants = capParticipants(room.maxParticipants, limits.maxParticipants);
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
@@ -167,15 +168,20 @@ export async function grantJoin(
     owner: room.ownerId !== null && who.identity.startsWith(`u-${room.ownerId}-`),
     agentName: agents.length > 0 ? cfg.agentName : undefined,
     agentMetadata: agents.map((a) => agentDispatchMetadata(room.tenantId, a, room)),
-    maxParticipants: capParticipants(room.maxParticipants, limits.maxParticipants),
+    maxParticipants,
     // The room opens knowing its stage (a studio) and whether it is recorded or live.
     roomMetadata,
   });
-  // Metadata on a join token only applies when that join creates the room. An older token can
-  // have created it first, so a studio re-syncs the saved stage from the database on every join.
+  // Metadata on a join token only applies when that join creates the room. Another participant
+  // can create it first with an older token, so a studio opens (or re-syncs) the room with the
+  // saved stage before this join can connect.
   if (room.studio) {
     try {
-      await lk().updateRoomMetadata?.(livekitRoomName(room.tenantId, room.slug), roomMetadata);
+      await lk().syncRoomMetadata?.(
+        livekitRoomName(room.tenantId, room.slug),
+        roomMetadata,
+        maxParticipants ?? undefined,
+      );
     } catch {
       // Metadata follows on the next save; a sync failure must not block the join.
     }
