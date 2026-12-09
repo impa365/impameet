@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Sql } from '../db';
 import { badRequest, notFound } from '../errors';
@@ -12,6 +12,9 @@ export const MAX_STUDIO_MEDIA_BYTES = 200 * 1024 * 1024;
 export const STUDIO_MEDIA_URL_TTL_MS = 30 * 24 * 60 * 60_000;
 /** A room keeps a small library, not a video archive. */
 export const MAX_STUDIO_MEDIA_PER_ROOM = 40;
+/** Unreferenced uploads expire after 30 days; a current scene keeps its file. */
+export const STUDIO_MEDIA_TTL_MS = 30 * 24 * 60 * 60_000;
+const ORPHAN_MIN_AGE_MS = 60 * 60_000;
 
 export const STUDIO_MEDIA_MIME = ['video/mp4', 'video/webm'] as const;
 export type StudioMediaMime = (typeof STUDIO_MEDIA_MIME)[number];
@@ -154,4 +157,52 @@ export function assertMediaName(name: string): string {
   const clean = name.trim().slice(0, 80);
   if (!clean) throw badRequest('Informe um nome para a mídia');
   return clean;
+}
+
+/**
+ * Removes old uploads that no room scene references and files left behind without a row.
+ * Runs in the background worker; a file used by a scene is kept even after the age limit.
+ */
+export async function pruneStudioMedia(
+  sql: Sql,
+  dir: string,
+  now = Date.now(),
+): Promise<{ removed: number; orphans: number }> {
+  const cutoff = new Date(now - STUDIO_MEDIA_TTL_MS);
+  const old = await sql<{ id: string; fileName: string }[]>`
+    select id, file_name as "fileName" from studio_media
+    where created_at < ${cutoff}`;
+  let removed = 0;
+  for (const row of old) {
+    const [used] = await sql<{ ok: number }[]>`
+      select 1 as ok from rooms
+      where studio_state::text like ${`%${row.id}%`}
+      limit 1`;
+    if (used) continue;
+    await sql`delete from studio_media where id = ${row.id}`;
+    await rm(studioMediaPath(dir, row.fileName), { force: true }).catch(() => undefined);
+    removed += 1;
+  }
+
+  let names: string[];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return { removed, orphans: 0 };
+  }
+  const known = new Set(
+    (await sql<{ fileName: string }[]>`select file_name as "fileName" from studio_media`).map(
+      (row) => row.fileName,
+    ),
+  );
+  let orphans = 0;
+  for (const name of names) {
+    if (!FILE_NAME.test(name) || known.has(name)) continue;
+    const file = path.join(dir, name);
+    const info = await stat(file).catch(() => null);
+    if (!info?.isFile() || now - info.mtimeMs < ORPHAN_MIN_AGE_MS) continue;
+    await rm(file, { force: true }).catch(() => undefined);
+    orphans += 1;
+  }
+  return { removed, orphans };
 }
