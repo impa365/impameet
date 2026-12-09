@@ -61,6 +61,8 @@ export interface LiveKitAdmin {
   setName?(room: string, identity: string, name: string): Promise<void>;
   /** A running room's metadata (a studio's stage); nothing to do when the room is not open. */
   updateRoomMetadata?(room: string, metadata: string): Promise<void>;
+  /** Creates the room with this metadata when it is not open yet, otherwise updates it. */
+  syncRoomMetadata?(room: string, metadata: string, maxParticipants?: number): Promise<void>;
   dispatchAgent(room: string, agentName: string, metadata: string): Promise<void>;
   /** Server-sent message to everyone in a room (reliable data packet on `topic`). */
   sendData(room: string, payload: string, topic: string): Promise<void>;
@@ -149,6 +151,25 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
       await client.updateRoomMetadata(room, metadata).catch((err: { status?: number }) => {
         if (err?.status !== 404) throw err;
       });
+    },
+    async syncRoomMetadata(room, metadata, maxParticipants) {
+      try {
+        await client.updateRoomMetadata(room, metadata);
+        return;
+      } catch (err) {
+        if ((err as { status?: number }).status !== 404) throw err;
+      }
+      try {
+        await client.createRoom({
+          name: room,
+          metadata,
+          ...(maxParticipants ? { maxParticipants } : {}),
+        });
+      } catch (err) {
+        const status = (err as { status?: number }).status;
+        if (status !== 409 && status !== 400) throw err;
+        await client.updateRoomMetadata(room, metadata);
+      }
     },
     async dispatchAgent(room, agentName, metadata) {
       await dispatch.createDispatch(room, agentName, { metadata });

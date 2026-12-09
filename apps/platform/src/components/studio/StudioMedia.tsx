@@ -192,7 +192,13 @@ function VideoQueue({ control }: { control: StudioControl }) {
     const order = [...ids];
     const [id] = order.splice(from, 1);
     order.splice(to, 0, id);
+    const onAir = new Set(control.program.sources.filter(isVideo).map((item) => item.id));
     control.changePreview((scene) => chainVideoQueue(scene, order));
+    // The cut copies the same source ids; when the Program already has this whole set, reorder
+    // its chain too, so the next item follows the queue without another cut.
+    if (ids.every((sourceId) => onAir.has(sourceId))) {
+      control.changeProgram((scene) => chainVideoQueue(scene, order));
+    }
   };
 
   const play = (id: string) => {
