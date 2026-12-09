@@ -30,6 +30,8 @@ são bem-vindas.
 - **Sem provedor, modelo ou voz padrão**: tudo o que o agente usa é escolhido no painel.
 - **Textos da interface em três idiomas**: toda mensagem nova entra em
   `apps/platform/src/i18n/messages` em português, inglês e espanhol.
+- **README em três idiomas**: mudanças de recursos ou de instalação entram em `README.md`,
+  `README.en.md` e `README.es.md` no mesmo pull request.
 - **Acessibilidade**: componentes novos precisam funcionar só com o teclado e com leitor de
   tela.
 - **Desempenho**: nada de bibliotecas pesadas para resolver o que algumas linhas resolvem.

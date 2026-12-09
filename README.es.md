@@ -13,14 +13,14 @@ Código abierto, autoalojada y lista para Docker Swarm y Portainer.
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-34a853)
 
+🌐 [Português](README.md) · [English](README.en.md) · **Español**
+
 [Funciones](#funciones) ·
 [Instalación](#instalación-en-10-minutos) ·
 [Arquitectura](#arquitectura) ·
 [Desarrollo](#desarrollo) ·
 [Comunidad](#comunidad) ·
 [Apoya el proyecto](#apoya-el-proyecto)
-
-[Português](README.md) · [English](README.en.md) · **Español**
 
 <img src="docs/assets/room.png" alt="Sala de reunión de IMPA Meet al estilo Google Meet" width="900">
 
@@ -63,6 +63,13 @@ para empresas.
   escenario, diseños (una persona, cuadrícula, destacado, pantalla + personas, pantalla
   completa), pantalla compartida en el escenario, nombres, **banners** (franja o rótulo en
   movimiento) y tu marca (colores y logo).
+- **Mesa de audio e intercom**: faders, medidores en dBFS, mute de programa, retorno de
+  invitados y un canal de intercom separado que nunca sale al aire.
+- **Medios y lista de reproducción**: sube videos MP4/WebM (hasta 200 MB), reprodúcelos con
+  audio, arrastra para armar la cola y deja que el siguiente empiece solo, incluso con la
+  pestaña del productor cerrada.
+- **Tally, guías y 9:16**: indicadores al aire, áreas seguras y salida vertical 720×1280 para
+  Reels, TikTok y Shorts.
 - **Transmisión en directo** a **YouTube** (conectando la cuenta: el directo se crea solo, sin
   copiar claves) y a **cualquier servidor RTMP** (Facebook, Instagram, Twitch, LinkedIn...), con
   **hasta 5 destinos a la vez**.
@@ -290,6 +297,12 @@ producto derivado debe tener otro nombre.
 
 Haz preguntas, sigue las novedades y conoce a otras personas que usan IMPA Meet en el
 **[grupo de WhatsApp](https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM)**.
+
+## Idiomas
+
+Este README está disponible en [portugués](README.md), [inglés](README.en.md) y **español**.
+La interfaz del producto habla PT, EN y ES; la documentación técnica en [`docs/`](docs/) está en
+portugués. Las contribuciones de traducción son bienvenidas.
 
 ## Apoya el proyecto
 
