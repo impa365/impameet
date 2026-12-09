@@ -20,6 +20,7 @@ import {
   renameScene,
   setGuides,
   setTransition,
+  updateProgram,
   setVertical,
   setPreviewScene,
   sortedSources,
@@ -105,6 +106,39 @@ describe('studio stage', () => {
     expect(parseStudio({ vertical: true }).vertical).toBe(true);
     expect(parseStudio({ vertical: 'yes' }).vertical).toBe(false);
     expect(setVertical(state, true).vertical).toBe(true);
+  });
+
+  it('parses media playout state and edits the program', () => {
+    const state = parseStudio({
+      sources: [
+        {
+          id: 'src_media',
+          type: 'video',
+          name: 'Vinheta',
+          url: 'https://example.test/sting.mp4',
+          volume: 0.4,
+          playing: true,
+          startedAt: 123,
+          offset: 5,
+        },
+      ],
+    });
+    const source = state.scenes[0].sources[0];
+    expect(source).toMatchObject({
+      type: 'video',
+      volume: 0.4,
+      playing: true,
+      startedAt: 123,
+      offset: 5,
+    });
+    const next = updateProgram(state, (scene) => ({
+      ...scene,
+      sources: scene.sources.map((item) =>
+        item.type === 'video' ? { ...item, playing: false, startedAt: null } : item,
+      ),
+    }));
+    const edited = next.scenes.find((scene) => scene.id === next.programId)?.sources[0];
+    expect(edited).toMatchObject({ playing: false, startedAt: null });
   });
 
   it('parses safe guides and PIP placement', () => {

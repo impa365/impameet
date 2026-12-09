@@ -417,6 +417,10 @@ const studioSource = z.discriminatedUnion('type', [
       loop: z.boolean(),
       muted: z.boolean(),
       fit: z.enum(['contain', 'cover']),
+      volume: z.number().min(0).max(1).default(1),
+      playing: z.boolean().default(true),
+      startedAt: z.number().finite().nullable().default(null),
+      offset: z.number().min(0).max(86_400).default(0),
     })
     .strict(),
   z
