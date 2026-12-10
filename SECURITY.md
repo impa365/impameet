@@ -21,5 +21,9 @@ segurança.
 - Crie os segredos com `deploy/scripts/prepare.sh`, que nunca mostra nem grava valores.
 - Inclua `/var/lib/docker/swarm` nos backups: é lá que fica a chave que criptografa as chaves
   dos provedores.
+- Cifre os backups com `deploy/scripts/backup.sh` e uma chave GPG pública; a privada fica
+  offline.
 - Fixe a versão das imagens em produção (`IMPAMEET_VERSION`) e acompanhe as releases.
 - Libere no firewall só as portas `80`, `443`, `7881/tcp` e `7882/udp`.
+- O inventário de criptografia, o status pós-quântico e o checklist de verificação estão em
+  [docs/security.md](docs/security.md).
