@@ -190,7 +190,7 @@ export function PlatformTranslation() {
             placeholder={
               google?.configured
                 ? t('admin.platformTranslation.keepSecret')
-                : '{\n  "type": "service_account",\n  ...\n}'
+                : t('admin.platformTranslation.googlePlaceholder')
             }
           />
         </label>

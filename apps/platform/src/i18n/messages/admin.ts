@@ -59,6 +59,7 @@ export default defineMessages(
       googleHelp:
         'Cole o JSON de uma service account com Cloud Translation e Cloud Text-to-Speech habilitados.',
       serviceAccount: 'JSON da service account',
+      googlePlaceholder: 'Cole aqui o JSON da service account',
       keepSecret: 'Deixe vazio para manter o JSON atual',
       azure: 'Azure',
       azureHelp: 'Chave e região do Azure Translator/Speech. A mesma chave cobre tradução e vozes.',
@@ -751,6 +752,7 @@ export default defineMessages(
         googleHelp:
           'Paste the JSON of a service account with Cloud Translation and Cloud Text-to-Speech enabled.',
         serviceAccount: 'Service account JSON',
+        googlePlaceholder: 'Paste the service account JSON here',
         keepSecret: 'Leave blank to keep the current JSON',
         azure: 'Azure',
         azureHelp: 'Azure Translator/Speech key and region. The same key covers translation and voices.',
@@ -1442,6 +1444,7 @@ export default defineMessages(
         googleHelp:
           'Pega el JSON de una service account con Cloud Translation y Cloud Text-to-Speech habilitados.',
         serviceAccount: 'JSON de la service account',
+        googlePlaceholder: 'Pega aquí el JSON de la service account',
         keepSecret: 'Deja vacío para mantener el JSON actual',
         azure: 'Azure',
         azureHelp: 'Clave y región de Azure Translator/Speech. La misma clave cubre traducción y voces.',
