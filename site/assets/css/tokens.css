@@ -1,0 +1,100 @@
+/* GERADO por brand/build_tokens.py a partir de brand/tokens/impa.tokens.json. NÃO edite à mão. */
+:root {
+  --cor-abismo-950: #030a16;
+  --cor-abismo-900: #061021;
+  --cor-abismo-800: #0a1a33;
+  --cor-abismo-700: #12284b;
+  --cor-abismo-600: #1b3a66;
+  --cor-ceu-50: #eaf2ff;
+  --cor-ceu-300: #a9bcd9;
+  --cor-ceu-500: #8fa3c4;
+  --cor-planta-50: #f3f7fc;
+  --cor-planta-100: #e6eef8;
+  --cor-planta-200: #ccdaec;
+  --cor-tinta-900: #0a1a33;
+  --cor-tinta-700: #2b4268;
+  --cor-tinta-500: #4c6485;
+  --cor-marca-ciano: #06b6d4;
+  --cor-marca-azul: #4da3ff;
+  --cor-marca-eletrico: #1f6bff;
+  --cor-marca-profundo: #1450c8;
+  --cor-marca-turquesa: #2dd4bf;
+  --cor-estado-aviso: #f5b83d;
+  --cor-estado-risco: #ff6b6b;
+  --cor-estado-canal-whatsapp: #25d366;
+  --tipografia-familia-marca: Orbitron, "Space Grotesk", sans-serif;
+  --tipografia-familia-texto: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --tipografia-familia-codigo: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --tipografia-peso-normal: 400;
+  --tipografia-peso-medio: 500;
+  --tipografia-peso-forte: 700;
+  --tipografia-tamanho-xs: 0.8125rem;
+  --tipografia-tamanho-sm: 0.9375rem;
+  --tipografia-tamanho-md: 1.0625rem;
+  --tipografia-tamanho-lg: 1.25rem;
+  --tipografia-tamanho-xl: 1.625rem;
+  --tipografia-tamanho-2xl: clamp(1.9rem, 3.4vw, 2.75rem);
+  --tipografia-tamanho-3xl: clamp(2.3rem, 5vw, 3.9rem);
+  --tipografia-tamanho-4xl: clamp(2.5rem, 4.6vw, 4rem);
+  --tipografia-altura-titulo: 1.02;
+  --tipografia-altura-texto: 1.6;
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.5rem;
+  --espaco-6: 2rem;
+  --espaco-7: 3rem;
+  --espaco-8: 4rem;
+  --espaco-9: 6rem;
+  --espaco-10: 9rem;
+  --grade-contentor: 1200px;
+  --grade-leitura: 66ch;
+  --grade-calha: 1.5rem;
+  --grade-trilho: 3.5rem;
+  --borda-raio-0: 0;
+  --borda-raio-1: 4px;
+  --borda-raio-2: 10px;
+  --borda-linha: 1px;
+  --movimento-duracao-rapida: 120ms;
+  --movimento-duracao-base: 220ms;
+  --movimento-duracao-lenta: 520ms;
+  --movimento-curva-padrao: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --movimento-curva-enfase: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root, [data-tema="espaco"] {
+  color-scheme: dark;
+  --t-fundo: var(--cor-abismo-900);
+  --t-fundo-fundo: var(--cor-abismo-950);
+  --t-superficie: var(--cor-abismo-800);
+  --t-elevada: var(--cor-abismo-700);
+  --t-linha: var(--cor-abismo-600);
+  --t-texto: var(--cor-ceu-50);
+  --t-texto-suave: var(--cor-ceu-300);
+  --t-texto-tenue: var(--cor-ceu-500);
+  --t-acao: var(--cor-marca-ciano);
+  --t-acao-texto: var(--cor-abismo-900);
+  --t-link: var(--cor-marca-azul);
+  --t-pessoa: var(--cor-marca-azul);
+  --t-agente: var(--cor-marca-turquesa);
+  --t-foco: var(--cor-marca-ciano);
+}
+
+[data-tema="planta"] {
+  color-scheme: light;
+  --t-fundo: var(--cor-planta-50);
+  --t-fundo-fundo: var(--cor-planta-100);
+  --t-superficie: #ffffff;
+  --t-elevada: var(--cor-planta-100);
+  --t-linha: var(--cor-planta-200);
+  --t-texto: var(--cor-tinta-900);
+  --t-texto-suave: var(--cor-tinta-700);
+  --t-texto-tenue: var(--cor-tinta-500);
+  --t-acao: var(--cor-abismo-900);
+  --t-acao-texto: var(--cor-planta-50);
+  --t-link: var(--cor-marca-profundo);
+  --t-pessoa: var(--cor-marca-profundo);
+  --t-agente: #0b7f72;
+  --t-foco: var(--cor-marca-profundo);
+}

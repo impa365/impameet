@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.classList.add("js");</script>
+  <title>IMPA Meet | Reuniões com agentes de IA, na sua infraestrutura</title>
+  <meta name="description" content="Videoconferência open source e white-label com assistentes de IA de voz, estúdio de transmissão, gravações e API/MCP. Instale por conta própria ou contrate a IMPA 365.">
+  <meta name="theme-color" content="#061021">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="IMPA Meet">
+  <meta property="og:title" content="IMPA Meet | Reuniões com agentes de IA, na sua infraestrutura">
+  <meta property="og:description" content="Open source, white-label e auto-hospedado. Agentes de IA de voz que participam da reunião e só agem com permissão.">
+  <meta property="og:image" content="assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+  <link rel="preload" href="assets/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/space-grotesk-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/sections.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "IMPA Meet",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Linux, Docker Swarm",
+    "description": "Videoconferência open source, auto-hospedada e white-label, com assistentes de IA de voz, estúdio de transmissão e API/MCP.",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "codeRepository": "https://github.com/impa365/impameet",
+    "inLanguage": ["pt-BR", "en", "es"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
+    "publisher": { "@type": "Organization", "name": "IMPA 365", "url": "https://impa365.com" }
+  }
+  </script>
+</head>
+<body>
+  <!-- Sprite de ícones -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-marca" viewBox="0 0 32 32"><g stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"><line x1="7" y1="12" x2="25" y2="12"/><line x1="7" y1="20" x2="25" y2="20"/><line x1="8" y1="24" x2="24" y2="8"/></g></symbol>
+    <symbol id="i-pessoa" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor"/></symbol>
+    <symbol id="i-agente" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="5.4" y1="10.6" x2="10.6" y2="5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-whats" viewBox="0 0 24 24"><path fill="currentColor" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35M12.05 21.78a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88M20.46 3.49A11.8 11.8 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.49-8.42"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5"/></symbol>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="dg-seta"/></marker>
+  </svg>
+
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="cabecalho" data-tema="espaco">
+    <div class="cabecalho__in">
+      <a class="marca" href="#topo" aria-label="IMPA 365, Meet. Início">
+        <svg class="marca__glifo" aria-hidden="true"><use href="#i-marca"/></svg>
+        <span class="marca__nome">IMPA<b>365</b></span>
+        <span class="marca__produto"><i class="marca__satelite" aria-hidden="true"></i>Meet</span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Principal">
+        <a href="#agentes">Agentes de IA</a>
+        <a href="#estudio">Estúdio</a>
+        <a href="#empresa">Para empresas</a>
+        <a href="#seguranca">Segurança</a>
+        <a href="#api">API e MCP</a>
+        <a href="#servicos">Serviços</a>
+      </nav>
+      <div class="cabecalho__acoes">
+        <a class="btn btn--contorno btn--pequeno" href="https://github.com/impa365/impameet" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+        <a class="btn btn--primario btn--pequeno btn--email" data-contato="Olá! Quero conversar sobre o IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20o%20IMPA%20Meet.">
+          <svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Falar com a IMPA 365
+        </a>
+      </div>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    </div>
+    <div class="progresso" aria-hidden="true"></div>
+  </header>
+
+  <main id="conteudo">
+
+    <!-- ============ HERÓI ============ -->
+    <section class="secao heroi" id="topo" data-tema="espaco" aria-labelledby="h-heroi">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Bordo</span></div></div>
+        <div class="corpo heroi__grade">
+          <div>
+            <h1 id="h-heroi"><span>Reuniões em que a IA participa.</span> <span>Na sua infraestrutura.</span></h1>
+            <p class="heroi__sub">IMPA Meet é videoconferência open source e white-label. Assistentes de voz entram na sala, respondem pelo nome, passam a vez e só agem com a sua permissão.</p>
+            <div class="heroi__acoes">
+              <a class="btn btn--primario btn--lg" href="#instalar">Instalar por conta própria</a>
+              <a class="btn btn--contorno btn--lg btn--email" data-contato="Olá! Quero conversar sobre contratar a IMPA 365 para o IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20contratar%20servi%C3%A7os&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20contratar%20a%20IMPA%20365%20para%20o%20IMPA%20Meet.">
+                <svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Contratar a IMPA 365
+              </a>
+            </div>
+            <dl class="fatos">
+              <div><dt>Licença</dt><dd>Apache 2.0</dd></div>
+              <div><dt>Agentes por sala</dt><dd>Até 4</dd></div>
+              <div><dt>Instalação</dt><dd>Docker Swarm e Portainer</dd></div>
+              <div><dt>Idiomas da interface</dt><dd>PT, EN e ES</dd></div>
+            </dl>
+          </div>
+
+          <figure class="instrumento" style="margin:0">
+            <div class="instrumento__topo"><span>Instrumento de bordo: sala de exemplo</span><span class="etiqueta etiqueta--sim">Ilustração</span></div>
+            <div class="instrumento__palco">
+              <svg id="orbita" class="instrumento__svg" viewBox="-250 -240 500 480" role="img" aria-label="Diagrama de uma sala com três pessoas e dois agentes de IA em órbita. Um agente passa a vez para o outro."></svg>
+              <div class="legenda" aria-hidden="true">
+                <span><svg class="glifo-pessoa" style="color:var(--cor-marca-azul)"><use href="#i-pessoa"/></svg>pessoa</span>
+                <span><svg class="glifo-agente" style="color:var(--cor-marca-turquesa)"><use href="#i-agente"/></svg>agente de IA</span>
+              </div>
+            </div>
+            <dl class="telemetria">
+              <div><dt>Falando</dt><dd id="telFalando">Ana (pessoa)</dd></div>
+              <div><dt>Passa a vez para</dt><dd id="telAlvo">Kaiser (agente)</dd></div>
+              <div class="fala" style="grid-column:1/-1"><dt id="telRegraRot">Regra do produto</dt><dd id="telRegra" style="font-weight:500;color:var(--cor-ceu-300);font-size:var(--tipografia-tamanho-xs)">O agente responde quando chamam o nome dele.</dd><dd id="telFala" style="margin-top:.4rem">“Kaiser, pode resumir os números da semana?”</dd></div>
+            </dl>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DOIS CAMINHOS ============ -->
+    <section class="secao" id="caminhos" data-tema="planta" aria-labelledby="h-caminhos">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Dois caminhos</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-caminhos">Use por conta própria ou contrate quem criou.</h2>
+          <p class="intro">O produto é o mesmo nos dois casos. A diferença é quem instala, configura e mantém.</p>
+          <div class="caminhos">
+            <article class="caminho">
+              <span class="etiqueta">Gratuito</span>
+              <h3>Código aberto</h3>
+              <p>Instale no seu servidor, leia o código e contribua. Sem licença paga e sem limite de uso imposto pelo projeto.</p>
+              <ul class="lista">
+                <li>Licença Apache 2.0, com atribuição à IMPA 365.</li>
+                <li>Instalação em cerca de 10 minutos, segundo o README.</li>
+                <li>Documentação técnica no repositório: instalação, agentes, segurança e API.</li>
+                <li>Comunidade e issues no GitHub.</li>
+              </ul>
+              <div class="caminho__acoes">
+                <a class="btn btn--primario" href="#instalar">Ver como instalar</a>
+                <a class="btn btn--contorno" href="https://github.com/impa365/impameet" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-github"/></svg>Abrir no GitHub</a>
+              </div>
+            </article>
+            <article class="caminho caminho--servico">
+              <span class="etiqueta">Sob consulta</span>
+              <h3>Serviços profissionais da IMPA 365</h3>
+              <p>A equipe que criou o IMPA Meet instala, configura e cuida da sua instalação.</p>
+              <ul class="lista">
+                <li>Instalação e configuração no seu servidor.</li>
+                <li>Suporte técnico, manutenção e atualizações.</li>
+                <li>Personalizações e integrações empresariais.</li>
+                <li>Atendimento comercial direto, separado da comunidade.</li>
+              </ul>
+              <div class="caminho__acoes">
+                <a class="btn btn--primario btn--email" data-contato="Olá! Quero conversar sobre os serviços profissionais do IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20servi%C3%A7os&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20os%20servi%C3%A7os%20profissionais%20do%20IMPA%20Meet.">
+                  <svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar com a IMPA 365
+                </a>
+                <a class="btn btn--contorno" href="#servicos">Ver os serviços</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ AGENTES ============ -->
+    <section class="secao" id="agentes" data-tema="espaco" aria-labelledby="h-agentes">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Agentes de IA</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-agentes">Assistentes que falam, ouvem e só agem com permissão.</h2>
+          <p class="intro">Cada agente tem persona, base de conhecimento e voz própria. Tudo que vai além de conversar fica desligado até um administrador ligar.</p>
+          <div class="agentes__grade">
+            <div>
+              <h3>Na reunião</h3>
+              <ul class="lista">
+                <li><strong>Até 4 agentes por sala.</strong> Cada um responde quando chamam o nome dele e passa a vez para o próximo.</li>
+                <li><strong>Uma voz por idioma.</strong> Responde em português, inglês ou espanhol, conforme quem falou.</li>
+                <li><strong>Compartilha a tela</strong> com um navegador próprio, com cursor animado, para apresentar páginas.</li>
+                <li><strong>Trabalha na reunião:</strong> quadro de trabalho ao vivo, ata automática, resumo privado para quem chegou atrasado e métricas de tempo de fala.</li>
+                <li><strong>Tradução ao vivo</strong> com legendas e dublagem por idioma.</li>
+              </ul>
+              <h3 style="margin-top:var(--espaco-6)">Os seus modelos</h3>
+              <p style="color:var(--cor-ceu-300);max-width:56ch">Qualquer LLM compatível com a API da OpenAI e, para ouvir e falar, Fish Audio, Deepgram ou ElevenLabs. Não há provedor, modelo ou voz padrão no servidor: você escolhe no painel, e as chaves ficam criptografadas.</p>
+            </div>
+            <div class="pilha">
+              <figure class="janela">
+                <div class="janela__barra"><span>Administração, Agentes de IA</span><span class="etiqueta etiqueta--real">Captura real</span></div>
+                <img src="assets/img/agentes.webp" width="840" height="365" loading="lazy" alt="Tela de configuração de um agente: quem o agente ouve, quando ele responde, quem pode mandar ficar em silêncio e a integração do modelo de linguagem.">
+                <figcaption>Configuração de um agente no painel de administração.</figcaption>
+              </figure>
+              <div class="regras" role="list" aria-label="Limites de segurança dos agentes">
+                <div role="listitem"><strong>Desligado por padrão</strong><span>Ações e leitura de quadro, enquetes e telas dependem do administrador. Moderadores podem desligar tudo durante a reunião.</span></div>
+                <div role="listitem"><strong>Confirmação por voz</strong><span>Remover alguém exige o “sim” do mesmo moderador que pediu, em até 90 segundos.</span></div>
+                <div role="listitem"><strong>Nunca age sobre</strong><span>Moderadores, o dono da sala, administradores, gestores ou outros assistentes.</span></div>
+                <div role="listitem"><strong>Tudo na auditoria</strong><span>Ações da IA registram o agente, quem pediu e a regra aplicada. Limite de 10 ações a cada 10 minutos por agente e sala.</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DEMONSTRAÇÃO ============ -->
+    <section class="secao" id="demonstracao" data-tema="espaco" aria-labelledby="h-demo" style="padding-top:0">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Demonstração</span></div></div>
+        <div class="corpo">
+          <h2 id="h-demo">Veja as regras funcionando.</h2>
+          <p class="intro">Escolha um cenário e avance passo a passo. É uma simulação do comportamento descrito na documentação, sem IA real.</p>
+          <div id="demo" class="demo">
+            <div class="demo__painel">
+              <div class="demo__topo">
+                <div class="abas" role="tablist" aria-label="Cenários">
+                  <button class="aba" role="tab" id="aba-vez" data-cenario="vez" aria-selected="true" aria-controls="demo-log">Passar a vez</button>
+                  <button class="aba" role="tab" id="aba-moderar" data-cenario="moderar" aria-selected="false" tabindex="-1" aria-controls="demo-log">Moderação</button>
+                  <button class="aba" role="tab" id="aba-ferramenta" data-cenario="ferramenta" aria-selected="false" tabindex="-1" aria-controls="demo-log">Ferramenta externa</button>
+                </div>
+                <span class="etiqueta etiqueta--sim">Simulação</span>
+              </div>
+              <h3 data-titulo class="sr">Passar a vez entre agentes</h3>
+              <div id="demo-log" class="demo__corpo" role="tabpanel" aria-live="polite" aria-labelledby="aba-vez"><ol class="demo__log" data-log></ol></div>
+              <div class="demo__controle">
+                <button class="btn btn--primario btn--pequeno" type="button" data-proximo>Começar</button>
+                <button class="btn btn--contorno btn--pequeno" type="button" data-tudo>Reproduzir tudo</button>
+                <button class="btn btn--contorno btn--pequeno" type="button" data-reiniciar>Reiniciar</button>
+                <span class="passo" data-passo>Passo 0 de 4</span>
+              </div>
+              <noscript><p style="padding:1rem;color:var(--cor-ceu-300)">A demonstração precisa de JavaScript. O comportamento está descrito em docs/agents.md no repositório.</p></noscript>
+            </div>
+            <div class="auditoria" role="group" aria-label="Registro de auditoria da simulação">
+              <header><span>Auditoria</span><span class="etiqueta etiqueta--sim">valores de exemplo</span></header>
+              <pre data-audit>// sem eventos ainda</pre>
+              <p>Os campos seguem o que a documentação diz que é registrado. Os valores são fictícios.</p>
+            </div>
+          </div>
+          <p class="demo__nota">Base: <a href="https://github.com/impa365/impameet/blob/main/docs/agents.md" target="_blank" rel="noopener noreferrer">docs/agents.md</a>. Diálogos, nomes, ferramenta de CRM, status HTTP e tempo são exemplos inventados para a simulação.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ESTÚDIO ============ -->
+    <section class="secao" id="estudio" data-tema="planta" aria-labelledby="h-estudio">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Estúdio</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-estudio">Da reunião de equipe à transmissão ao vivo.</h2>
+          <p class="intro">O estúdio funciona como uma mesa de produção: palco e bastidores, cenas, mesa de áudio, intercom e playlist. A gravação e a live saem exatamente como o palco aparece.</p>
+          <div class="diagrama" tabindex="0" role="region" aria-label="Diagrama do fluxo do estúdio. Use as setas para rolar na horizontal.">
+            <svg viewBox="0 0 980 310" role="img" aria-labelledby="dg-est-t dg-est-d">
+              <title id="dg-est-t">Fluxo do estúdio</title>
+              <desc id="dg-est-d">Convidados e produção entram no palco e bastidores. O palco alimenta o programa, que também recebe mídia e playlist. O programa sai para gravação em MP4 e para transmissão ao vivo. O intercom é uma sala separada e não entra no programa nem na gravação.</desc>
+              <rect class="dg-caixa" x="10" y="110" width="150" height="70"/><text class="dg-texto" x="85" y="141" text-anchor="middle">Convidados</text><text class="dg-sub" x="85" y="160" text-anchor="middle">e produção</text>
+              <rect class="dg-caixa" x="215" y="110" width="150" height="70"/><text class="dg-texto" x="290" y="141" text-anchor="middle">Palco</text><text class="dg-sub" x="290" y="160" text-anchor="middle">e bastidores</text>
+              <rect class="dg-caixa dg-caixa--forte" x="425" y="100" width="190" height="90"/><text class="dg-texto" x="520" y="132" text-anchor="middle">Programa</text><text class="dg-sub" x="520" y="152" text-anchor="middle">cenas, banners</text><text class="dg-sub" x="520" y="168" text-anchor="middle">mesa de áudio</text>
+              <rect class="dg-caixa" x="425" y="10" width="190" height="52"/><text class="dg-texto" x="520" y="34" text-anchor="middle">Mídia e playlist</text><text class="dg-sub" x="520" y="51" text-anchor="middle">MP4 e WebM até 200 MB</text>
+              <rect class="dg-caixa" x="685" y="30" width="150" height="62"/><text class="dg-texto" x="760" y="58" text-anchor="middle">Gravação MP4</text><text class="dg-sub" x="760" y="76" text-anchor="middle">16:9 ou 9:16</text>
+              <rect class="dg-caixa dg-caixa--ext" x="870" y="30" width="100" height="62"/><text class="dg-sub" x="920" y="58" text-anchor="middle">S3 compatível</text><text class="dg-sub" x="920" y="74" text-anchor="middle">ou Google Drive</text>
+              <rect class="dg-caixa" x="685" y="198" width="150" height="62"/><text class="dg-texto" x="760" y="226" text-anchor="middle">Transmissão</text><text class="dg-sub" x="760" y="244" text-anchor="middle">até 5 destinos</text>
+              <rect class="dg-caixa dg-caixa--ext" x="870" y="198" width="100" height="62"/><text class="dg-sub" x="920" y="226" text-anchor="middle">YouTube</text><text class="dg-sub" x="920" y="242" text-anchor="middle">e RTMP</text>
+              <rect class="dg-caixa dg-caixa--ext" x="215" y="232" width="190" height="56"/><text class="dg-texto" x="310" y="256" text-anchor="middle">Intercom</text><text class="dg-sub" x="310" y="274" text-anchor="middle">sala separada, só microfone</text>
+              <path class="dg-linha" marker-end="url(#seta)" d="M160 145H215"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M365 145H425"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M520 62V100"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M615 120C650 120 650 61 685 61"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M615 170C650 170 650 229 685 229"/>
+              <path class="dg-linha dg-linha--tracejada" marker-end="url(#seta)" d="M835 61H870"/>
+              <path class="dg-linha dg-linha--tracejada" marker-end="url(#seta)" d="M835 229H870"/>
+              <path class="dg-linha dg-linha--tracejada" d="M405 260H480"/>
+              <path class="dg-nao" d="M470 250l20 20M490 250l-20 20"/>
+              <text class="dg-nao-texto" x="505" y="256">não entra no ar</text>
+              <text class="dg-nao-texto" x="505" y="272">nem na gravação</text>
+              <text class="dg-sub" x="685" y="292">Um formato por vez: 16:9 ou 9:16 (720×1280).</text>
+            </svg>
+          </div>
+          <p class="dica-rolagem">Deslize o diagrama para o lado para ver tudo.</p>
+          <div class="estudio__grade">
+            <div><h3>Mesa de áudio e intercom</h3><p>Medidores em dBFS, faders, mute de programa e retorno para convidados. O intercom usa uma sala LiveKit separada, com token curto só de microfone.</p></div>
+            <div><h3>Mídia que entra sozinha</h3><p>Fila arrastável de MP4 e WebM com avanço automático, inclusive com a aba do produtor fechada. Arquivos sem uso em nenhuma cena expiram em 30 dias.</p></div>
+            <div><h3>Transmissão e gravação</h3><p>YouTube com a live criada sozinha, qualquer servidor RTMP e até 5 destinos. Gravações seguem para S3, R2, Wasabi, B2, MinIO ou Google Drive.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ EMPRESA ============ -->
+    <section class="secao" id="empresa" data-tema="espaco" aria-labelledby="h-empresa">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Para empresas</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-empresa">A sua marca, o seu domínio, as suas regras.</h2>
+          <p class="intro">Uma instalação atende várias organizações. Cada uma tem marca, cores, idioma e endereço próprios, com HTTPS automático.</p>
+          <div class="empresa__janelas">
+            <figure class="janela">
+              <div class="janela__barra"><span>Salas da organização</span><span class="etiqueta etiqueta--real">Captura real</span></div>
+              <img src="assets/img/salas.webp" width="1770" height="938" loading="lazy" alt="Lista de salas da organização, com o tipo de acesso de cada sala: confiável, aberta ou restrita.">
+            </figure>
+            <figure class="janela">
+              <div class="janela__barra"><span>Criação guiada de sala</span><span class="etiqueta etiqueta--real">Captura real</span></div>
+              <img src="assets/img/assistente.webp" width="1770" height="938" loading="lazy" alt="Assistente de criação de sala na etapa Quem pode entrar, com as opções confiável, restrita e aberta.">
+            </figure>
+          </div>
+          <div class="empresa__split">
+            <table class="spec">
+              <caption>O que cada organização controla</caption>
+              <tbody>
+                <tr><th scope="row">Marca</th><td>Cores, logo e app instalável no celular (PWA) com a identidade da organização.</td></tr>
+                <tr><th scope="row">Domínio</th><td>Domínio próprio por organização, com certificado Let's Encrypt via Traefik.</td></tr>
+                <tr><th scope="row">Acesso</th><td>Salas abertas, confiáveis ou restritas, sala de espera, senha e convidados sem conta.</td></tr>
+                <tr><th scope="row">Participação</th><td>Plateia, membro, apresentador e produção, com perguntas da plateia.</td></tr>
+                <tr><th scope="row">Controle</th><td>Painel de administração, planos e limites por organização e auditoria.</td></tr>
+                <tr><th scope="row">Idiomas</th><td>Interface em português, inglês e espanhol, com tema claro e escuro.</td></tr>
+              </tbody>
+            </table>
+            <div>
+              <h3>Como a stack é montada</h3>
+              <p style="color:var(--cor-ceu-300)">Serviços do <code>deploy/stack.yml</code>: plataforma (Next.js), servidor de mídia LiveKit, agentes de IA em Python, navegador da IA para compartilhar tela, PostgreSQL, Redis, Qdrant e Egress. Linha contínua é a própria stack; tracejada, serviço externo que você conecta.</p>
+            </div>
+          </div>
+          <div class="diagrama" style="margin-top:var(--espaco-6)" tabindex="0" role="region" aria-label="Diagrama da arquitetura. Use as setas para rolar na horizontal.">
+            <svg viewBox="0 0 980 430" role="img" aria-labelledby="dg-arq-t dg-arq-d">
+              <title id="dg-arq-t">Arquitetura do IMPA Meet</title>
+              <desc id="dg-arq-d">O navegador acessa o Traefik por HTTPS, que encaminha para a plataforma e para o LiveKit. O navegador também fala direto com o LiveKit por WebRTC. A plataforma usa PostgreSQL e Qdrant. O agente de IA conversa com o LiveKit e com a plataforma, usa provedores externos de modelo e voz e controla um navegador próprio para compartilhar a tela. O LiveKit usa Redis e o Egress grava para um armazenamento S3 compatível.</desc>
+              <rect class="dg-caixa" x="10" y="190" width="120" height="56"/><text class="dg-texto" x="70" y="222" text-anchor="middle">Navegador</text>
+              <rect class="dg-caixa" x="180" y="190" width="130" height="56"/><text class="dg-texto" x="245" y="215" text-anchor="middle">Traefik</text><text class="dg-sub" x="245" y="232" text-anchor="middle">HTTPS, Let's Encrypt</text>
+              <rect class="dg-caixa dg-caixa--forte" x="390" y="40" width="160" height="64"/><text class="dg-texto" x="470" y="68" text-anchor="middle">platform</text><text class="dg-sub" x="470" y="86" text-anchor="middle">salas, painel, API, MCP</text>
+              <rect class="dg-caixa dg-caixa--forte" x="390" y="190" width="160" height="56"/><text class="dg-texto" x="470" y="215" text-anchor="middle">livekit</text><text class="dg-sub" x="470" y="232" text-anchor="middle">mídia WebRTC</text>
+              <rect class="dg-caixa" x="390" y="340" width="160" height="56"/><text class="dg-texto" x="470" y="365" text-anchor="middle">egress</text><text class="dg-sub" x="470" y="382" text-anchor="middle">gravação e lives</text>
+              <rect class="dg-caixa" x="400" y="282" width="60" height="30"/><text class="dg-sub" x="430" y="302" text-anchor="middle">redis</text>
+              <rect class="dg-caixa" x="620" y="10" width="130" height="44"/><text class="dg-texto" x="685" y="37" text-anchor="middle">postgres</text>
+              <rect class="dg-caixa" x="620" y="70" width="130" height="44"/><text class="dg-texto" x="685" y="92" text-anchor="middle">qdrant</text><text class="dg-sub" x="685" y="106" text-anchor="middle">vetores (RAG)</text>
+              <rect class="dg-caixa dg-caixa--agente" x="620" y="190" width="130" height="56"/><text class="dg-texto" x="685" y="215" text-anchor="middle">agent</text><text class="dg-sub" x="685" y="232" text-anchor="middle">assistentes de IA</text>
+              <rect class="dg-caixa dg-caixa--agente" x="620" y="290" width="130" height="50"/><text class="dg-texto" x="685" y="312" text-anchor="middle">screen</text><text class="dg-sub" x="685" y="328" text-anchor="middle">navegador da IA</text>
+              <rect class="dg-caixa dg-caixa--ext" x="810" y="190" width="160" height="56"/><text class="dg-texto" x="890" y="212" text-anchor="middle">LLM e voz</text><text class="dg-sub" x="890" y="230" text-anchor="middle">provedores à sua escolha</text>
+              <rect class="dg-caixa dg-caixa--ext" x="810" y="340" width="160" height="56"/><text class="dg-texto" x="890" y="365" text-anchor="middle">Armazenamento</text><text class="dg-sub" x="890" y="382" text-anchor="middle">S3 ou Google Drive</text>
+              <path class="dg-linha" marker-end="url(#seta)" d="M130 218H180"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M310 205H350V72H390"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M310 218H390"/>
+              <path class="dg-linha dg-linha--tracejada" marker-end="url(#seta)" d="M100 246C110 310 330 300 392 238"/>
+              <text class="dg-sub" x="130" y="318">WebRTC 7881/tcp e 7882/udp</text>
+              <path class="dg-linha" marker-end="url(#seta)" d="M550 62L620 34"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M550 84L620 92"/>
+              <path class="dg-linha" marker-start="url(#seta)" marker-end="url(#seta)" d="M470 104V190"/>
+              <path class="dg-linha" marker-start="url(#seta)" marker-end="url(#seta)" d="M620 218H550"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M685 190V150H520V104"/>
+              <text class="dg-sub" x="530" y="144">perfis</text>
+              <path class="dg-linha" marker-end="url(#seta)" d="M685 246V290"/>
+              <path class="dg-linha" marker-end="url(#seta)" d="M620 315H510V246"/>
+              <path class="dg-linha" d="M430 246V282M430 312V340"/>
+              <path class="dg-linha dg-linha--tracejada" marker-end="url(#seta)" d="M750 218H810"/>
+              <path class="dg-linha dg-linha--tracejada" marker-end="url(#seta)" d="M550 368H810"/>
+            </svg>
+          </div>
+          <p class="dica-rolagem">Deslize o diagrama para o lado para ver tudo.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SEGURANÇA ============ -->
+    <section class="secao" id="seguranca" data-tema="planta" aria-labelledby="h-seg">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Segurança</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-seg">Controle de infraestrutura, com os limites à mostra.</h2>
+          <p class="intro">Seus dados ficam no seu servidor. Aqui está o que é criptografado hoje e o que ainda não é, como descreve o <a href="https://github.com/impa365/impameet/blob/main/docs/security.md" target="_blank" rel="noopener noreferrer">docs/security.md</a>.</p>
+          <table class="spec spec--3">
+            <caption>Camadas de criptografia</caption>
+            <thead><tr><th scope="col">Camada</th><th scope="col">Hoje</th><th scope="col">Pós-quântico</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">HTTPS público</th><td data-rotulo="Hoje">TLS 1.3 com <code>X25519MLKEM768</code> (Traefik 3.6.1 ou mais novo)</td><td data-rotulo="Pós-quântico"><span class="sim">Híbrido</span>, na troca de chaves</td></tr>
+              <tr><th scope="row">Certificado</th><td data-rotulo="Hoje">RSA ou ECDSA da CA pública</td><td class="nao" data-rotulo="Pós-quântico">Ainda clássico</td></tr>
+              <tr><th scope="row">Rede interna</th><td data-rotulo="Hoje">Overlay do Swarm com <code>encrypted=true</code> (IPsec, AES-GCM)</td><td class="nao" data-rotulo="Pós-quântico">Acordo de chaves clássico</td></tr>
+              <tr><th scope="row">Segredos no banco</th><td data-rotulo="Hoje">AES-256-GCM</td><td data-rotulo="Pós-quântico"><span class="sim">Simétrico resistente</span></td></tr>
+              <tr><th scope="row">Backups</th><td data-rotulo="Hoje">GPG AES-256, chave privada fora do servidor, retenção padrão de 14 dias</td><td data-rotulo="Pós-quântico"><span class="sim">Simétrico resistente</span></td></tr>
+              <tr><th scope="row">Disco do servidor</th><td data-rotulo="Hoje">Depende do host; LUKS não é automático</td><td class="nao" data-rotulo="Pós-quântico">Projeto de infraestrutura</td></tr>
+            </tbody>
+          </table>
+          <div class="seguranca__blocos">
+            <div>
+              <h3>O que a plataforma entrega</h3>
+              <ul class="lista">
+                <li><strong>Segredos fora de arquivos:</strong> Docker Swarm secrets, nunca em variável de ambiente nem em log.</li>
+                <li><strong>Verificação em duas etapas:</strong> aplicativo autenticador, passkey e código por e-mail. A organização pode exigir 2FA de todos.</li>
+                <li><strong>Containers enxutos:</strong> somente leitura e sem capabilities, em redes isoladas por função.</li>
+                <li><strong>Imagens varridas:</strong> Trivy a cada release, para vulnerabilidades e segredos.</li>
+                <li><strong>Papéis assinados no servidor:</strong> o navegador não consegue aumentar as próprias permissões.</li>
+              </ul>
+            </div>
+            <div class="limites">
+              <h3>Limites conhecidos</h3>
+              <div class="nota">
+                <ul class="lista" style="gap:var(--espaco-2)">
+                  <li><strong>Sem SSO corporativo.</strong> O login é e-mail e senha com 2FA. SAML e OIDC não existem hoje.</li>
+                  <li><strong>Pós-quântico não é em tudo.</strong> Certificados, DTLS do WebRTC e o IPsec do overlay seguem clássicos.</li>
+                  <li><strong>Disco sem cifra automática.</strong> PostgreSQL e gravações pedem LUKS ou volumes cifrados no host.</li>
+                  <li><strong>16:9 e 9:16 ao mesmo tempo:</strong> gravar ou transmitir os dois formatos juntos ainda não está disponível.</li>
+                  <li><strong>Sem certificações publicadas</strong> pelo projeto.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ API ============ -->
+    <section class="secao" id="api" data-tema="espaco" aria-labelledby="h-api">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">API e MCP</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-api">API REST e MCP com as mesmas chaves.</h2>
+          <p class="intro">Chaves pessoais <code>impa_…</code> seguem a pessoa em todas as organizações dela. O header <code>X-Impa-Org</code> escolhe onde agir, e os escopos só restringem o papel.</p>
+          <div class="api__grade">
+            <div data-abas>
+              <div class="abas" role="tablist" aria-label="Exemplos de API" style="margin-bottom:var(--espaco-3)">
+                <button class="aba" role="tab" id="t-rest" aria-selected="true" aria-controls="p-rest">REST</button>
+                <button class="aba" role="tab" id="t-mcp" aria-selected="false" tabindex="-1" aria-controls="p-mcp">MCP</button>
+              </div>
+              <div class="codigo" id="p-rest" role="tabpanel" aria-labelledby="t-rest">
+                <div class="codigo__topo"><span>bash</span><button class="btn btn--contorno btn--pequeno" type="button" data-copiar="#c-rest">Copiar</button></div>
+<pre id="c-rest"><code><span class="c"># descobre a organização da chave</span>
+ORG=$(curl -s -H "Authorization: Bearer $KEY" \
+  https://meet.example/api/v1/me | jq -r '.orgs[0].id')
+
+<span class="c"># lista as salas dessa organização</span>
+curl -s -H "Authorization: Bearer $KEY" \
+  -H "X-Impa-Org: $ORG" \
+  https://meet.example/api/v1/rooms</code></pre>
+              </div>
+              <div class="codigo" id="p-mcp" role="tabpanel" aria-labelledby="t-mcp" hidden>
+                <div class="codigo__topo"><span>JSON-RPC 2.0 em POST /api/mcp</span><button class="btn btn--contorno btn--pequeno" type="button" data-copiar="#c-mcp">Copiar</button></div>
+<pre id="c-mcp"><code>curl -s https://meet.example/api/mcp \
+  -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0", "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "list_rooms",
+      "arguments": { "orgId": "'$ORG'" }
+    }
+  }'</code></pre>
+              </div>
+            </div>
+            <div>
+              <table class="spec">
+                <caption>Endpoints públicos</caption>
+                <tbody>
+                  <tr><th scope="row"><code>/api/v1/rooms</code></th><td>Listar, criar, ler, alterar e apagar salas</td></tr>
+                  <tr><th scope="row"><code>/api/v1/meetings</code></th><td>Listar e agendar reuniões</td></tr>
+                  <tr><th scope="row"><code>/api/v1/agents</code></th><td>Listar e criar agentes (escopo <code>agents.manage</code>)</td></tr>
+                  <tr><th scope="row"><code>/api/v1/knowledge-bases</code></th><td>Bases de conhecimento (escopo <code>knowledge.manage</code>)</td></tr>
+                  <tr><th scope="row"><code>/api/mcp</code></th><td>MCP em Streamable HTTP: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code></td></tr>
+                  <tr><th scope="row"><code>/developers</code></th><td>Playground Scalar, OpenAPI 3.1 em <code>/openapi.json</code> e <code>llms.txt</code> para agentes</td></tr>
+                </tbody>
+              </table>
+              <p style="margin-top:var(--espaco-4);color:var(--cor-ceu-300);font-size:var(--tipografia-tamanho-sm)">Ferramentas MCP:</p>
+              <div class="ferramentas" style="margin-top:var(--espaco-2)">
+                <code>list_orgs</code><code>list_rooms</code><code>create_room</code><code>list_meetings</code><code>schedule_meeting</code><code>list_agents</code><code>create_agent</code><code>list_knowledge_bases</code><code>create_knowledge_base</code>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ INSTALAÇÃO ============ -->
+    <section class="secao" id="instalar" data-tema="planta" aria-labelledby="h-inst">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Instalação</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-inst">Instale no seu servidor em cerca de 10 minutos.</h2>
+          <p class="intro">Três passos, em um servidor Linux com Docker Swarm. O guia completo cobre domínios próprios, e-mail, Google, atualização, backup e solução de problemas.</p>
+          <div class="instalar__grade">
+            <div>
+              <ol class="passos">
+                <li><strong>Crie os segredos</strong><span>No nó manager do Swarm, o script gera as chaves do LiveKit, a senha do banco e os tokens internos. Nenhum valor aparece na tela, e pode rodar de novo sem risco.</span></li>
+                <li><strong>Suba a stack</strong><span>Pelo Portainer (Stacks, Add stack, Repository) ou pela linha de comando.</span></li>
+                <li><strong>Crie a sua conta</strong><span>Ela cria a organização e o primeiro administrador. Depois, cadastre o LLM e o provedor de voz e crie os agentes.</span></li>
+              </ol>
+              <div class="requisitos">
+                <h3>Requisitos</h3>
+                <ul class="lista" style="font-size:var(--tipografia-tamanho-sm);color:var(--t-texto-suave)">
+                  <li>Servidor Linux com Docker Swarm: 4 vCPU e 8 GB de RAM para começar. Gravação, lives e tela da IA pedem mais.</li>
+                  <li>Traefik com Let's Encrypt em uma rede overlay externa.</li>
+                  <li>Dois registros DNS, por exemplo <code>meet.seudominio.com</code> e <code>livekit.seudominio.com</code>.</li>
+                  <li>Portas <code>80</code>, <code>443</code>, <code>7881/tcp</code> e <code>7882/udp</code> liberadas.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="pilha">
+              <div class="codigo">
+                <div class="codigo__topo"><span>Linha de comando</span><button class="btn btn--contorno btn--pequeno" type="button" data-copiar="#c-inst">Copiar</button></div>
+<pre id="c-inst"><code>git clone https://github.com/impa365/impameet.git
+cd impameet
+bash deploy/scripts/prepare.sh
+
+cp deploy/.env.example deploy/.env  <span class="c"># preencha os 3 campos</span>
+bash deploy/scripts/deploy.sh</code></pre>
+              </div>
+              <table class="spec">
+                <caption>Pelo Portainer</caption>
+                <tbody>
+                  <tr><th scope="row">Repository URL</th><td><code>https://github.com/impa365/impameet</code></td></tr>
+                  <tr><th scope="row">Compose path</th><td><code>deploy/stack.yml</code></td></tr>
+                  <tr><th scope="row">Variáveis</th><td><code>PLATFORM_HOST</code>, <code>LIVEKIT_HOST</code>, <code>SERVER_PUBLIC_IP</code></td></tr>
+                  <tr><th scope="row">Nome da stack</th><td><code>impameet</code></td></tr>
+                </tbody>
+              </table>
+              <a class="btn btn--primario" style="justify-self:start" href="https://github.com/impa365/impameet/blob/main/docs/deploy.md" target="_blank" rel="noopener noreferrer">Abrir o guia completo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SERVIÇOS ============ -->
+    <section class="secao" id="servicos" data-tema="espaco" aria-labelledby="h-serv">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Serviços</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-serv">Prefere que a IMPA 365 cuide de tudo?</h2>
+          <p class="intro">Os serviços profissionais são opcionais e separados do produto gratuito. Conte o seu cenário e a proposta sai da conversa.</p>
+          <div class="servicos__topo">
+            <a class="btn btn--primario btn--lg btn--email" data-contato="Olá! Quero conversar sobre os serviços do IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20servi%C3%A7os&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20os%20servi%C3%A7os%20do%20IMPA%20Meet.">
+              <svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Falar com a IMPA 365
+            </a>
+            <span data-so-whats hidden style="color:var(--cor-ceu-300);font-size:var(--tipografia-tamanho-sm)">Atendimento comercial pelo WhatsApp da IMPA 365.</span>
+            <span data-so-email style="color:var(--cor-ceu-300);font-size:var(--tipografia-tamanho-sm)">Atendimento comercial por e-mail: contato@impa365.com.</span>
+          </div>
+
+          <div role="list">
+            <div class="servico" role="listitem"><h3>Instalação</h3><p>Colocamos a stack no ar no seu servidor: Swarm, Traefik, DNS, segredos e a primeira organização.</p><a class="btn btn--contorno btn--pequeno btn--email" data-contato="Olá! Quero contratar a instalação do IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20instala%C3%A7%C3%A3o&amp;body=Ol%C3%A1!%20Quero%20contratar%20a%20instala%C3%A7%C3%A3o%20do%20IMPA%20Meet."><svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar<span class="sr"> sobre instalação</span></a></div>
+            <div class="servico" role="listitem"><h3>Configuração</h3><p>Provedores de IA e de voz, agentes, salas, marca, domínio próprio, e-mail e gravação em nuvem, prontos para o seu time usar.</p><a class="btn btn--contorno btn--pequeno btn--email" data-contato="Olá! Quero contratar a configuração do IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20configura%C3%A7%C3%A3o&amp;body=Ol%C3%A1!%20Quero%20contratar%20a%20configura%C3%A7%C3%A3o%20do%20IMPA%20Meet."><svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar<span class="sr"> sobre configuração</span></a></div>
+            <div class="servico" role="listitem"><h3>Suporte técnico</h3><p>Diagnóstico e correção de problemas na sua instalação, com quem conhece o código por dentro.</p><a class="btn btn--contorno btn--pequeno btn--email" data-contato="Olá! Preciso de suporte técnico para o IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20suporte&amp;body=Ol%C3%A1!%20Preciso%20de%20suporte%20t%C3%A9cnico%20para%20o%20IMPA%20Meet."><svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar<span class="sr"> sobre suporte</span></a></div>
+            <div class="servico" role="listitem"><h3>Manutenção</h3><p>Rotina de backup cifrado e conferência da instalação com o checklist de segurança do projeto.</p><a class="btn btn--contorno btn--pequeno btn--email" data-contato="Olá! Quero conversar sobre manutenção do IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20manuten%C3%A7%C3%A3o&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20manuten%C3%A7%C3%A3o%20do%20IMPA%20Meet."><svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar<span class="sr"> sobre manutenção</span></a></div>
+            <div class="servico" role="listitem"><h3>Atualizações</h3><p>Subida de nova versão com backup prévio do PostgreSQL e dos segredos, e conferência das migrations.</p><a class="btn btn--contorno btn--pequeno btn--email" data-contato="Olá! Quero conversar sobre atualizações do IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20atualiza%C3%A7%C3%B5es&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20atualiza%C3%A7%C3%B5es%20do%20IMPA%20Meet."><svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar<span class="sr"> sobre atualizações</span></a></div>
+            <div class="servico" role="listitem"><h3>Personalizações</h3><p>Marca, domínios, fluxos e ajustes sob medida para a sua operação.</p><a class="btn btn--contorno btn--pequeno btn--email" data-contato="Olá! Quero conversar sobre personalizações do IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20personaliza%C3%A7%C3%B5es&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20personaliza%C3%A7%C3%B5es%20do%20IMPA%20Meet."><svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar<span class="sr"> sobre personalizações</span></a></div>
+            <div class="servico" role="listitem"><h3>Integrações empresariais</h3><p>API e MCP ligando o IMPA Meet aos sistemas da sua empresa, como CRM, automações e outras ferramentas internas.</p><a class="btn btn--contorno btn--pequeno btn--email" data-contato="Olá! Quero conversar sobre integrações empresariais com o IMPA Meet." href="mailto:contato@impa365.com?subject=IMPA%20Meet%3A%20integra%C3%A7%C3%B5es&amp;body=Ol%C3%A1!%20Quero%20conversar%20sobre%20integra%C3%A7%C3%B5es%20empresariais%20com%20o%20IMPA%20Meet."><svg aria-hidden="true" data-icone="mail"><use href="#i-mail"/></svg><svg aria-hidden="true" data-icone="whats" hidden><use href="#i-whats"/></svg>Conversar<span class="sr"> sobre integrações</span></a></div>
+          </div>
+
+          <div class="servicos__rodape">
+            <div class="nota"><strong>Atendimento comercial.</strong> Instalação, suporte e manutenção contratados passam pelos botões desta página, direto com a IMPA 365.</div>
+            <div class="nota"><strong>Comunidade.</strong> O grupo aberto de WhatsApp é para dúvidas entre usuários. Ele não é canal de contratação nem de suporte pago.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMUNIDADE ============ -->
+    <section class="secao secao--compacta" id="comunidade" data-tema="planta" aria-labelledby="h-com">
+      <div class="secao__in">
+        <div class="trilho" aria-hidden="true"><div class="trilho__in"><svg class="trilho__glifo"><use href="#i-marca"/></svg><span class="trilho__nome">Comunidade</span></div></div>
+        <div class="corpo">
+          <div class="regua" aria-hidden="true"><i></i></div>
+          <h2 id="h-com">Participe do projeto aberto.</h2>
+          <div class="comunidade__grade" style="margin-top:var(--espaco-6)">
+            <div><h3>GitHub</h3><p>Código, issues, pull requests e documentação. Falhas de segurança seguem o SECURITY.md, nunca uma issue pública.</p><a class="btn btn--contorno" href="https://github.com/impa365/impameet" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-github"/></svg>Abrir o repositório</a></div>
+            <div><h3>Docker Hub</h3><p>Imagens <code>impameet-platform</code>, <code>impameet-agent</code> e <code>impameet-screen</code>, publicadas com o número de cada versão e como <code>latest</code>.</p><a class="btn btn--contorno" href="https://hub.docker.com/r/impa365/impameet-platform" target="_blank" rel="noopener noreferrer">Ver as imagens</a></div>
+            <div><h3>Grupo da comunidade</h3><p>Dúvidas, novidades e troca de experiência entre quem usa o IMPA Meet. Não é atendimento comercial.</p><a class="btn btn--contorno" href="https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-whats"/></svg>Entrar no grupo</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape" data-tema="espaco">
+    <div class="rodape__in">
+      <div>
+        <a class="marca" href="#topo"><svg class="marca__glifo" aria-hidden="true"><use href="#i-marca"/></svg><span class="marca__nome">IMPA<b>365</b></span><span class="marca__produto"><i class="marca__satelite" aria-hidden="true"></i>Meet</span></a>
+        <p style="margin-top:var(--espaco-4);color:var(--cor-ceu-300);font-size:var(--tipografia-tamanho-sm);max-width:34ch">Videoconferência com agentes de IA, open source e na sua infraestrutura. Criado e mantido pela IMPA 365.</p>
+      </div>
+      <div><h2>Produto</h2><ul><li><a href="#agentes">Agentes de IA</a></li><li><a href="#estudio">Estúdio</a></li><li><a href="#empresa">Para empresas</a></li><li><a href="#seguranca">Segurança</a></li><li><a href="#api">API e MCP</a></li></ul></div>
+      <div><h2>Código aberto</h2><ul><li><a href="https://github.com/impa365/impameet" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://hub.docker.com/r/impa365/impameet-platform" target="_blank" rel="noopener noreferrer">Docker Hub</a></li><li><a href="https://github.com/impa365/impameet/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licença Apache 2.0</a></li><li><a href="https://github.com/impa365/impameet/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Política de segurança</a></li></ul></div>
+      <div><h2>IMPA 365</h2><ul><li><a href="https://impa365.com" target="_blank" rel="noopener noreferrer">impa365.com</a></li><li><a href="#servicos">Serviços profissionais</a></li><li><a href="mailto:contato@impa365.com">contato@impa365.com</a></li><li><a href="https://chat.whatsapp.com/JflFODljPTN8FQYfknnEgM" target="_blank" rel="noopener noreferrer">Grupo da comunidade</a></li></ul></div>
+    </div>
+    <div class="rodape__legal">
+      <p>© 2026 IMPA 365. O código do IMPA Meet é distribuído sob a licença Apache 2.0, com a atribuição exigida no arquivo NOTICE.</p>
+      <p>Os nomes “Impa 365”, “IMPA365” e “IMPA Meet” e os seus logos não fazem parte da licença: um produto derivado precisa ter outro nome.</p>
+    </div>
+  </footer>
+
+  <a class="btn btn--whats btn--lg flutuante" id="flutuante" data-contato="Olá! Vim pelo site do IMPA Meet." href="mailto:contato@impa365.com" hidden aria-label="Falar com a IMPA 365 no WhatsApp">
+    <svg aria-hidden="true" data-icone="whats"><use href="#i-whats"/></svg>WhatsApp
+  </a>
+
+  <script src="assets/js/config.js" defer></script>
+  <script src="assets/js/orbit.js" defer></script>
+  <script src="assets/js/demo.js" defer></script>
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>

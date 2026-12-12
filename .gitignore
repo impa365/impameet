@@ -95,3 +95,7 @@ desktop.ini
 .vscode/
 *.swp
 *~
+
+# Saídas locais da validação do site
+/site/tools/out/
+__pycache__/

@@ -1,0 +1,135 @@
+/* IMPA 365 Orbital Systems | componentes reutilizáveis. Prefixo semântico em português. */
+
+/* ---------- Marca ---------- */
+.marca { display: inline-flex; align-items: center; gap: var(--espaco-3); text-decoration: none; color: var(--t-texto); }
+.marca__glifo { width: 2rem; height: 2rem; color: var(--cor-marca-ciano); flex: none; }
+[data-tema="planta"] .marca__glifo { color: var(--cor-marca-profundo); }
+.marca__nome { font-family: var(--tipografia-familia-marca); font-weight: 700; font-size: 1.05rem; letter-spacing: 0.04em; }
+.marca__nome b { color: var(--cor-marca-ciano); font-weight: 700; }
+[data-tema="planta"] .marca__nome b { color: var(--cor-marca-profundo); }
+.marca__produto {
+  font-size: var(--tipografia-tamanho-sm); font-weight: var(--tipografia-peso-medio);
+  color: var(--t-texto-suave); padding-left: var(--espaco-3);
+  border-left: var(--borda-linha) solid var(--t-linha);
+  display: inline-flex; align-items: center; gap: var(--espaco-2);
+}
+.marca__satelite { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--cor-marca-turquesa); }
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-2);
+  min-height: 2.75rem; padding: 0.6rem 1.15rem;
+  border: var(--borda-linha) solid transparent; border-radius: var(--borda-raio-1);
+  font-family: inherit; font-size: var(--tipografia-tamanho-sm); font-weight: var(--tipografia-peso-forte);
+  line-height: 1.1; text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: transform var(--movimento-duracao-rapida) var(--movimento-curva-padrao),
+              background-color var(--movimento-duracao-rapida), border-color var(--movimento-duracao-rapida), color var(--movimento-duracao-rapida);
+}
+.btn svg { width: 1.1rem; height: 1.1rem; flex: none; }
+.btn:hover { transform: translateY(-1px); text-decoration: none; }
+.btn:active { transform: translateY(0); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn--lg { min-height: 3.25rem; padding: 0.8rem 1.5rem; font-size: var(--tipografia-tamanho-md); }
+.btn--primario { background: var(--t-acao); color: var(--t-acao-texto); }
+.btn--primario:hover { background: color-mix(in srgb, var(--t-acao) 86%, white); }
+[data-tema="planta"] .btn--primario:hover { background: color-mix(in srgb, var(--t-acao) 80%, var(--cor-marca-eletrico)); }
+.btn--contorno { border-color: var(--t-linha); color: var(--t-texto); background: transparent; }
+.btn--contorno:hover { border-color: var(--t-texto-suave); background: color-mix(in srgb, var(--t-texto) 6%, transparent); }
+.btn--whats { background: var(--cor-estado-canal-whatsapp); color: #04230f; }
+.btn--whats:hover { background: color-mix(in srgb, var(--cor-estado-canal-whatsapp) 88%, white); }
+/* .btn--email é só o estado "contato por e-mail" (sem WhatsApp configurado): o JS troca por .btn--whats. */
+.btn--pequeno { min-height: 2.25rem; padding: 0.4rem 0.8rem; font-size: var(--tipografia-tamanho-xs); }
+
+/* ---------- Glifos de identidade ---------- */
+.glifo-pessoa, .glifo-agente { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; flex: none; }
+.glifo-pessoa { color: var(--t-pessoa); }
+.glifo-agente { color: var(--t-agente); }
+
+/* ---------- Régua ≠ : duas linhas cruzadas por uma diagonal ---------- */
+.regua { position: relative; height: 1.1rem; margin-bottom: var(--espaco-6); }
+.regua::before, .regua::after { content: ""; position: absolute; left: 0; right: 0; height: var(--borda-linha); background: var(--t-linha); }
+.regua::before { top: 0.3rem; }
+.regua::after { top: 0.8rem; }
+.regua > i {
+  position: absolute; left: 0.5rem; top: -0.15rem; width: var(--borda-linha); height: 1.6rem;
+  background: var(--t-acao); transform: rotate(40deg); transform-origin: center;
+}
+[data-tema="planta"] .regua > i { background: var(--cor-marca-profundo); }
+
+/* ---------- Etiqueta (estado, nunca decoração) ---------- */
+.etiqueta {
+  display: inline-flex; align-items: center; gap: var(--espaco-2);
+  padding: 0.2rem 0.55rem; border: var(--borda-linha) solid var(--t-linha); border-radius: var(--borda-raio-1);
+  font-size: var(--tipografia-tamanho-xs); font-weight: var(--tipografia-peso-medio); color: var(--t-texto-suave); background: transparent;
+}
+.etiqueta--real { color: var(--t-agente); border-color: color-mix(in srgb, var(--t-agente) 55%, transparent); }
+.etiqueta--sim { color: var(--cor-estado-aviso); border-color: color-mix(in srgb, var(--cor-estado-aviso) 55%, transparent); }
+[data-tema="planta"] .etiqueta--sim { color: #8a5a00; border-color: #b9851f; }
+
+/* ---------- Lista com marcador de diagonal ---------- */
+.lista { list-style: none; display: grid; gap: var(--espaco-3); }
+.lista li { position: relative; padding-left: 1.6rem; max-width: var(--grade-leitura); }
+.lista li::before {
+  content: ""; position: absolute; left: 0.2rem; top: 0.55em; width: 0.85rem; height: 2px;
+  background: var(--t-acao); transform: rotate(-40deg); transform-origin: left center;
+}
+[data-tema="planta"] .lista li::before { background: var(--cor-marca-profundo); }
+
+/* ---------- Painel e moldura de janela (capturas reais) ---------- */
+.painel { background: var(--t-superficie); border: var(--borda-linha) solid var(--t-linha); border-radius: var(--borda-raio-2); }
+.janela { margin: 0; border: var(--borda-linha) solid var(--t-linha); border-radius: var(--borda-raio-2); overflow: hidden; background: var(--t-superficie); }
+.janela__barra { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); padding: var(--espaco-2) var(--espaco-4); border-bottom: var(--borda-linha) solid var(--t-linha); font-size: var(--tipografia-tamanho-xs); color: var(--t-texto-suave); }
+.janela img { width: 100%; height: auto; display: block; }
+.janela figcaption { padding: var(--espaco-3) var(--espaco-4); border-top: var(--borda-linha) solid var(--t-linha); font-size: var(--tipografia-tamanho-xs); color: var(--t-texto-suave); }
+
+/* ---------- Tabela de especificação ---------- */
+.spec { width: 100%; border-collapse: collapse; font-size: var(--tipografia-tamanho-sm); }
+.spec caption { text-align: left; padding-bottom: var(--espaco-3); font-weight: var(--tipografia-peso-forte); color: var(--t-texto-suave); font-size: var(--tipografia-tamanho-xs); }
+.spec th, .spec td { text-align: left; vertical-align: top; padding: 0.85rem 1rem 0.85rem 0; border-top: var(--borda-linha) solid var(--t-linha); overflow-wrap: break-word; }
+.spec code { overflow-wrap: anywhere; }
+.spec thead th { color: var(--t-texto-tenue); font-weight: var(--tipografia-peso-medio); font-size: var(--tipografia-tamanho-xs); border-top: 0; padding-top: 0; }
+.spec tbody th { width: 10rem; font-weight: var(--tipografia-peso-forte); color: var(--t-texto); }
+.spec td { color: var(--t-texto-suave); }
+.spec--3 tbody th { width: 9.5rem; }
+.spec--3 thead th:last-child, .spec--3 tbody td:last-child { width: 15rem; }
+/* Celular: a tabela de três colunas vira linhas empilhadas, cada valor com o seu rótulo. */
+@media (max-width: 760px) {
+  .spec--3 thead { display: none; }
+  .spec--3 caption { display: block; }
+  .spec--3, .spec--3 tbody, .spec--3 tr, .spec--3 th, .spec--3 td { display: block; width: auto !important; }
+  .spec--3 tr { padding: var(--espaco-3) 0; border-top: var(--borda-linha) solid var(--t-linha); }
+  .spec--3 tbody th, .spec--3 td { border: 0 !important; padding: 0.1rem 0; }
+  .spec--3 tbody th { font-size: var(--tipografia-tamanho-md); margin-bottom: 0.2rem; }
+  .spec--3 td::before { content: attr(data-rotulo); display: block; font-size: var(--tipografia-tamanho-xs); color: var(--t-texto-tenue); margin-top: var(--espaco-2); }
+}
+.spec tbody tr:last-child th, .spec tbody tr:last-child td { border-bottom: var(--borda-linha) solid var(--t-linha); }
+.spec code { color: var(--t-texto); font-size: 0.88em; }
+.spec .sim { color: var(--t-agente); font-weight: var(--tipografia-peso-forte); }
+.spec .nao { color: var(--t-texto-tenue); }
+
+/* ---------- Código ---------- */
+.codigo { position: relative; border: var(--borda-linha) solid var(--t-linha); border-radius: var(--borda-raio-2); background: var(--cor-abismo-950); color: #d3e4ff; overflow: hidden; }
+.codigo { min-width: 0; }
+.codigo .btn--contorno { color: var(--cor-ceu-50); border-color: var(--cor-abismo-600); }
+.codigo .btn--contorno:hover { border-color: var(--cor-ceu-300); background: color-mix(in srgb, var(--cor-ceu-50) 8%, transparent); }
+.codigo__topo { display: flex; align-items: center; justify-content: space-between; padding: var(--espaco-2) var(--espaco-3) var(--espaco-2) var(--espaco-4); border-bottom: var(--borda-linha) solid var(--cor-abismo-700); font-size: var(--tipografia-tamanho-xs); color: var(--cor-ceu-300); }
+.codigo pre { margin: 0; padding: var(--espaco-4); overflow-x: auto; font-size: 0.86rem; line-height: 1.75; tab-size: 2; }
+.codigo .c { color: #6f86aa; }
+.codigo .k { color: #2dd4bf; }
+.codigo .s { color: #7fc0ff; }
+.codigo .p { color: #ffd479; }
+
+/* ---------- Nota ---------- */
+.nota { padding: var(--espaco-4); border-left: 3px solid var(--t-acao); background: color-mix(in srgb, var(--t-texto) 5%, transparent); font-size: var(--tipografia-tamanho-sm); color: var(--t-texto-suave); border-radius: 0 var(--borda-raio-1) var(--borda-raio-1) 0; }
+[data-tema="planta"] .nota { border-left-color: var(--cor-marca-profundo); }
+.nota strong { color: var(--t-texto); }
+
+/* ---------- Abas ---------- */
+.abas { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
+.aba {
+  appearance: none; background: transparent; border: var(--borda-linha) solid var(--t-linha); border-radius: var(--borda-raio-1);
+  padding: 0.55rem 0.95rem; font-size: var(--tipografia-tamanho-sm); font-weight: var(--tipografia-peso-medio); color: var(--t-texto-suave); cursor: pointer;
+  transition: border-color var(--movimento-duracao-rapida), color var(--movimento-duracao-rapida), background-color var(--movimento-duracao-rapida);
+}
+.aba:hover { color: var(--t-texto); border-color: var(--t-texto-suave); }
+.aba[aria-selected="true"] { color: var(--t-acao-texto); background: var(--t-acao); border-color: var(--t-acao); font-weight: var(--tipografia-peso-forte); }

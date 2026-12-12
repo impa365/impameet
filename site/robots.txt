@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# Domínio ainda não definido: rode `python site/tools/set_domain.py https://seu-dominio` para incluir o Sitemap.
