@@ -97,7 +97,8 @@ def main() -> int:
             ctx = browser.new_context(viewport={"width": w, "height": h}, user_agent=UA)
             page = ctx.new_page()
             erros: list[str] = []
-            page.on("console", lambda m, e=erros: e.append(f"{m.type}: {m.text}") if m.type in ("error", "warning") else None)
+            # "GL Driver Message" é aviso de desempenho do driver gráfico do Chromium sem GPU (captura de tela), não da página
+            page.on("console", lambda m, e=erros: e.append(f"{m.type}: {m.text}") if m.type in ("error", "warning") and "GL Driver Message" not in m.text else None)
             page.on("pageerror", lambda e_, e=erros: e.append(f"pageerror: {e_}"))
             page.on("requestfailed", lambda r, e=erros: e.append(f"requestfailed: {r.url}"))
             page.goto(BASE, wait_until="networkidle")
@@ -113,6 +114,8 @@ def main() -> int:
             page.screenshot(path=str(OUT / f"{nome}-pagina.png"), full_page=True)
             if erros:
                 falha(f"{nome}: console/rede: {erros}")
+            if not page.evaluate("document.documentElement.classList.contains('com-webgl')"):
+                falha(f"{nome}: cena 3D não iniciou")
             sw = page.evaluate("document.documentElement.scrollWidth")
             if sw > w:
                 falha(f"{nome}: overflow horizontal ({sw}px > {w}px)")
@@ -130,7 +133,7 @@ def main() -> int:
         fontes = page.evaluate("""async () => { await document.fonts.ready; return [...document.fonts].map(f => f.family + ' ' + f.weight + ' ' + f.status); }""")
         carregadas = [f for f in fontes if f.endswith("loaded")]
         relatorio["fontes_carregadas"] = carregadas
-        for esperado in ("Space Grotesk 700", "Space Grotesk 400", "Orbitron 700"):
+        for esperado in ("Space Grotesk 700", "Space Grotesk 400", "Orbitron 700", "Orbitron 900"):
             if not any(esperado in f for f in carregadas):
                 falha(f"fonte não carregou: {esperado}")
 
@@ -208,7 +211,7 @@ def main() -> int:
             falha(f"setas não navegam entre abas (foco em {sel})")
 
         # abas de API
-        page.locator("#api").scroll_into_view_if_needed()
+        page.locator("#comunicacao").scroll_into_view_if_needed()
         page.click("#t-mcp")
         if page.evaluate("document.getElementById('p-mcp').hidden"):
             falha("aba MCP não abriu")
@@ -228,7 +231,7 @@ def main() -> int:
             falha(f"elementos focáveis sem indicador de foco: {sem_foco[:5]}")
         page.goto(BASE, wait_until="networkidle")
         page.keyboard.press("Tab")  # ativa a modalidade de teclado para o :focus-visible
-        page.locator(".heroi__acoes .btn--primario").focus()
+        page.locator(".heroi .heroi__acoes .btn--principal").focus()
         page.wait_for_timeout(1500)
         page.screenshot(path=str(OUT / "desktop-foco.png"), clip={"x": 150, "y": 620, "width": 640, "height": 120})
 
@@ -316,7 +319,7 @@ def main() -> int:
         if page.get_attribute("#menuBtn", "aria-expanded") != "true" or not page.is_visible("#nav"):
             falha("menu móvel não abriu")
         page.screenshot(path=str(OUT / "mobile-menu.png"))
-        page.click("#nav a[href='#api']")
+        page.click("#nav a[href='#comunicacao']")
         if page.is_visible("#nav"):
             falha("menu móvel não fechou ao navegar")
         ctx.close()

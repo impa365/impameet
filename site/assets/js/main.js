@@ -57,6 +57,42 @@
     });
   });
 
+  /* Data estelar: ano + dia do ano (como nos sites da IMPA) */
+  var de = document.getElementById("dataEstelar");
+  if (de) {
+    var hoje = new Date(), ini = new Date(hoje.getFullYear(), 0, 0);
+    de.textContent = hoje.getFullYear() + "." + String(Math.floor((hoje - ini) / 864e5)).padStart(3, "0");
+  }
+
+  /* Cabeçalho ganha vidro ao rolar */
+  var topo = document.getElementById("topo");
+  function marcarTopo() { if (topo) topo.classList.toggle("rolou", window.scrollY > 40); }
+  window.addEventListener("scroll", marcarTopo, { passive: true });
+  marcarTopo();
+
+  /* Revelação das seções */
+  var revelar = document.querySelectorAll(".revelar");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visivel"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    revelar.forEach(function (el) { io.observe(el); });
+  } else {
+    revelar.forEach(function (el) { el.classList.add("visivel"); });
+  }
+
+  /* Diário de bordo do herói: acompanha a passagem de vez da cena 3D */
+  var SVG = { pessoa: '<svg class="glifo glifo--pessoa" aria-hidden="true"><use href="#i-pessoa"/></svg>', agente: '<svg class="glifo glifo--agente" aria-hidden="true"><use href="#i-agente"/></svg>' };
+  var tDe = document.getElementById("turnoDe"), tPara = document.getElementById("turnoPara");
+  var tFala = document.getElementById("turnoFala"), tRegra = document.getElementById("turnoRegra");
+  window.addEventListener("impa:turno", function (e) {
+    var d = e.detail; if (!d || !tDe) return;
+    tDe.innerHTML = SVG[d.tipoDe] + d.falando;
+    tPara.innerHTML = SVG[d.tipoAlvo] + d.alvo;
+    tFala.textContent = "“" + d.fala + "”";
+    tRegra.textContent = d.regra;
+  });
+
   /* Abas dos exemplos de código (padrão WAI-ARIA tabs, com setas) */
   document.querySelectorAll("[data-abas]").forEach(function (grupo) {
     var abas = Array.prototype.slice.call(grupo.querySelectorAll("[role=tab]"));

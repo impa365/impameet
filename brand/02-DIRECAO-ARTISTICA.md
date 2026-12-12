@@ -1,91 +1,77 @@
-# 02. Direção artística: IMPA Orbital Systems
+# 02. Direção artística: IMPA 365 Orbital Systems (v0.2)
+
+> A v0.1 ("instrumentação de bordo", contida, com seções claras em "Planta") foi **reprovada pelo dono**:
+> não parecia IMPA. A v0.2 parte dos sites que a própria IMPA 365 já publica e leva essa linguagem ao limite.
 
 ## A ideia em uma frase
 
-**Instrumentação de bordo.** O site se comporta como o painel de uma nave bem projetada: precisão,
-legibilidade e dados reais. O espaço é a **linguagem de engenharia** (órbitas, telemetria, coordenadas,
-canais, tripulação), não cenário.
+**Embarque numa estação orbital.** O visitante decola em warp, chega à órbita de um planeta e encontra a
+"sala" do IMPA Meet: pessoas e agentes de IA girando em anéis e passando a vez. O resto do site é a
+estação: painéis de vidro flutuando sobre o espaço, com o vocabulário de bordo da IMPA.
 
-## Por que isto é da IMPA 365 e não de qualquer SaaS
+## De onde vem (estilo real da IMPA 365, observado em 2026-12)
 
-1. **O símbolo ≠ é a gramática do layout.** Três traços: duas horizontais e uma diagonal que as cruza. Eles
-   viram trilho lateral, régua de seção, marcador de lista e animação de entrada. O olho reconhece a marca
-   antes de ler o logotipo.
-2. **Pessoas e agentes têm identidade visual própria em todo o Universo IMPA.**
-   Pessoa = círculo cheio, azul `#4DA3FF`. Agente de IA = anel com a diagonal ≠, turquesa `#2DD4BF`.
-   Forma **e** cor, nunca só cor.
-3. **Dois ambientes, como um centro de controle:** *Espaço* (escuro, onde o produto acontece) e *Planta*
-   (claro, folha técnica quadriculada, onde se lê e se verifica). A alternância organiza o conteúdo: tudo o
-   que é demonstração fica em Espaço; tudo o que é especificação e prova fica em Planta.
-4. **Vocabulário de bordo, já presente nos sites temáticos da IMPA**: "trilho", "instrumento", "telemetria",
-   "bordo", "tripulação". Vira a micro-copy de interface.
-5. **Honestidade como estética.** Cada diagrama diz o que é: "simulação" ou "captura real". Um painel de
-   "Limites conhecidos" fica no corpo da página.
-
-## O que NÃO fazemos (e por quê)
-
-| Tentação genérica | Decisão |
+| Site | O que tomamos |
 | --- | --- |
-| Campo de estrelas, planetas, nebulosas | Nenhum. Só **órbitas desenhadas como diagrama técnico** (linhas de 1 px, ticks de 15°, rótulos) |
-| Gradiente azul-roxo e brilho neon | Cores chapadas; **uma** luz por tela (o nó ativo do instrumento) |
-| Cartões idênticos arredondados com sombra cinza | Painéis com raios hierárquicos (0, 4, 10 px), bordas finas e **tabelas** quando a informação é tabular |
-| Eyebrow em caixa alta sobre todo título | Nenhum. Contexto vem do trilho lateral |
-| Palavra de destaque colorida no título | Títulos monocromáticos; o destaque vem de peso e posição |
-| Números de métrica gigantes | Nenhum número sem fonte. Fatos aparecem em linhas de especificação |
-| Mural de logos de clientes | Substituído por **prova técnica**: licença, repositório, imagens no Docker Hub, regras verificáveis |
-| Scroll suave sequestrado, parallax, reveal em todo bloco | **Um** momento orquestrado (carga do hero) + indicador de leitura via CSS |
+| impa365.com | Orbitron nos títulos, gradiente **ciano → violeta** em palavra-chave e botão, fundo quase preto com estrelas e brilhos borrados, selos em fonte mono |
+| impa365.com/nave | Portal orbital brilhante, título em gradiente, barra de status mono ("Núcleo online") |
+| AutomaTeens v1 e v2 | Cockpit, planeta com atmosfera, rótulos de HUD ("01 · MISSÃO"), "Data estelar", "Computador de bordo" |
 
-## Revisão do plano contra os padrões genéricos
+Não copiamos layout nem imagem de nenhum deles: a cena 3D, o roteiro e os componentes são próprios do IMPA Meet.
 
-Primeira versão do conceito (rascunho): fundo escuro, estrelas, acento ciano, cartões. **Reprovada**:
-era exatamente o "SaaS escuro com gradiente azul". Revisões feitas:
+## Pilares
 
-- Tema **claro** técnico (Planta) como metade do site, para não ser "mais um dark mode".
-- Tipografia da marca preservada (Orbitron **só** no logotipo; Space Grotesk em tudo), mono apenas para
-  código real, rotas e comandos, nunca como etiqueta decorativa.
-- Herói é um **instrumento interativo** com dado verdadeiro, não uma ilustração.
-- Layout assimétrico com **trilho lateral de 56 px** que carrega o ≠ em toda a página.
+1. **Espaço vivo, não papel de parede.** Cena WebGL (Three.js) fixa atrás da página: decolagem em warp,
+   estrelas que cintilam, nebulosas, planeta com cidades no lado noturno e atmosfera ciano/violeta.
+   A câmera reage à rolagem e ao mouse.
+2. **A sala é o produto.** Os anéis orbitais mostram o comportamento real documentado em `docs/agents.md`:
+   quem fala, para quem passa a vez e a regra do produto por trás. O "Diário de bordo" ao lado narra a mesma
+   cena em texto (acessível a leitor de tela) e leva a etiqueta **Ilustração**.
+3. **Pessoas × agentes, em forma e cor.** Pessoa = esfera/círculo cheio, azul `#4DA3FF`.
+   Agente de IA = anel cortado pela diagonal do **≠**, turquesa `#2DD4BF` (segundo agente: violeta `#A78BFA`).
+4. **Assinatura IMPA:** Orbitron 900 no título, gradiente ciano → violeta em uma palavra por título,
+   botão principal em gradiente, rótulos de HUD em JetBrains Mono com colchete de canto e numeração (`01 · TRIPULAÇÃO DE IA`).
+5. **Vocabulário de bordo** vira a navegação: Tripulação, Computador de bordo, Estúdio, Frota, Escudos,
+   Canal de comunicação, Sequência de decolagem, Missões (serviços).
+6. **Honestidade continua sendo estética:** etiquetas "Captura real", "Simulação", "Ilustração", "Exemplo"
+   e o painel de "Limites conhecidos". Nenhum número, cliente ou selo inventado.
 
-## Paleta (4 a 6 valores com papel)
+## Limites que mantêm o exagero legível
 
-| Nome | Hex | Papel |
+| Risco | Regra |
+| --- | --- |
+| Texto sobre o planeta brilhante | Conteúdo denso só em painéis de vidro (72% de opacidade + desfoque); texto solto tem sombra escura; a atmosfera e a sala recolhem depois do herói |
+| Gradiente em tudo | Uma palavra por título e o botão principal. O resto é ciano **ou** violeta chapado |
+| Peso da cena 3D | Three.js servido localmente (sem CDN), pausa quando a aba some, menos estrelas no celular, `pixelRatio` limitado |
+| Enjoo/acessibilidade | `prefers-reduced-motion`: sem decolagem, sem órbita, um quadro estático; sem WebGL: fundo em gradiente |
+| Contraste | Todos os pares medidos em `brand/contraste.py` contra a superfície mais clara (pior caso) |
+
+## Paleta (papéis)
+
+| Token | Valor | Papel |
 | --- | --- | --- |
-| Abismo | `#061021` | Fundo do tema Espaço |
-| Azul IMPA | `#4DA3FF` | **Pessoas**, links no escuro |
-| Ciano IMPA | `#06B6D4` | **Ação** (botão primário), foco |
-| Turquesa | `#2DD4BF` | **Agentes de IA** |
-| Planta | `#F3F7FC` | Fundo do tema claro |
-| Tinta | `#0A1A33` | Texto no tema claro |
-
-Azul elétrico `#1F6BFF` e azul profundo `#1450C8` são auxiliares (estados e texto sobre claro, com
-contraste AA).
+| `cor.espaco.990` | `#02030A` | Vácuo: fundo e cena 3D |
+| `cor.luz.50 / 300 / 500` | `#EEF4FF` / `#AAB8D8` / `#8A9AC0` | Texto principal, secundário, HUD |
+| `cor.marca.ciano-claro` | `#22D3EE` | Brilho, links, HUD, início do gradiente |
+| `cor.marca.violeta` | `#8B5CF6` | Fim do gradiente IMPA |
+| `cor.marca.azul` | `#4DA3FF` | Pessoas |
+| `cor.marca.turquesa` | `#2DD4BF` | Agentes de IA |
+| `cor.estado.aviso` | `#FBBF24` | Etiquetas de simulação/ilustração |
+| `gradiente.impa` | `#22D3EE → #8B5CF6` | Assinatura |
 
 ## Tipografia
 
-| Papel | Família | Observação |
-| --- | --- | --- |
-| Logotipo | Orbitron 700 | Só "IMPA365", mantendo o traço da marca |
-| Títulos e texto | Space Grotesk 400/500/700 | Já usada no site institucional; peso 700 com tracking negativo nos títulos |
-| Código | JetBrains Mono 400/500 | Somente conteúdo técnico real |
+- **Orbitron** 500/700/900: logotipo, títulos, números de contagem.
+- **Space Grotesk** 400/500/700: texto corrido e botões.
+- **JetBrains Mono** 400/500: HUD, navegação, código, telemetria.
+Todas com licença SIL OFL, servidas pelo próprio site.
 
-Escala: 13 / 15 / 17 / 20 / 26 / fluida 2xl / 3xl / 4xl. Linhas de texto até 66 caracteres.
+## Movimento
 
-## Composição
-
-- **Trilho** (56 px, esquerda): carrega o ≠ e a identificação da seção. Em mobile vira uma faixa superior.
-- **Contentor** de 1200 px, grade de 12 colunas, calha de 24 px.
-- Alinhamento à **esquerda**. Centralizar só em CTA final isolado.
-- Densidade: respiros largos entre seções (96 px), tabelas e especificações densas dentro delas.
-
-## Movimento (princípios)
-
-1. Movimento prova ou orienta; não decora.
-2. **Um** momento orquestrado: a abertura do instrumento no hero (anéis desenhando, nós entrando).
-3. Resposta a ação do usuário (hover, abrir, confirmar) é sempre bem-vinda e curta (120 a 220 ms).
-4. Scroll: apenas o indicador de leitura no cabeçalho, em CSS puro com `@supports`.
-5. `prefers-reduced-motion`: instrumento estático, sem animação alguma.
+Decolagem de 2,8 s na carga (warp + aproximação da câmera) e entrada escalonada do herói depois dela.
+Passagem de vez a cada 4,8 s. Seções revelam uma vez ao entrar na tela. Nada de rolagem sequestrada.
 
 ## Nome de produto no Universo IMPA
 
-`≠` + satélite colorido + nome. O IMPA Meet usa um **satélite turquesa** no extremo da diagonal. Cada
-produto futuro ganha seu satélite (cor e posição próprias) sem alterar o ≠. Ver `brand/README.md`.
+Logotipo `≠ IMPA365 | ● MEET`: o glifo ≠ em caixa de vidro, "IMPA" em Orbitron com "365" em ciano, e o
+produto após um divisor com o ponto turquesa (agente presente). Outros produtos do universo seguem o mesmo padrão.
