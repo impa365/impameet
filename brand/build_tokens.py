@@ -42,6 +42,9 @@ def to_css(kind: str, value: object) -> str:
     if kind == "fontFamily":
         parts = [f'"{p}"' if " " in p else p for p in value]  # type: ignore[union-attr]
         return ", ".join(parts)
+    if kind == "gradient":
+        paradas = ", ".join(f"{p['color']} {round(p['position'] * 100)}%" for p in value)  # type: ignore[union-attr]
+        return f"linear-gradient(100deg, {paradas})"
     if kind == "cubicBezier":
         return "cubic-bezier(" + ", ".join(str(x) for x in value) + ")"  # type: ignore[union-attr]
     return str(value)
@@ -49,7 +52,7 @@ def to_css(kind: str, value: object) -> str:
 
 def main() -> int:
     data = json.loads(SRC.read_text(encoding="utf-8"))
-    temas = data.pop("tema")
+    temas = data.pop("tema", {})
     data.pop("$description", None)
 
     flat: list[tuple[list[str], str, object]] = []

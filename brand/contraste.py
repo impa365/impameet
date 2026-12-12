@@ -30,31 +30,29 @@ def razao(a: str, b: str) -> float:
     return (la + 0.05) / (lb + 0.05)
 
 
-A9, A8, A5 = tok("cor.abismo.900"), tok("cor.abismo.800"), tok("cor.abismo.950")
-P50, P100 = tok("cor.planta.50"), tok("cor.planta.100")
+VACUO, PAINEL = tok("cor.espaco.990"), tok("cor.espaco.950")
+# Superfície elevada (espaco-800) = pior caso, mais clara que o vidro real sobre a cena 3D.
+SUP = tok("cor.espaco.800")
+L50, L300, L500 = tok("cor.luz.50"), tok("cor.luz.300"), tok("cor.luz.500")
+ESCURO_BTN = "#04101c"  # texto do botão principal (gradiente)
 # (rótulo, texto, fundo, mínimo). 4.5 = texto normal (AA); 3.0 = texto grande, ícones e bordas de componentes.
 PARES = [
-    ("Espaço: texto principal", tok("cor.ceu.50"), A9, 4.5),
-    ("Espaço: texto suave", tok("cor.ceu.300"), A9, 4.5),
-    ("Espaço: texto suave sobre superfície", tok("cor.ceu.300"), A8, 4.5),
-    ("Espaço: texto terciário (rótulos pequenos)", tok("cor.ceu.500"), A9, 4.5),
-    ("Espaço: texto terciário sobre painel", tok("cor.ceu.500"), A5, 4.5),
-    ("Espaço: link azul IMPA", tok("cor.marca.azul"), A9, 4.5),
-    ("Espaço: ação (texto escuro sobre ciano)", A9, tok("cor.marca.ciano"), 4.5),
-    ("Espaço: pessoa (azul) sobre painel", tok("cor.marca.azul"), A5, 4.5),
-    ("Espaço: agente (turquesa) sobre painel", tok("cor.marca.turquesa"), A5, 4.5),
-    ("Planta: texto principal", tok("cor.tinta.900"), P50, 4.5),
-    ("Planta: texto suave", tok("cor.tinta.700"), P50, 4.5),
-    ("Planta: texto auxiliar sobre planta-50", tok("cor.tinta.500"), P50, 4.5),
-    ("Planta: texto auxiliar sobre planta-100", tok("cor.tinta.500"), P100, 4.5),
-    ("Planta: link azul profundo", tok("cor.marca.profundo"), P50, 4.5),
-    ("Planta: agente (verde-azulado)", tok("tema.planta.agente"), "#ffffff", 4.5),
-    ("Planta: agente (verde-azulado) sobre planta-50", tok("tema.planta.agente"), P50, 4.5),
-    ("Planta: ação (claro sobre escuro)", P50, tok("cor.abismo.900"), 4.5),
+    ("Texto principal sobre vácuo", L50, VACUO, 4.5),
+    ("Texto principal sobre superfície elevada", L50, SUP, 4.5),
+    ("Texto suave sobre vácuo", L300, VACUO, 4.5),
+    ("Texto suave sobre superfície elevada", L300, SUP, 4.5),
+    ("Rótulo HUD sobre vácuo", L500, VACUO, 4.5),
+    ("Rótulo HUD sobre superfície elevada", L500, SUP, 4.5),
+    ("Ciano claro (links, HUD) sobre superfície", tok("cor.marca.ciano-claro"), SUP, 4.5),
+    ("Violeta claro (texto) sobre superfície", tok("cor.marca.violeta-claro"), SUP, 4.5),
+    ("Pessoa (azul) sobre superfície", tok("cor.marca.azul"), SUP, 4.5),
+    ("Agente (turquesa) sobre superfície", tok("cor.marca.turquesa"), SUP, 4.5),
+    ("Botão principal: texto sobre início do gradiente (ciano)", ESCURO_BTN, tok("cor.marca.ciano-claro"), 4.5),
+    ("Botão principal: texto sobre fim do gradiente (violeta)", ESCURO_BTN, tok("cor.marca.violeta"), 4.5),
+    ("Gradiente do título: ponta violeta sobre vácuo (texto grande)", tok("cor.marca.violeta"), VACUO, 3.0),
     ("WhatsApp: texto escuro sobre verde", "#04230f", tok("cor.estado.canal-whatsapp"), 4.5),
-    ("Aviso (etiqueta Simulação) sobre espaço", tok("cor.estado.aviso"), A9, 4.5),
-    ("Aviso (etiqueta Simulação) sobre planta", "#8a5a00", P50, 4.5),
-    ("Risco (marca X do diagrama) sobre branco", "#b3261e", "#ffffff", 4.5),
+    ("Aviso (Simulação/Ilustração) sobre superfície", tok("cor.estado.aviso"), SUP, 4.5),
+    ("Texto suave sobre painel do rodapé", L300, PAINEL, 4.5),
 ]
 
 ruins = 0

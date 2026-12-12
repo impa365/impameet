@@ -1,7 +1,8 @@
 # Site institucional do IMPA Meet
 
-Site estático (HTML, CSS e JavaScript puros). **Sem build, sem framework, sem biblioteca JS, sem CDN, sem rastreadores.**
-Peso total medido: cerca de **294 KB** na primeira carga (fontes 87, imagens 98, HTML 54, CSS 36, JS 19).
+Site estático (HTML, CSS e JavaScript puros). **Sem build, sem framework, sem CDN, sem rastreadores.**
+Única biblioteca: **Three.js r170** (MIT, `assets/vendor/`, servida localmente) para a cena 3D de fundo.
+Peso medido na primeira carga: **~985 KB sem compressão** (Three.js 676 KB, ~166 KB com gzip). Ative gzip ou brotli no servidor.
 
 Identidade e decisões: [`../brand/`](../brand/README.md).
 
@@ -9,24 +10,25 @@ Identidade e decisões: [`../brand/`](../brand/README.md).
 
 ```bash
 python -m http.server 4173 --directory site
-# abra http://127.0.0.1:4173/   (também funciona abrindo site/index.html direto)
+# abra http://127.0.0.1:4173/   (a cena 3D é módulo ES: precisa de HTTP, não abre via file://)
 ```
 
 ## Estrutura
 
 ```text
 site/
-  index.html                  página única, 11 seções
+  index.html                  página única: herói + 8 seções + chamada final
   robots.txt
   assets/
-    css/   tokens.css (gerado) · base.css · components.css · sections.css
-    js/    config.js (contato) · main.js · orbit.js (instrumento do herói) · demo.js (simulação)
-    img/   capturas reais em WebP + og.png
-    fonts/ Space Grotesk, Orbitron, JetBrains Mono (woff2 locais, licença OFL)
-    brand/ impa-mark.svg · favicon.svg
+    css/    tokens.css (gerado) · site.css
+    js/     config.js (contato) · main.js · scene.js (cena 3D) · demo.js (simulação)
+    vendor/ three.module.min.js (r170) + LICENSE-three.txt (MIT)
+    img/    capturas reais em WebP + og.png
+    fonts/  Space Grotesk, Orbitron, JetBrains Mono (woff2 locais, licença OFL)
+    brand/  impa-mark.svg · favicon.svg
   tools/
-    validate.py     validação completa (viewports, console, links, axe, foco, desempenho)
-    make_og.py      gera assets/img/og.png a partir de tools/og.html
+    validate.py     validação completa (viewports, cena 3D, console, links, axe, foco, desempenho)
+    make_og.py      gera assets/img/og.png a partir de tools/og.html (com a cena 3D real)
     set_domain.py   fixa canonical, og:url, og:image absoluto e sitemap
 ```
 
@@ -71,5 +73,5 @@ python brand/contraste.py              # contraste dos pares de cor
 
 - **Fatos técnicos** devem continuar rastreáveis ao código ou à documentação. A tabela de verificação está em
   [`../brand/01-PESQUISA.md`](../brand/01-PESQUISA.md). Mudou uma funcionalidade? Atualize o site e a tabela.
-- **Simulações** (demo e instrumento do herói) são rotuladas e seguem `docs/agents.md`. Se o comportamento documentado mudar, mude a simulação.
+- **Simulações** (demo e passagem de vez da cena 3D / Diário de bordo, roteiro em `assets/js/scene.js`) são rotuladas e seguem `docs/agents.md`. Se o comportamento documentado mudar, mude a simulação.
 - **Capturas reais** vêm de `docs/assets/`. Para novas capturas, confira que não há segredos nem IDs de voz.

@@ -1,155 +1,100 @@
 {
-  "$description": "IMPA 365 Orbital Systems — tokens de design. Formato W3C Design Tokens (DTCG 2025.10). Fonte única: edite aqui e rode `python brand/build_tokens.py`.",
+  "$description": "IMPA 365 Orbital Systems, v0.2 — tokens de design no formato W3C Design Tokens (DTCG 2025.10). Fonte única: edite aqui e rode `python brand/build_tokens.py`.",
 
   "cor": {
     "$type": "color",
-    "abismo": {
-      "950": { "$value": "#030a16", "$description": "Fundo mais profundo: rodapé e áreas de foco." },
-      "900": { "$value": "#061021", "$description": "Fundo base do tema Espaço." },
-      "800": { "$value": "#0a1a33", "$description": "Superfície de painéis." },
-      "700": { "$value": "#12284b", "$description": "Superfície elevada e bordas fortes." },
-      "600": { "$value": "#1b3a66", "$description": "Linhas e divisórias sobre fundo escuro." }
+    "espaco": {
+      "990": { "$value": "#02030a", "$description": "Vácuo: fundo da página e da cena 3D." },
+      "950": { "$value": "#050817", "$description": "Fundo de seções e do rodapé." },
+      "900": { "$value": "#0a1024", "$description": "Superfície sólida (blocos de código, painéis densos)." },
+      "800": { "$value": "#111a38", "$description": "Superfície elevada." },
+      "linha": { "$value": "#1d2a52", "$description": "Linhas e bordas sólidas." }
     },
-    "ceu": {
-      "50":  { "$value": "#eaf2ff", "$description": "Texto principal sobre fundo escuro." },
-      "300": { "$value": "#a9bcd9", "$description": "Texto secundário sobre fundo escuro (AA)." },
-      "500": { "$value": "#8fa3c4", "$description": "Texto terciário sobre fundo escuro: rótulos, horários e notas pequenas (AA)." }
-    },
-    "planta": {
-      "50":  { "$value": "#f3f7fc", "$description": "Fundo claro do tema Planta." },
-      "100": { "$value": "#e6eef8", "$description": "Superfície clara." },
-      "200": { "$value": "#ccdaec", "$description": "Linhas sobre fundo claro." }
-    },
-    "tinta": {
-      "900": { "$value": "#0a1a33", "$description": "Texto principal sobre fundo claro." },
-      "700": { "$value": "#2b4268", "$description": "Texto secundário sobre fundo claro." },
-      "500": { "$value": "#4c6485", "$description": "Texto auxiliar sobre fundo claro (AA em planta-100)." }
+    "luz": {
+      "50": { "$value": "#eef4ff", "$description": "Texto principal." },
+      "300": { "$value": "#aab8d8", "$description": "Texto secundário (AA)." },
+      "500": { "$value": "#8a9ac0", "$description": "Rótulos de HUD e notas pequenas (AA)." }
     },
     "marca": {
-      "ciano":    { "$value": "#06b6d4", "$description": "Ciano oficial da IMPA 365 (herdado do site institucional)." },
-      "azul":     { "$value": "#4da3ff", "$description": "Azul oficial da IMPA 365. Representa PESSOAS." },
-      "eletrico": { "$value": "#1f6bff", "$description": "Azul elétrico: ação, foco e links sobre fundo escuro." },
-      "profundo": { "$value": "#1450c8", "$description": "Azul para texto e links sobre fundo claro (AA)." },
+      "ciano": { "$value": "#06b6d4", "$description": "Ciano oficial IMPA 365." },
+      "ciano-claro": { "$value": "#22d3ee", "$description": "Ciano para brilho, gradiente e foco." },
+      "azul": { "$value": "#4da3ff", "$description": "Azul oficial IMPA 365. Representa PESSOAS." },
+      "violeta": { "$value": "#8b5cf6", "$description": "Violeta do gradiente IMPA." },
+      "violeta-claro": { "$value": "#a78bfa", "$description": "Violeta para texto e brilho. Segundo agente de IA." },
       "turquesa": { "$value": "#2dd4bf", "$description": "Turquesa. Representa AGENTES DE IA." }
     },
     "estado": {
-      "aviso":  { "$value": "#f5b83d" },
-      "risco":  { "$value": "#ff6b6b" },
-      "canal-whatsapp": { "$value": "#25d366", "$description": "Cor do canal, usada só no botão de WhatsApp." }
+      "aviso": { "$value": "#fbbf24", "$description": "Etiquetas de simulação e ilustração." },
+      "online": { "$value": "#34d399", "$description": "Indicador 'online' do HUD." },
+      "canal-whatsapp": { "$value": "#25d366", "$description": "Somente o botão de WhatsApp." }
     }
+  },
+
+  "gradiente": {
+    "$type": "gradient",
+    "impa": { "$value": [ { "color": "#22d3ee", "position": 0 }, { "color": "#8b5cf6", "position": 1 } ], "$description": "Assinatura da marca: palavra-chave do título e botão principal." }
   },
 
   "tipografia": {
     "familia": {
       "$type": "fontFamily",
-      "marca":   { "$value": ["Orbitron", "Space Grotesk", "sans-serif"], "$description": "Somente o logotipo IMPA365." },
-      "texto":   { "$value": ["Space Grotesk", "Segoe UI", "system-ui", "sans-serif"], "$description": "Títulos e texto corrido." },
-      "codigo":  { "$value": ["JetBrains Mono", "Cascadia Code", "Consolas", "monospace"], "$description": "Somente código, rotas, comandos e valores técnicos." }
+      "display": { "$value": ["Orbitron", "Space Grotesk", "sans-serif"], "$description": "Logotipo e títulos." },
+      "texto": { "$value": ["Space Grotesk", "Segoe UI", "system-ui", "sans-serif"], "$description": "Texto corrido e botões." },
+      "hud": { "$value": ["JetBrains Mono", "Cascadia Code", "Consolas", "monospace"], "$description": "Rótulos de HUD, telemetria e código." }
     },
     "peso": {
       "$type": "fontWeight",
-      "normal":  { "$value": 400 },
-      "medio":   { "$value": 500 },
-      "forte":   { "$value": 700 }
+      "normal": { "$value": 400 }, "medio": { "$value": 500 }, "forte": { "$value": 700 }, "black": { "$value": 900 }
     },
     "tamanho": {
       "$type": "dimension",
-      "xs":  { "$value": "0.8125rem" },
-      "sm":  { "$value": "0.9375rem" },
-      "md":  { "$value": "1.0625rem" },
-      "lg":  { "$value": "1.25rem" },
-      "xl":  { "$value": "1.625rem" },
-      "2xl": { "$value": "clamp(1.9rem, 3.4vw, 2.75rem)" },
-      "3xl": { "$value": "clamp(2.3rem, 5vw, 3.9rem)" },
-      "4xl": { "$value": "clamp(2.5rem, 4.6vw, 4rem)" }
-    },
-    "altura": {
-      "$type": "number",
-      "titulo": { "$value": 1.02 },
-      "texto":  { "$value": 1.6 }
+      "hud": { "$value": "0.75rem" },
+      "sm": { "$value": "0.9375rem" },
+      "md": { "$value": "1.0625rem" },
+      "lg": { "$value": "1.25rem" },
+      "xl": { "$value": "1.5rem" },
+      "2xl": { "$value": "clamp(1.9rem, 3.6vw, 3rem)" },
+      "3xl": { "$value": "clamp(2.4rem, 5.6vw, 4.6rem)" }
     }
   },
 
   "espaco": {
     "$type": "dimension",
-    "1":  { "$value": "0.25rem" },
-    "2":  { "$value": "0.5rem" },
-    "3":  { "$value": "0.75rem" },
-    "4":  { "$value": "1rem" },
-    "5":  { "$value": "1.5rem" },
-    "6":  { "$value": "2rem" },
-    "7":  { "$value": "3rem" },
-    "8":  { "$value": "4rem" },
-    "9":  { "$value": "6rem" },
-    "10": { "$value": "9rem" }
+    "1": { "$value": "0.25rem" }, "2": { "$value": "0.5rem" }, "3": { "$value": "0.75rem" }, "4": { "$value": "1rem" },
+    "5": { "$value": "1.5rem" }, "6": { "$value": "2rem" }, "7": { "$value": "3rem" }, "8": { "$value": "4.5rem" }, "9": { "$value": "7rem" }
   },
 
   "grade": {
     "$type": "dimension",
-    "contentor": { "$value": "1200px" },
-    "leitura":   { "$value": "66ch" },
-    "calha":     { "$value": "1.5rem" },
-    "trilho":    { "$value": "3.5rem", "$description": "Largura do trilho lateral que carrega a marca ≠." }
+    "contentor": { "$value": "1240px" },
+    "leitura": { "$value": "62ch" }
+  },
+
+  "vidro": {
+    "fundo": { "$type": "color", "$value": "#080d22b8", "$description": "Painel de vidro sobre a cena 3D (72% de opacidade)." },
+    "borda": { "$type": "color", "$value": "#7aa2ff2e", "$description": "Borda fina do vidro." },
+    "desfoque": { "$type": "dimension", "$value": "16px" }
   },
 
   "borda": {
     "$type": "dimension",
     "raio": {
-      "0": { "$value": "0", "$description": "Instrumentos e molduras técnicas." },
-      "1": { "$value": "4px", "$description": "Botões, campos e etiquetas." },
-      "2": { "$value": "10px", "$description": "Painéis." }
-    },
-    "linha": { "$value": "1px" }
+      "1": { "$value": "6px", "$description": "Etiquetas e campos." },
+      "2": { "$value": "12px", "$description": "Botões e cartões pequenos." },
+      "3": { "$value": "20px", "$description": "Painéis de vidro." },
+      "pilula": { "$value": "999px" }
+    }
   },
 
   "movimento": {
     "duracao": {
       "$type": "duration",
-      "rapida": { "$value": "120ms" },
-      "base":   { "$value": "220ms" },
-      "lenta":  { "$value": "520ms" }
+      "rapida": { "$value": "160ms" }, "base": { "$value": "320ms" }, "revelar": { "$value": "900ms" }, "decolagem": { "$value": "2800ms" }
     },
     "curva": {
       "$type": "cubicBezier",
-      "padrao":  { "$value": [0.2, 0.7, 0.2, 1] },
-      "enfase":  { "$value": [0.16, 1, 0.3, 1] }
-    }
-  },
-
-  "tema": {
-    "espaco": {
-      "$description": "Tema escuro. Céu técnico: onde o produto 'acontece'.",
-      "fundo":        { "$type": "color", "$value": "{cor.abismo.900}" },
-      "fundo-fundo":  { "$type": "color", "$value": "{cor.abismo.950}" },
-      "superficie":   { "$type": "color", "$value": "{cor.abismo.800}" },
-      "elevada":      { "$type": "color", "$value": "{cor.abismo.700}" },
-      "linha":        { "$type": "color", "$value": "{cor.abismo.600}" },
-      "texto":        { "$type": "color", "$value": "{cor.ceu.50}" },
-      "texto-suave":  { "$type": "color", "$value": "{cor.ceu.300}" },
-      "texto-tenue":  { "$type": "color", "$value": "{cor.ceu.500}" },
-      "acao":         { "$type": "color", "$value": "{cor.marca.ciano}" },
-      "acao-texto":   { "$type": "color", "$value": "{cor.abismo.900}" },
-      "link":         { "$type": "color", "$value": "{cor.marca.azul}" },
-      "pessoa":       { "$type": "color", "$value": "{cor.marca.azul}" },
-      "agente":       { "$type": "color", "$value": "{cor.marca.turquesa}" },
-      "foco":         { "$type": "color", "$value": "{cor.marca.ciano}" }
-    },
-    "planta": {
-      "$description": "Tema claro. Folha técnica: onde se lê e se verifica.",
-      "fundo":        { "$type": "color", "$value": "{cor.planta.50}" },
-      "fundo-fundo":  { "$type": "color", "$value": "{cor.planta.100}" },
-      "superficie":   { "$type": "color", "$value": "#ffffff" },
-      "elevada":      { "$type": "color", "$value": "{cor.planta.100}" },
-      "linha":        { "$type": "color", "$value": "{cor.planta.200}" },
-      "texto":        { "$type": "color", "$value": "{cor.tinta.900}" },
-      "texto-suave":  { "$type": "color", "$value": "{cor.tinta.700}" },
-      "texto-tenue":  { "$type": "color", "$value": "{cor.tinta.500}" },
-      "acao":         { "$type": "color", "$value": "{cor.abismo.900}" },
-      "acao-texto":   { "$type": "color", "$value": "{cor.planta.50}" },
-      "link":         { "$type": "color", "$value": "{cor.marca.profundo}" },
-      "pessoa":       { "$type": "color", "$value": "{cor.marca.profundo}" },
-      "agente":       { "$type": "color", "$value": "#0b7f72" },
-      "foco":         { "$type": "color", "$value": "{cor.marca.profundo}" }
+      "padrao": { "$value": [0.2, 0.7, 0.2, 1] },
+      "propulsao": { "$value": [0.16, 1, 0.3, 1] }
     }
   }
 }

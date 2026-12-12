@@ -58,8 +58,8 @@
   var atual = "vez", indice = 0, timer = null;
 
   var ICONE = {
-    p: '<svg class="glifo-pessoa" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="currentColor"/></svg>',
-    a: '<svg class="glifo-agente" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="5.4" y1="10.6" x2="10.6" y2="5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    p: '<svg class="glifo glifo--pessoa" aria-hidden="true"><use href="#i-pessoa"/></svg>',
+    a: '<svg class="glifo glifo--agente" aria-hidden="true"><use href="#i-agente"/></svg>',
     s: ""
   };
   var CLASSE = { p: "pessoa", a: "agente", s: "sistema" };
