@@ -151,7 +151,7 @@ services:
   # the host on 7881/tcp and 7882/udp (one multiplexed UDP port, no port range).
   # ---------------------------------------------------------------------------
   livekit:
-    image: livekit/livekit-server:v1.13.11
+    image: livekit/livekit-server:v1.14.1
     environment:
       LIVEKIT_CONFIG: |
         port: 7880
