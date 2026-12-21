@@ -369,8 +369,9 @@ class VoiceAgent(Agent):
             return False
         if not should_interrupt(text):
             return False
-        if session.agent_state != "speaking":
-            # The VAD already paused the audio; the session commits the turn from here.
+        if session.agent_state not in ("speaking", "thinking"):
+            # The VAD already paused the audio; the session commits the turn from here. While
+            # thinking (a tool call, an answer in flight) there is no pause to rely on: stop it.
             return False
         # Force it even for a speech the framework marked uninterruptible (tool calls):
         # nothing the agent says is more important than not talking over a person.
