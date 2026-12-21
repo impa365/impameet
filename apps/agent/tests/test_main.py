@@ -196,6 +196,18 @@ class TestFollowSpeakers:
         relink([participant("agent-self", agent=True), guest])
         session.room_io.set_participant.assert_called_once_with("g-1")
 
+    def test_a_closed_session_is_left_alone(self) -> None:
+        """After the person left, a speaker change used to raise from the closed session."""
+        room = room_with()
+        session = MagicMock()
+        type(session).room_io = property(
+            lambda _: (_ for _ in ()).throw(RuntimeError("not started with a room"))
+        )
+        main.follow_speakers(room, session, "everyone")
+        relink = room.on.call_args.args[1]
+
+        relink([participant("u-1")])  # no exception
+
     def test_keeps_the_current_speaker_and_ignores_agents(self) -> None:
         room = room_with()
         session = MagicMock()

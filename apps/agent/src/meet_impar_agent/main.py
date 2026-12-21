@@ -102,7 +102,11 @@ def follow_speakers(room: rtc.Room, session: AgentSession[Any], mode: ListenMode
     """Keeps the agent listening to whoever is talking (within the listen mode)."""
 
     def relink(participants: Iterable[rtc.Participant]) -> None:
-        linked = session.room_io.linked_participant
+        try:
+            linked = session.room_io.linked_participant
+        except RuntimeError:
+            # The session already closed (the person left) while the room still talks.
+            return
         local = room.local_participant.identity
         target = next_linked(
             (_speaker(p) for p in participants if p.identity != local),
