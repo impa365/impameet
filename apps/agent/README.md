@@ -59,7 +59,5 @@ A imagem roda a mesma bateria no estágio `test` do `Dockerfile`:
 
 ## Dependência fixada
 
-`vendor/` contém o LiveKit Agents 1.8.10 + plugins gerados do commit
-`livekit/agents@652eee4`, porque o STT em tempo real do Fish Audio ainda não saiu em versão
-publicada. Hashes em `vendor/SHA256SUMS` (conferidos no build). Quando sair a versão com
-`fishaudio.STT`, troque as fontes `path` do `pyproject.toml` pelas versões do PyPI.
+O LiveKit Agents e os plugins vêm do PyPI, todos na mesma versão exata (`1.9.7`, no
+`pyproject.toml`). Atualize os seis juntos e rode `uv lock`: os plugins acompanham o núcleo.
