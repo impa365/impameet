@@ -78,6 +78,7 @@ import { RoomAudio } from './RoomAudio';
 import { AGENT_MUTED_ATTRIBUTE, HAND_ATTRIBUTE, MIC_BLOCKED_ATTRIBUTE, displayName } from './MeetTile';
 import { PrivateChat, type PrivateMessage } from './PrivateChat';
 import { PRIVATE_CHAT_TOPIC } from '@/lib/chat';
+import { useNoiseFilter } from './useNoiseFilter';
 import { useRecording } from './useRecording';
 
 const REACTION_MS = 4000;
@@ -305,7 +306,7 @@ export function MeetRoom(props: {
   const { localParticipant } = useLocalParticipant();
   const localSpeaking = useIsSpeaking(localParticipant);
   const connectionState = useConnectionState();
-  const [audioPrefs] = useAudioPrefs();
+  const [audioPrefs, updateAudioPrefs] = useAudioPrefs();
 
   // The hand is a LiveKit attribute; keep the button in sync with the server's value.
   useEffect(() => {
@@ -488,6 +489,12 @@ export function MeetRoom(props: {
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
   const background = useBackground(room);
+  // In a studio the mixer already processes the microphone (its fader), one processor per track.
+  const noiseFilterAvailable = props.studio !== true;
+  useNoiseFilter(room, noiseFilterAvailable && audioPrefs.noiseFilter, (problem) => {
+    updateAudioPrefs({ noiseFilter: false });
+    notify(tr(problem === 'slow' ? 'room.device.noiseFilterSlow' : 'room.device.noiseFilterFailed'));
+  });
   const recording = useRecording(room, props.slug, props.signedIn, notify);
   const studio = useStudioControl(props.slug, props.token, notify);
   const live = useLive(props.slug, props.signedIn, notify);
@@ -1570,6 +1577,7 @@ export function MeetRoom(props: {
             onHand={() => void toggleHand()}
             onReact={(emoji) => void react(emoji)}
             more={more}
+            noiseFilter={noiseFilterAvailable}
             onEffects={effectsAvailable ? () => openPanel('effects') : undefined}
             onError={notify}
             audioAllowed={policies.audio && !micBlocked}

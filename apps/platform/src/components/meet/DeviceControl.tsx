@@ -17,7 +17,7 @@ import { Icon } from '../ui/Icon';
 import { useDismiss } from '../ui/useDismiss';
 import { MicMeter } from './MicMeter';
 
-const PROCESSING: { key: keyof Omit<AudioPrefs, 'pushToTalk'>; label: MessageKey }[] = [
+const PROCESSING: { key: keyof Omit<AudioPrefs, 'noiseFilter' | 'pushToTalk'>; label: MessageKey }[] = [
   { key: 'noiseSuppression', label: 'room.device.noiseSuppression' },
   { key: 'echoCancellation', label: 'room.device.echoCancellation' },
   { key: 'autoGainControl', label: 'room.device.autoGainControl' },
@@ -97,11 +97,14 @@ export function DeviceControl({
   onEffects,
   onError,
   disabled = false,
+  noiseFilter = false,
 }: {
   kind: 'audio' | 'video';
   onEffects?: () => void;
   onError?: (message: string) => void;
   disabled?: boolean;
+  /** Offers the noise filter (the studio's mixer already processes the microphone). */
+  noiseFilter?: boolean;
 }) {
   const t = useT();
   const audio = kind === 'audio';
@@ -256,6 +259,25 @@ export function DeviceControl({
                   <span className="menu-text">{t(label)}</span>
                 </button>
               ))}
+              {noiseFilter && (
+                <>
+                  <button
+                    role="menuitemcheckbox"
+                    aria-checked={audioPrefs.noiseFilter}
+                    aria-describedby="noise-filter-hint"
+                    className="menu-item"
+                    onClick={() => updateAudioPrefs({ noiseFilter: !audioPrefs.noiseFilter })}
+                  >
+                    <span className="menu-check">
+                      {audioPrefs.noiseFilter && <Icon name="check" size={18} />}
+                    </span>
+                    <span className="menu-text">{t('room.device.noiseFilter')}</span>
+                  </button>
+                  <p id="noise-filter-hint" className="menu-label">
+                    {t('room.device.noiseFilterHint')}
+                  </p>
+                </>
+              )}
               <button
                 role="menuitemcheckbox"
                 aria-checked={audioPrefs.pushToTalk}

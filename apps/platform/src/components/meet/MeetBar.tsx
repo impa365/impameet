@@ -135,6 +135,8 @@ export function MeetBar(props: {
   more: MoreItem[];
   onEffects?: () => void;
   onError?: (message: string) => void;
+  /** Offers the microphone noise filter. */
+  noiseFilter: boolean;
   audioAllowed: boolean;
   videoAllowed: boolean;
   screenAllowed: boolean;
@@ -185,7 +187,14 @@ export function MeetBar(props: {
       </div>
 
       <div className="bar-center">
-        {canPublish && <DeviceControl kind="audio" disabled={!props.audioAllowed} onError={props.onError} />}
+        {canPublish && (
+          <DeviceControl
+            kind="audio"
+            disabled={!props.audioAllowed}
+            onError={props.onError}
+            noiseFilter={props.noiseFilter}
+          />
+        )}
         {canPublish && (
           <DeviceControl
             kind="video"

@@ -43,6 +43,8 @@ empresas.
   e painéis laterais.
 - Tela de entrada com teste de câmera e microfone, **desfoque e fundos virtuais** e
   compartilhamento de tela.
+- **Filtro de ruído avançado no microfone** (opcional, no menu do microfone): tira tosse,
+  teclado e trânsito no navegador de quem fala, com um modelo servido pela própria plataforma.
 - Chat, reações, levantar a mão, **legendas ao vivo** e **transcrição automática da reunião**
   (ligada na config da sala; o botão na call só mostra ou oculta as legendas).
 - **Gravação** em MP4 (LiveKit Egress), **quadro branco** colaborativo (Excalidraw),
