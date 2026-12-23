@@ -155,6 +155,17 @@ def test_a_paused_speech_is_left_to_the_session(
     session.interrupt.assert_not_called()
 
 
+def test_a_thinking_agent_is_stopped_too(
+    speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
+) -> None:
+    """A reply in flight (a tool call, the model still answering) has no VAD pause to rely on."""
+    agent, session, _, _ = speaking
+    session.agent_state = "thinking"
+
+    assert agent._maybe_barge_in("Pode repetir o valor?") is True
+    session.interrupt.assert_called_once_with(force=True)
+
+
 def test_empty_transcripts_do_not_stop_the_speech(
     speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
 ) -> None:
