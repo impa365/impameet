@@ -28,7 +28,7 @@
     "@livekit/components-styles": "1.2.0",
     "@livekit/track-processors": "0.8.3",
     "@simplewebauthn/browser": "14.0.0",
-    "@simplewebauthn/server": "14.1.0",
+    "@simplewebauthn/server": "14.2.0",
     "jszip": "3.10.2",
     "livekit-client": "2.26.3",
     "livekit-server-sdk": "2.20.1",
