@@ -56,7 +56,6 @@ import { StudioDirector } from '../studio/StudioDirector';
 import { StudioGuest } from '../studio/StudioGuest';
 import { LivePanel, useLive } from './LivePanel';
 import { useVoiceCommands } from './useVoiceCommands';
-import { useDubAudio } from './useDubAudio';
 import { Icon } from '../ui/Icon';
 import {
   A11yView,
@@ -482,7 +481,10 @@ export function MeetRoom(props: {
     ? speakerVoice
     : '';
   const captions = useCaptions(room, effectiveCaptionLanguage);
-  useDubAudio(translatedAudio(translation.mode), effectiveCaptionLanguage);
+  const dub =
+    translatedAudio(translation.mode) && effectiveCaptionLanguage !== 'original'
+      ? effectiveCaptionLanguage
+      : null;
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
   const background = useBackground(room);
@@ -1246,7 +1248,7 @@ export function MeetRoom(props: {
 
   if (studioGuestMode) {
     return (
-      <ParticipantVolumeProvider>
+      <ParticipantVolumeProvider monitor={false} dub={dub}>
         <StudioGuest
           slug={props.slug}
           token={props.token}
@@ -1274,7 +1276,7 @@ export function MeetRoom(props: {
   }
 
   return (
-    <ParticipantVolumeProvider>
+    <ParticipantVolumeProvider monitor={props.studio && isModerator} dub={dub}>
       <div
         className={[
           'meet theme-dark',

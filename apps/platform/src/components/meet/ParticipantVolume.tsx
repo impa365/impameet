@@ -1,7 +1,7 @@
 'use client';
 
 import { useRoomContext } from '@livekit/components-react';
-import { RemoteParticipant, RoomEvent, Track } from 'livekit-client';
+import { RoomEvent } from 'livekit-client';
 import {
   createContext,
   useCallback,
@@ -22,6 +22,7 @@ import {
   volumeFromPercent,
   volumePercent,
 } from '@/lib/participant-volume';
+import { applyRoomVolumes } from '@/lib/room-volume';
 import { Icon } from '../ui/Icon';
 
 type Volumes = Record<string, number>;
@@ -39,51 +40,53 @@ interface VolumeApi {
 
 const VolumeContext = createContext<VolumeApi | null>(null);
 
-function applyToParticipant(participant: RemoteParticipant, volume: number) {
-  participant.setVolume(volume, Track.Source.Microphone);
-  participant.setVolume(volume, Track.Source.ScreenShareAudio);
-}
+/** Anything that can bring in a voice or change which one should be heard. */
+const VOLUME_EVENTS = [
+  RoomEvent.TrackSubscribed,
+  RoomEvent.TrackUnsubscribed,
+  RoomEvent.ParticipantConnected,
+  RoomEvent.ParticipantDisconnected,
+] as const;
 
 /** Keeps per-person volumes and reapplies them when a remote audio track appears. */
-export function ParticipantVolumeProvider({ children }: { children: ReactNode }) {
+export function ParticipantVolumeProvider({
+  children,
+  monitor,
+  dub,
+}: {
+  children: ReactNode;
+  /** The studio desk is on screen. Its saved master must not follow the person to other rooms. */
+  monitor: boolean;
+  /** Language being listened to through dubbing, or null for the original voices. */
+  dub: string | null;
+}) {
   const room = useRoomContext();
   const [volumes, setVolumes] = useState<Volumes>({});
-  const volumesRef = useRef(volumes);
-  volumesRef.current = volumes;
-  const [master, setMasterState] = useState(VOLUME_DEFAULT);
-  const masterRef = useRef(master);
-  masterRef.current = master;
+  const [savedMaster, setSavedMaster] = useState(VOLUME_DEFAULT);
+  const master = monitor ? savedMaster : VOLUME_DEFAULT;
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(MASTER_KEY);
-      if (raw === null) return;
-      const saved = clampVolume(Number(raw));
-      setMasterState(saved);
-      masterRef.current = saved;
-      if (saved === VOLUME_DEFAULT) return;
-      room.remoteParticipants.forEach((participant) => {
-        applyToParticipant(
-          participant,
-          effectiveVolume(volumesRef.current[participant.identity] ?? VOLUME_DEFAULT, saved),
-        );
-      });
+      if (raw !== null) setSavedMaster(clampVolume(Number(raw)));
     } catch {
       /* private mode */
     }
-  }, [room]);
+  }, []);
 
-  const set = useCallback(
-    (identity: string, volume: number) => {
-      const next = clampVolume(volume);
-      setVolumes((prev) => (prev[identity] === next ? prev : { ...prev, [identity]: next }));
-      const participant = room.getParticipantByIdentity(identity);
-      if (participant instanceof RemoteParticipant) {
-        applyToParticipant(participant, effectiveVolume(next, masterRef.current));
-      }
-    },
-    [room],
-  );
+  useEffect(() => {
+    const apply = () => applyRoomVolumes(room, { people: volumes, master, dub });
+    apply();
+    for (const event of VOLUME_EVENTS) room.on(event, apply);
+    return () => {
+      for (const event of VOLUME_EVENTS) room.off(event, apply);
+    };
+  }, [room, volumes, master, dub]);
+
+  const set = useCallback((identity: string, volume: number) => {
+    const next = clampVolume(volume);
+    setVolumes((prev) => (prev[identity] === next ? prev : { ...prev, [identity]: next }));
+  }, []);
 
   const get = useCallback((identity: string) => volumes[identity] ?? VOLUME_DEFAULT, [volumes]);
   const effective = useCallback(
@@ -91,51 +94,15 @@ export function ParticipantVolumeProvider({ children }: { children: ReactNode })
     [volumes, master],
   );
 
-  const setMaster = useCallback(
-    (volume: number) => {
-      const next = clampVolume(volume);
-      setMasterState(next);
-      masterRef.current = next;
-      try {
-        window.localStorage.setItem(MASTER_KEY, String(next));
-      } catch {
-        /* private mode */
-      }
-      room.remoteParticipants.forEach((participant) => {
-        applyToParticipant(
-          participant,
-          effectiveVolume(volumesRef.current[participant.identity] ?? VOLUME_DEFAULT, next),
-        );
-      });
-    },
-    [room],
-  );
-
-  useEffect(() => {
-    const onSubscribed = (
-      _track: unknown,
-      publication: { source: Track.Source; kind: Track.Kind },
-      participant: { identity: string; isLocal: boolean },
-    ) => {
-      if (participant.isLocal || publication.kind !== Track.Kind.Audio) return;
-      const volume = effectiveVolume(
-        volumesRef.current[participant.identity] ?? VOLUME_DEFAULT,
-        masterRef.current,
-      );
-      if (volume === VOLUME_DEFAULT) return;
-      const remote = room.getParticipantByIdentity(participant.identity);
-      if (remote instanceof RemoteParticipant) {
-        remote.setVolume(
-          volume,
-          publication.source as Track.Source.Microphone | Track.Source.ScreenShareAudio,
-        );
-      }
-    };
-    room.on(RoomEvent.TrackSubscribed, onSubscribed);
-    return () => {
-      room.off(RoomEvent.TrackSubscribed, onSubscribed);
-    };
-  }, [room]);
+  const setMaster = useCallback((volume: number) => {
+    const next = clampVolume(volume);
+    setSavedMaster(next);
+    try {
+      window.localStorage.setItem(MASTER_KEY, String(next));
+    } catch {
+      /* private mode */
+    }
+  }, []);
 
   const api = useMemo(
     () => ({ get, set, effective, master, setMaster }),
