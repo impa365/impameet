@@ -10,10 +10,19 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from livekit import rtc
-from livekit.agents import Agent, ModelSettings, StopResponse, get_job_context, llm, stt
+from livekit.agents import (
+    Agent,
+    ModelSettings,
+    StopResponse,
+    UserStateChangedEvent,
+    get_job_context,
+    llm,
+    stt,
+)
 
 from .bargein import should_interrupt
 from .chat import CHAT_INSTRUCTIONS, CHAT_TOPIC
+from .echo import EchoGuard
 from .health import (
     SKIP_MUTED,
     SKIP_NOT_ADDRESSED,
@@ -142,6 +151,7 @@ class VoiceAgent(Agent):
         self.language = self._main_language
         self._current_voice: str | None = self._voices.get(self._main_language)
         self._heard: Heard | None = None
+        self._echo = EchoGuard()
         # Who spoke in the turn being heard, and in the turn the agent is answering.
         self._speaking: dict[str, Talker] = {}
         self._authors: tuple[Talker, ...] = ()
@@ -258,8 +268,16 @@ class VoiceAgent(Agent):
         self.session.generate_reply(user_input=line)
 
     async def on_enter(self) -> None:
+        self.session.on(
+            "agent_state_changed", lambda ev: self._echo.speaking(ev.new_state == "speaking")
+        )
+        self.session.on("user_state_changed", self._on_user_state)
         if self._profile.greeting:
             self.session.say(self._profile.greeting)
+
+    def _on_user_state(self, ev: UserStateChangedEvent) -> None:
+        if ev.new_state == "speaking":
+            self._echo.heard_voice()
 
     # -- who is talking -------------------------------------------------------------------
 
@@ -270,6 +288,11 @@ class VoiceAgent(Agent):
         if not event.alternatives or not event.alternatives[0].text.strip():
             return event
         first = event.alternatives[0]
+        if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT and self._echo.is_echo(first.text):
+            # The session skips an empty final: a speech paused by its own echo then resumes.
+            logger.info("ignored the echo of the agent's own voice")
+            event.alternatives[0] = replace(first, text="")
+            return event
         who = self._speaker()
         if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT and who is not None:
             self._heard = Heard(
@@ -460,6 +483,13 @@ class VoiceAgent(Agent):
 
         return replay()
 
+    async def _remember(self, text: AsyncIterable[str]) -> AsyncIterator[str]:
+        """Keeps what is about to be spoken, to recognise it if it comes back as an echo."""
+        self._echo.said("\n")  # never joins this speech to the previous one
+        async for chunk in text:
+            self._echo.said(chunk)
+            yield chunk
+
     async def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
     ) -> AsyncIterator[rtc.AudioFrame]:
@@ -467,7 +497,7 @@ class VoiceAgent(Agent):
             return
         text = await self._voice_for_reply(text)
         self._use_voice_for_language()
-        frames: Any = Agent.default.tts_node(self, text, model_settings)
+        frames: Any = Agent.default.tts_node(self, self._remember(text), model_settings)
         if asyncio.iscoroutine(frames):
             frames = await frames
         if frames is None:
