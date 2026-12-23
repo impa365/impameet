@@ -5,11 +5,11 @@ import { type RoomOptions, VideoPresets } from 'livekit-client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
-import { audioCaptureOptions } from '@/lib/audio-prefs';
+import { createPlaybackContext } from '@/lib/audio-playback';
+import { audioCaptureOptions, loadAudioPrefs } from '@/lib/audio-prefs';
 import type { ParticipantTier } from '@/lib/audience';
 import { SPEECH_LANG } from '@/lib/assisted-join';
 import type { RoomTranslation } from '@/lib/translation';
-import { useAudioPrefs } from '@/lib/use-audio-prefs';
 import { ApiError, api } from './api';
 import { MeetPrejoin } from './meet/MeetPrejoin';
 import { MeetRoom, type RoomPolicies } from './meet/MeetRoom';
@@ -55,7 +55,7 @@ export function MeetingRoom(props: {
   const [ticket, setTicket] = useState<LobbyTicket | null>(null);
   const [breakout, setBreakout] = useState(0);
   const [joining, setJoining] = useState(false);
-  const [audioPrefs] = useAudioPrefs();
+  const [playback, setPlayback] = useState<AudioContext>();
   const switching = useRef(false);
   /** Came in through the guided entry: the waiting room also speaks what happens. */
   const assistedRef = useRef(false);
@@ -88,6 +88,9 @@ export function MeetingRoom(props: {
 
   async function join(values: LocalUserChoices, assisted = false) {
     assistedRef.current = assisted;
+    // Before any await, while the browser still counts this as the person's click.
+    if (playback) void playback.resume().catch(() => undefined);
+    else setPlayback(createPlaybackContext());
     setChoices(values);
     setError('');
     setJoining(true);
@@ -149,20 +152,28 @@ export function MeetingRoom(props: {
     };
   }, [ticket, props.slug]);
 
+  // The room only borrows this context, so closing it is on us.
+  useEffect(() => {
+    if (!playback) return;
+    return () => void playback.close().catch(() => undefined);
+  }, [playback]);
+
+  // LiveKitRoom builds a new Room, dropping the call, whenever these options change. Audio
+  // preferences are therefore read once: DeviceControl applies later changes to the live track.
   const options = useMemo<RoomOptions>(
     () => ({
       adaptiveStream: true,
       dynacast: true,
       // Gain above 1.0 (boost a quiet mic for this listener only) needs the Web Audio path.
-      webAudioMix: true,
+      webAudioMix: playback ? { audioContext: playback } : true,
       videoCaptureDefaults: {
         deviceId: choices?.videoDeviceId || undefined,
         resolution: VideoPresets.h720.resolution,
       },
-      audioCaptureDefaults: audioCaptureOptions(audioPrefs, choices?.audioDeviceId),
+      audioCaptureDefaults: audioCaptureOptions(loadAudioPrefs(), choices?.audioDeviceId),
       publishDefaults: { simulcast: true, videoSimulcastLayers: [VideoPresets.h360, VideoPresets.h180] },
     }),
-    [choices, audioPrefs],
+    [choices, playback],
   );
 
   if (left) {

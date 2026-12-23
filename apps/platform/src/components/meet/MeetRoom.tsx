@@ -2,8 +2,6 @@
 
 import {
   ConnectionStateToast,
-  RoomAudioRenderer,
-  StartAudio,
   useConnectionState,
   useLocalParticipant,
   useMediaDeviceSelect,
@@ -58,7 +56,6 @@ import { StudioDirector } from '../studio/StudioDirector';
 import { StudioGuest } from '../studio/StudioGuest';
 import { LivePanel, useLive } from './LivePanel';
 import { useVoiceCommands } from './useVoiceCommands';
-import { useDubAudio } from './useDubAudio';
 import { Icon } from '../ui/Icon';
 import {
   A11yView,
@@ -77,6 +74,7 @@ import { type Activity, ActivitiesView, InfoView, PeopleList, SidePanel } from '
 import { MeetStage } from './MeetStage';
 import { MeetingControls } from './MeetingControls';
 import { ParticipantVolumeProvider } from './ParticipantVolume';
+import { RoomAudio } from './RoomAudio';
 import { AGENT_MUTED_ATTRIBUTE, HAND_ATTRIBUTE, MIC_BLOCKED_ATTRIBUTE, displayName } from './MeetTile';
 import { PrivateChat, type PrivateMessage } from './PrivateChat';
 import { PRIVATE_CHAT_TOPIC } from '@/lib/chat';
@@ -319,22 +317,6 @@ export function MeetRoom(props: {
     };
   }, [room]);
 
-  // iOS/Safari blocks remote audio until a gesture. Try immediately, then once the person taps.
-  useEffect(() => {
-    const unlock = () => {
-      void room.startAudio().catch(() => undefined);
-    };
-    unlock();
-    const timer = setTimeout(unlock, 1200);
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('touchstart', unlock, { once: true });
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('touchstart', unlock);
-    };
-  }, [room]);
-
   // Global media switches: stop this browser's own source as soon as production turns it off.
   // (Moved below the policies state so it can react to live updates.)
 
@@ -499,7 +481,10 @@ export function MeetRoom(props: {
     ? speakerVoice
     : '';
   const captions = useCaptions(room, effectiveCaptionLanguage);
-  useDubAudio(translatedAudio(translation.mode), effectiveCaptionLanguage);
+  const dub =
+    translatedAudio(translation.mode) && effectiveCaptionLanguage !== 'original'
+      ? effectiveCaptionLanguage
+      : null;
   const polls = usePolls(room, mayCreatePoll);
   const breakouts = useBreakouts(room, props.slug, props.breakout, props.onSwitchRoom);
   const background = useBackground(room);
@@ -1263,7 +1248,7 @@ export function MeetRoom(props: {
 
   if (studioGuestMode) {
     return (
-      <ParticipantVolumeProvider>
+      <ParticipantVolumeProvider monitor={false} dub={dub}>
         <StudioGuest
           slug={props.slug}
           token={props.token}
@@ -1285,12 +1270,13 @@ export function MeetRoom(props: {
           onError={notify}
           onLeave={() => void room.disconnect()}
         />
+        <RoomAudio />
       </ParticipantVolumeProvider>
     );
   }
 
   return (
-    <ParticipantVolumeProvider>
+    <ParticipantVolumeProvider monitor={props.studio === true && isModerator} dub={dub}>
       <div
         className={[
           'meet theme-dark',
@@ -1611,9 +1597,8 @@ export function MeetRoom(props: {
         )}
         <MicPrompt wantsAudio={props.wantsAudio} onError={notify} hidden={panel !== null} />
         {shortcutsOpen && <ShortcutsDialog theme={surface} onClose={() => setShortcutsOpen(false)} />}
-        <StartAudio label={t('room.stage.startAudio')} className="meet-start-audio" />
         <ConnectionStateToast />
-        <RoomAudioRenderer />
+        <RoomAudio />
       </div>
     </ParticipantVolumeProvider>
   );
