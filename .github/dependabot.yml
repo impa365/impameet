@@ -7,6 +7,9 @@ updates:
     groups:
       livekit:
         patterns: ["livekit-*", "@livekit/*"]
+      # React, React DOM and their types only work at the same major: update them together.
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
   - package-ecosystem: docker
     directories: [/apps/platform, /apps/agent, /apps/screen]
     schedule: {interval: weekly}
