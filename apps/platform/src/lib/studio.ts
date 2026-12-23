@@ -121,11 +121,7 @@ export interface StudioClockSource extends StudioSourceBase {
 }
 
 export type StudioSource =
-  | StudioBrowserSource
-  | StudioImageSource
-  | StudioVideoSource
-  | StudioTextSource
-  | StudioClockSource;
+  StudioBrowserSource | StudioImageSource | StudioVideoSource | StudioTextSource | StudioClockSource;
 
 /** Layout + people + overlays for one scene (what the canvas draws). */
 export interface StudioSceneBody {
