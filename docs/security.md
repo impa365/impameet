@@ -9,6 +9,7 @@ instalação e para planejar a rotação de chaves.
 | Camada | Hoje | Pós-quântico? |
 | --- | --- | --- |
 | HTTPS público | TLS 1.3 com **X25519MLKEM768** (Traefik v3.6.1) | **Híbrido PQ** na troca de chaves |
+| Mídia WebRTC (navegador ↔ LiveKit) | DTLS 1.3 e SRTP AES-256-GCM (LiveKit v1.14 ou mais novo) | **Híbrido PQ** (X25519MLKEM768) se o navegador oferecer; verificado no Chromium |
 | Assinatura do certificado | RSA/ECDSA da CA pública | Ainda clássica (ML-DSA não é suportado pelos navegadores/CAs) |
 | Rede interna do Swarm | Overlay com `encrypted=true` (IPsec/AES-GCM) | AES-256 é simétrico e resistente; o acordo de chaves do IPsec é clássico |
 | Segredos no banco | AES-256-GCM (envelope) | Simétrico resistente |
@@ -18,7 +19,7 @@ instalação e para planejar a rotação de chaves.
 
 > **Importante:** “PQC em tudo” não é um interruptor. O híbrido X25519MLKEM768 protege a
 > troca de chaves do TLS contra “harvest now, decrypt later”. Ele não transforma o
-> certificado, o DTLS do WebRTC, o IPsec do overlay ou as APIs de terceiros em PQ.
+> certificado, o IPsec do overlay ou as APIs de terceiros em PQ.
 
 ## Edge (HTTPS)
 
@@ -84,6 +85,9 @@ O script `deploy/scripts/backup.sh` faz dump do Postgres, salva os specs dos ser
 migrations, cifra tudo em um `.tar.gz.gpg` e apaga o texto puro. A retenção padrão é de
 14 dias.
 
+Ele **não** inclui os segredos do Swarm. Sem a chave que criptografa as chaves dos provedores, um
+banco restaurado em outro servidor não abre esses segredos: guarde essa chave em um cofre à parte.
+
 ## Identidade
 
 - **TOTP**, **passkey** e **código por e-mail** já estão implementados.
@@ -95,7 +99,8 @@ migrations, cifra tudo em um `.tar.gz.gpg` e apaga o texto puro. A retenção pa
 ## O que ainda é clássico
 
 - Assinatura dos certificados TLS (RSA/ECDSA).
-- DTLS-SRTP do WebRTC e o key exchange do LiveKit.
+- Mídia de navegadores que não oferecem X25519MLKEM768 no DTLS (Safari e Firefox não foram
+  testados), do agente e do Egress (não verificados) e a assinatura do certificado DTLS.
 - Acordo de chaves do IPsec do overlay.
 - APIs externas (Google, Azure, provedores de IA, SMTP).
 - Disco do host sem LUKS.
