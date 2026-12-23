@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
-
-type MeterState = 'waiting' | 'ok' | 'silent';
+import { type MeterState, micAnnouncement } from '@/lib/mic-announcement';
 
 /** Speech peaks around -20 dBFS; below -60 is treated as silence. */
 function levelOf(samples: Float32Array): number {
@@ -32,12 +31,16 @@ export function MicMeter({
   const t = useT();
   const [level, setLevel] = useState(0);
   const [state, setState] = useState<MeterState>('waiting');
+  const [announced, setAnnounced] = useState<MeterState | null>(null);
   const lastLoud = useRef(0);
 
+  useEffect(() => setAnnounced((current) => micAnnouncement(current, state)), [state]);
+
   useEffect(() => {
+    // Another microphone starts from scratch: what was heard on the previous one does not count.
+    setState('waiting');
     if (!track || track.readyState === 'ended') {
       setLevel(0);
-      setState('waiting');
       return;
     }
     const Context = window.AudioContext;
@@ -103,20 +106,29 @@ export function MicMeter({
       {!hideLabel && (
         <div className="mic-meter-head">
           <span>{name}</span>
-          {state === 'silent' && <span className="mic-meter-note">{t('room.device.micLevelSilent')}</span>}
-          {state === 'ok' && <span className="mic-meter-note">{t('room.device.micLevelOk')}</span>}
+          {/* The same words reach screen readers through the status below, only when they matter. */}
+          {state === 'silent' && (
+            <span className="mic-meter-note" aria-hidden="true">
+              {t('room.device.micLevelSilent')}
+            </span>
+          )}
+          {state === 'ok' && (
+            <span className="mic-meter-note" aria-hidden="true">
+              {t('room.device.micLevelOk')}
+            </span>
+          )}
         </div>
       )}
-      <div
-        className="mic-meter-bar"
-        role="meter"
-        aria-label={name}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-      >
+      {/* Visual only: a meter that changes many times a second makes screen readers beep. */}
+      <div className="mic-meter-bar" aria-hidden="true">
         <span style={orientation === 'vertical' ? { height: `${percent}%` } : { width: `${percent}%` }} />
       </div>
+      {!hideLabel && (
+        <span className="sr-only" role="status">
+          {announced === 'silent' && `${name}: ${t('room.device.micLevelSilent')}`}
+          {announced === 'ok' && `${name}: ${t('room.device.micLevelOk')}`}
+        </span>
+      )}
     </div>
   );
 }
