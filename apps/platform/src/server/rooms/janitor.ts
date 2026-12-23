@@ -9,6 +9,9 @@ import { SESSION_IDLE_MS, closeStaleSessions, endRoomSessionByName, touchOpenSes
 export const EMPTY_ROOM_TTL_MS = SESSION_IDLE_MS;
 const TICK_MS = 30_000;
 
+const isPerson = (p: { isAgent: boolean; identity: string }) =>
+  !p.isAgent && !p.identity.startsWith('EG_') && !p.identity.startsWith('egress');
+
 export type RoomJanitorAdmin = Pick<LiveKitAdmin, 'listRooms' | 'listParticipants'> &
   Partial<Pick<LiveKitAdmin, 'deleteRoom'>>;
 
@@ -34,9 +37,7 @@ export async function closeEmptyRooms(
     // A cheap count first: most meetings have people and never need the participant list.
     const listed = room.participants === 0 ? [] : await admin.listParticipants(room.name).catch(() => null);
     if (listed === null) continue; // LiveKit did not answer: never close on unknown state.
-    const people = listed.filter(
-      (p) => !p.isAgent && !p.identity.startsWith('EG_') && !p.identity.startsWith('egress'),
-    );
+    const people = listed.filter(isPerson);
     if (people.length > 0) {
       emptySince.delete(room.name);
       continue;
@@ -47,6 +48,12 @@ export async function closeEmptyRooms(
       continue;
     }
     if (now - since < EMPTY_ROOM_TTL_MS) continue;
+    // Check again right before closing: someone may have joined since the first look.
+    const again = await admin.listParticipants(room.name).catch(() => null);
+    if (again === null || again.some(isPerson)) {
+      emptySince.delete(room.name);
+      continue;
+    }
     emptySince.delete(room.name);
     try {
       await admin.deleteRoom?.(room.name);

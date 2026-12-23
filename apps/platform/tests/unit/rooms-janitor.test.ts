@@ -93,4 +93,14 @@ describe('empty room janitor', () => {
     await closeEmptyRooms(admin, since, EMPTY_ROOM_TTL_MS * 2);
     expect(admin.deleted).toEqual([]);
   });
+
+  it('does not close a room someone joined right before the deadline', async () => {
+    const admin = new Rooms();
+    admin.rooms = [room('t1.sala', 0)];
+    const since = new Map<string, number>([['t1.sala', 0]]);
+    // The room count is stale (0), but a person is there when the janitor looks again.
+    admin.people.set('t1.sala', [person('u-1')]);
+    expect(await closeEmptyRooms(admin, since, EMPTY_ROOM_TTL_MS)).toEqual([]);
+    expect(admin.deleted).toEqual([]);
+  });
 });
