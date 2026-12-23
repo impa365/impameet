@@ -2,8 +2,6 @@
 
 import {
   ConnectionStateToast,
-  RoomAudioRenderer,
-  StartAudio,
   useConnectionState,
   useLocalParticipant,
   useMediaDeviceSelect,
@@ -77,6 +75,7 @@ import { type Activity, ActivitiesView, InfoView, PeopleList, SidePanel } from '
 import { MeetStage } from './MeetStage';
 import { MeetingControls } from './MeetingControls';
 import { ParticipantVolumeProvider } from './ParticipantVolume';
+import { RoomAudio } from './RoomAudio';
 import { AGENT_MUTED_ATTRIBUTE, HAND_ATTRIBUTE, MIC_BLOCKED_ATTRIBUTE, displayName } from './MeetTile';
 import { PrivateChat, type PrivateMessage } from './PrivateChat';
 import { PRIVATE_CHAT_TOPIC } from '@/lib/chat';
@@ -316,22 +315,6 @@ export function MeetRoom(props: {
     room.localParticipant.on(ParticipantEvent.AttributesChanged, update);
     return () => {
       room.localParticipant.off(ParticipantEvent.AttributesChanged, update);
-    };
-  }, [room]);
-
-  // iOS/Safari blocks remote audio until a gesture. Try immediately, then once the person taps.
-  useEffect(() => {
-    const unlock = () => {
-      void room.startAudio().catch(() => undefined);
-    };
-    unlock();
-    const timer = setTimeout(unlock, 1200);
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('touchstart', unlock, { once: true });
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('touchstart', unlock);
     };
   }, [room]);
 
@@ -1285,6 +1268,7 @@ export function MeetRoom(props: {
           onError={notify}
           onLeave={() => void room.disconnect()}
         />
+        <RoomAudio />
       </ParticipantVolumeProvider>
     );
   }
@@ -1611,9 +1595,8 @@ export function MeetRoom(props: {
         )}
         <MicPrompt wantsAudio={props.wantsAudio} onError={notify} hidden={panel !== null} />
         {shortcutsOpen && <ShortcutsDialog theme={surface} onClose={() => setShortcutsOpen(false)} />}
-        <StartAudio label={t('room.stage.startAudio')} className="meet-start-audio" />
         <ConnectionStateToast />
-        <RoomAudioRenderer />
+        <RoomAudio />
       </div>
     </ParticipantVolumeProvider>
   );
