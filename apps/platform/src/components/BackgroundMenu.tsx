@@ -16,8 +16,7 @@ import { Icon } from './ui/Icon';
 
 function cameraTrack(room: Room): LocalVideoTrack | undefined {
   return room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack as
-    | LocalVideoTrack
-    | undefined;
+    LocalVideoTrack | undefined;
 }
 
 /** The processing library (and its WebAssembly model) loads only when someone picks an effect. */
