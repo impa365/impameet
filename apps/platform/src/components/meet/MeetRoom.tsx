@@ -1276,7 +1276,7 @@ export function MeetRoom(props: {
   }
 
   return (
-    <ParticipantVolumeProvider monitor={props.studio && isModerator} dub={dub}>
+    <ParticipantVolumeProvider monitor={props.studio === true && isModerator} dub={dub}>
       <div
         className={[
           'meet theme-dark',
