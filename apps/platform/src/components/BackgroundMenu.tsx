@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
 import {
   BACKGROUNDS,
+  BACKGROUND_ALPHA_RANGE,
   BACKGROUND_ASSETS,
   BACKGROUND_STORAGE_KEY,
   type BackgroundChoice,
@@ -45,7 +46,11 @@ export function useBackground(room: Room) {
     if (processor.current && track.getProcessor() === processor.current) {
       await processor.current.switchTo(options);
     } else {
-      processor.current = lib.BackgroundProcessor({ ...options, assetPaths: BACKGROUND_ASSETS });
+      processor.current = lib.BackgroundProcessor({
+        ...options,
+        assetPaths: BACKGROUND_ASSETS,
+        alphaRange: BACKGROUND_ALPHA_RANGE,
+      });
       await track.setProcessor(processor.current);
     }
   }, []);

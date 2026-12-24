@@ -7,6 +7,12 @@ export const BACKGROUND_ASSETS = {
   modelAssetPath: '/mediapipe/selfie_segmenter.tflite',
 } as const;
 
+/**
+ * Segmenter confidence turned into opacity: at or below the first value is background, at or
+ * above the second is person. The library default ([0, 1]) leaves clothes half transparent.
+ */
+export const BACKGROUND_ALPHA_RANGE: [number, number] = [0.3, 0.7];
+
 export const BACKGROUND_STORAGE_KEY = 'impa-meet-background';
 
 export interface BackgroundChoice {
