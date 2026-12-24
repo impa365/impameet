@@ -44,6 +44,8 @@ para empresas.
   controles y paneles laterales.
 - Pantalla de entrada con prueba de cámara y micrófono, **desenfoque y fondos virtuales**, y
   pantalla compartida.
+- **Filtro de ruido avanzado en el micrófono** (opcional, en el menú del micrófono): quita tos,
+  teclado y tráfico en el navegador de quien habla, con un modelo servido por la plataforma.
 - Chat, reacciones, levantar la mano, **subtítulos en vivo** y **transcripción automática de
   la reunión** (se activa en la configuración de la sala; el botón en la llamada solo muestra
   u oculta los subtítulos).

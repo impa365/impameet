@@ -29,6 +29,8 @@ IMPA Meet builds on open-source projects, each under its own license:
   - Next.js and React (MIT)
   - Excalidraw (MIT) - collaborative whiteboard
   - MediaPipe (Apache-2.0) - background blur and virtual backgrounds
+  - DeepFilterNet (MIT / Apache-2.0) and @workadventure/noise-suppression (MIT) - microphone
+    noise filter
   - Material Symbols (Apache-2.0) - icons
   - Playwright and Chromium (Apache-2.0 / BSD) - AI screen sharing
   - postgres.js (Unlicense), Zod (MIT), Pydantic (MIT), Nodemailer (MIT-0)

@@ -26,12 +26,13 @@ describe('audio preferences', () => {
   it('keeps each saved boolean and ignores unknown keys', () => {
     expect(
       parseAudioPrefs(
-        '{"noiseSuppression": false, "echoCancellation": false, "autoGainControl": true, "pushToTalk": true, "other": 1}',
+        '{"noiseSuppression": false, "echoCancellation": false, "autoGainControl": true, "noiseFilter": true, "pushToTalk": true, "other": 1}',
       ),
     ).toEqual({
       noiseSuppression: false,
       echoCancellation: false,
       autoGainControl: true,
+      noiseFilter: true,
       pushToTalk: true,
     });
   });
@@ -41,6 +42,7 @@ describe('audio preferences', () => {
       noiseSuppression: false,
       echoCancellation: true,
       autoGainControl: false,
+      noiseFilter: true,
       pushToTalk: true,
     };
     expect(audioCaptureOptions(prefs)).toEqual({
