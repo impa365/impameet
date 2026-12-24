@@ -20,7 +20,7 @@ from livekit.agents import (
     stt,
 )
 
-from .bargein import should_interrupt
+from .bargein import is_murmur, should_interrupt
 from .chat import CHAT_INSTRUCTIONS, CHAT_TOPIC
 from .echo import EchoGuard
 from .health import (
@@ -293,6 +293,10 @@ class VoiceAgent(Agent):
             logger.info("ignored the echo of the agent's own voice")
             event.alternatives[0] = replace(first, text="")
             return event
+        if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT and self._just_listening(first.text):
+            # The session skips an empty final, so the speech it paused resumes.
+            event.alternatives[0] = replace(first, text="")
+            return event
         who = self._speaker()
         if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT and who is not None:
             self._heard = Heard(
@@ -380,6 +384,19 @@ class VoiceAgent(Agent):
             self.session.generate_reply(instructions=KNOCK_PROMPT)
         except RuntimeError:
             return
+
+    def _just_listening(self, text: str) -> bool:
+        """An "uhum" in the middle of the agent's speech. Said to a quiet agent, it is an answer."""
+        if not is_murmur(text):
+            return False
+        try:
+            speech = self.session.current_speech
+        except RuntimeError:
+            return False
+        if speech is None or speech.interrupted or speech.done():
+            return False
+        logger.info("kept the floor: a participant is only following along")
+        return True
 
     def _maybe_barge_in(self, text: str) -> bool:
         """Hard-stops the speech when a committed turn shows someone took the floor."""
