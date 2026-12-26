@@ -10,7 +10,7 @@ from livekit import rtc
 from livekit.agents import stt
 
 from meet_impar_agent import main
-from meet_impar_agent.bargein import should_interrupt
+from meet_impar_agent.bargein import is_murmur, should_interrupt
 from meet_impar_agent.config import load_settings
 from meet_impar_agent.persona import Talker, VoiceAgent
 from meet_impar_agent.pipeline import ThinkingAudio, build_thinking_audio, build_turn_handling
@@ -38,6 +38,49 @@ BIA = Talker(name="Bia", role="guest", identity="g-bia")
 )
 def test_any_words_are_a_person_speaking(text: str, speech: bool) -> None:
     assert should_interrupt(text) is speech
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "uhum",
+        "Uh-huh.",
+        "Mm-hmm",
+        "hmmm...",
+        "Ahã",
+        "ãhã",
+        "Ajá.",
+        "aham",
+        "ah",
+        "ahhh",
+        "eh",
+        "[risos]",
+        "(laughs) hm",
+    ],
+)
+def test_listening_sounds_are_a_murmur(text: str) -> None:
+    assert is_murmur(text) is True
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        *("", "...", "sim", "não", "é", "ok", "tá", "yeah", "no", "para", "Espera!", "oi", "um"),
+        *(
+            "eu",
+            "a",
+            "o",
+            "he",
+            "2026",
+            "uhum, mas quanto custa?",
+            "[risos] espera",
+            "(não)",
+            "uhum [para]",
+        ),
+    ],
+)
+def test_words_are_never_a_murmur(text: str) -> None:
+    assert is_murmur(text) is False
 
 
 def profile(**overrides: Any) -> AgentProfile:
@@ -112,9 +155,34 @@ def test_anyone_speaking_stops_the_speech(
 ) -> None:
     agent, session, _, _ = speaking
 
-    agent.label_event(_final("hm"))
+    agent.label_event(_final("para"))
 
     session.interrupt.assert_called_once_with(force=True)
+
+
+def test_a_murmur_while_the_agent_speaks_lets_it_go_on(
+    speaking: tuple[VoiceAgent, MagicMock, MagicMock, list[Talker | None]],
+) -> None:
+    agent, session, speech, _ = speaking
+    session.agent_state = "listening"  # paused by the voice activity
+
+    event = agent.label_event(_final("Mm-hmm."))
+
+    assert isinstance(event, stt.SpeechEvent)
+    assert event.alternatives[0].text == ""  # skipped by the session, which resumes the speech
+    session.interrupt.assert_not_called()
+    assert agent.last_heard() is None
+
+    speech.done.return_value = True  # the agent is quiet: now it is an answer
+    event = agent.label_event(_final("Uhum"))
+    assert isinstance(event, stt.SpeechEvent)
+    assert event.alternatives[0].text == "Ana (participante): Uhum"
+
+
+def test_a_murmur_without_a_session_goes_through() -> None:
+    event = VoiceAgent(profile()).label_event(_final("uhum"))
+    assert isinstance(event, stt.SpeechEvent)
+    assert event.alternatives[0].text == "uhum"
 
 
 def test_a_stranger_or_unknown_speaker_still_stops_the_speech(
