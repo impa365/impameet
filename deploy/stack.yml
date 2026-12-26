@@ -202,7 +202,7 @@ services:
   # this file, the image or the process environment.
   # ---------------------------------------------------------------------------
   egress:
-    image: livekit/egress:v1.15.0
+    image: livekit/egress:v1.16.0
     entrypoint:
       - /tini
       - --
