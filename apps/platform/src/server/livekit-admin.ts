@@ -1,6 +1,7 @@
 import {
   AgentDispatchClient,
   DataPacket_Kind,
+  RoomAgentDispatch,
   RoomServiceClient,
   TrackSource,
   TrackType,
@@ -63,6 +64,19 @@ export interface LiveKitAdmin {
   updateRoomMetadata?(room: string, metadata: string): Promise<void>;
   /** Creates the room with this metadata when it is not open yet, otherwise updates it. */
   syncRoomMetadata?(room: string, metadata: string, maxParticipants?: number): Promise<void>;
+  /**
+   * Opens the room with its voice agents unless it is already open. LiveKit reads a join token's
+   * agents only when that token creates the room, and the captions dispatch and the studio stage
+   * sync would create it first.
+   */
+  openRoom?(
+    room: string,
+    options: {
+      metadata: string;
+      maxParticipants?: number;
+      agents: { agentName: string; metadata: string }[];
+    },
+  ): Promise<void>;
   dispatchAgent(room: string, agentName: string, metadata: string): Promise<void>;
   /** Server-sent message to everyone in a room (reliable data packet on `topic`). */
   sendData(room: string, payload: string, topic: string): Promise<void>;
@@ -170,6 +184,17 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
         if (status !== 409 && status !== 400) throw err;
         await client.updateRoomMetadata(room, metadata);
       }
+    },
+    async openRoom(room, { metadata, maxParticipants, agents }) {
+      // An open room got them when it was created; asking again is not needed.
+      const [open] = await client.listRooms([room]);
+      if (open) return;
+      await client.createRoom({
+        name: room,
+        metadata,
+        ...(maxParticipants ? { maxParticipants } : {}),
+        agents: agents.map((a) => new RoomAgentDispatch(a)),
+      });
     },
     async dispatchAgent(room, agentName, metadata) {
       await dispatch.createDispatch(room, agentName, { metadata });

@@ -151,6 +151,7 @@ export async function grantJoin(
       : [];
   const roomMetadata = JSON.stringify(await roomStateOf(sql, room));
   const maxParticipants = capParticipants(room.maxParticipants, limits.maxParticipants);
+  const dispatches = agents.map((a) => agentDispatchMetadata(room.tenantId, a, room));
   const token = await issueJoinToken({
     apiKey: cfg.livekitApiKey,
     apiSecret: cfg.livekitApiSecret,
@@ -167,11 +168,26 @@ export async function grantJoin(
     orgRole: who.orgRole,
     owner: room.ownerId !== null && who.identity.startsWith(`u-${room.ownerId}-`),
     agentName: agents.length > 0 ? cfg.agentName : undefined,
-    agentMetadata: agents.map((a) => agentDispatchMetadata(room.tenantId, a, room)),
+    agentMetadata: dispatches,
     maxParticipants,
     // The room opens knowing its stage (a studio) and whether it is recorded or live.
     roomMetadata,
   });
+  // The token's agents only count when this join creates the room. The captions worker dispatched
+  // right after it, and the studio sync below, would create it first, so the server opens it with
+  // the agents here.
+  if (dispatches.length > 0) {
+    try {
+      await lk().openRoom?.(livekitRoomName(room.tenantId, room.slug), {
+        metadata: roomMetadata,
+        maxParticipants: maxParticipants ?? undefined,
+        agents: dispatches.map((metadata) => ({ agentName: cfg.agentName, metadata })),
+      });
+    } catch (err) {
+      // Must not block the join, but the assistant may be missing from the meeting.
+      console.warn('could not open the room with its agents', err instanceof Error ? err.message : err);
+    }
+  }
   // Metadata on a join token only applies when that join creates the room. Another participant
   // can create it first with an older token, so a studio opens (or re-syncs) the room with the
   // saved stage before this join can connect.
