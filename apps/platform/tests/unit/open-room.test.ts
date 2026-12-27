@@ -27,7 +27,12 @@ describe('openRoom', () => {
   it('creates the room with its agents', async () => {
     await admin.openRoom?.('t.room', options);
     expect(server.created).toMatchObject([
-      { name: 't.room', metadata: '{}', maxParticipants: 20, agents: [{ agentName: 'kaiser', metadata: 'm' }] },
+      {
+        name: 't.room',
+        metadata: '{}',
+        maxParticipants: 20,
+        agents: [{ agentName: 'kaiser', metadata: 'm' }],
+      },
     ]);
   });
 
