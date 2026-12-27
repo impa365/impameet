@@ -81,12 +81,14 @@ chaves do IPsec é clássico. mTLS com key exchange híbrido entre `platform`, `
 
 Nunca coloque a chave privada no repositório, no servidor de produção ou em uma issue.
 
-O script `deploy/scripts/backup.sh` faz dump do Postgres, salva os specs dos serviços e as
-migrations, cifra tudo em um `.tar.gz.gpg` e apaga o texto puro. A retenção padrão é de
-14 dias.
+O script `deploy/scripts/backup.sh` faz dump do Postgres, salva os specs dos serviços, as
+migrations e os segredos do Swarm, cifra tudo em um `.tar.gz.gpg` e apaga o texto puro. A
+retenção padrão é de 14 dias.
 
-Ele **não** inclui os segredos do Swarm. Sem a chave que criptografa as chaves dos provedores, um
-banco restaurado em outro servidor não abre esses segredos: guarde essa chave em um cofre à parte.
+Os segredos são lidos dos containers em execução e só saem do servidor dentro do arquivo
+cifrado; o backup falha se faltar algum. Sem a chave que criptografa as chaves dos provedores,
+um banco restaurado em outro servidor não abre esses dados. Quem tiver a chave privada do
+backup lê tudo: guarde-a em um cofre. `BACKUP_SECRETS=0` deixa os segredos de fora.
 
 ## Identidade
 
