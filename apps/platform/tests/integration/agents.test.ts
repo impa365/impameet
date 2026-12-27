@@ -1,5 +1,5 @@
 import { TokenVerifier } from 'livekit-server-sdk';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   agentForWorker,
   createAgent,
@@ -18,6 +18,15 @@ import { hashPassword } from '@/server/security/password';
 import { agentInput, createRoomInput } from '@/server/validation';
 import { type TestSql, freshDatabase } from './db';
 import { agentChoices } from './ready-agent';
+
+const opened = vi.hoisted(() => [] as { room: string; options: unknown }[]);
+vi.mock('@/server/livekit-client', () => ({
+  lk: () => ({
+    openRoom: async (room: string, options: unknown) => {
+      opened.push({ room, options });
+    },
+  }),
+}));
 
 let sql: TestSql;
 const db = () => sql as unknown as Sql;
@@ -204,6 +213,15 @@ describe('rooms with a chosen agent', () => {
       agentActions: true,
       boardPolicy: 'everyone',
     });
+    // The server opens the room with the same agents: the token's only count if it creates it.
+    expect(opened).toEqual([
+      {
+        room: claims.video?.room,
+        options: expect.objectContaining({
+          agents: [{ agentName: 'kaiser', metadata: dispatch?.metadata }],
+        }),
+      },
+    ]);
 
     const fallback = await defaultAgentId(db(), tenant.id);
     expect((await updateRoom(db(), admin, room.slug, { agentId: null }, null)).agentIds).toEqual([fallback]);
