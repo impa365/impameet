@@ -41,6 +41,12 @@ export interface LiveRoom {
   createdAt: number;
 }
 
+export interface OpenRoomOptions {
+  metadata: string;
+  maxParticipants?: number;
+  agents: { agentName: string; metadata: string }[];
+}
+
 /** The slice of LiveKit's server API the platform uses (swappable in tests). */
 export interface LiveKitAdmin {
   listParticipants(room: string): Promise<LiveParticipant[]>;
@@ -65,18 +71,11 @@ export interface LiveKitAdmin {
   /** Creates the room with this metadata when it is not open yet, otherwise updates it. */
   syncRoomMetadata?(room: string, metadata: string, maxParticipants?: number): Promise<void>;
   /**
-   * Opens the room with its voice agents unless it is already open. LiveKit reads a join token's
-   * agents only when that token creates the room, and the captions dispatch and the studio stage
-   * sync would create it first.
+   * Makes sure a room nobody is in yet has its voice agents, opening it if needed. LiveKit reads
+   * a join token's agents only when that token creates the room, and other things create it
+   * first: the captions dispatch and the studio stage sync.
    */
-  openRoom?(
-    room: string,
-    options: {
-      metadata: string;
-      maxParticipants?: number;
-      agents: { agentName: string; metadata: string }[];
-    },
-  ): Promise<void>;
+  openRoom?(room: string, options: OpenRoomOptions): Promise<void>;
   dispatchAgent(room: string, agentName: string, metadata: string): Promise<void>;
   /** Server-sent message to everyone in a room (reliable data packet on `topic`). */
   sendData(room: string, payload: string, topic: string): Promise<void>;
@@ -84,9 +83,43 @@ export interface LiveKitAdmin {
 
 const PARTICIPANT_KIND_AGENT = 4;
 
+/** Which voice agent a dispatch asks for; nothing for captions and LiveKit's default dispatch. */
+function voiceAgentId(metadata: string): string | undefined {
+  try {
+    const { agentId, mode } = JSON.parse(metadata) as { agentId?: string; mode?: string };
+    return mode ? undefined : agentId;
+  } catch {
+    return undefined;
+  }
+}
+
 export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string): LiveKitAdmin {
   const client = new RoomServiceClient(apiUrl, apiKey, apiSecret);
   const dispatch = new AgentDispatchClient(apiUrl, apiKey, apiSecret);
+  const opening = new Map<string, Promise<void>>();
+
+  async function open(room: string, { metadata, maxParticipants, agents }: OpenRoomOptions) {
+    const [existing] = await client.listRooms([room]);
+    if (!existing) {
+      await client.createRoom({
+        name: room,
+        metadata,
+        ...(maxParticipants ? { maxParticipants } : {}),
+        agents: agents.map((a) => new RoomAgentDispatch(a)),
+      });
+      return;
+    }
+    // createRoom cannot add agents to an open room, so dispatch the missing ones while nobody
+    // is in it. A running meeting manages its own agents.
+    const inside = await client.listParticipants(room);
+    if (inside.some((p) => Number(p.kind) !== PARTICIPANT_KIND_AGENT)) return;
+    const present = new Set((await dispatch.listDispatch(room)).map((d) => voiceAgentId(d.metadata)));
+    for (const agent of agents) {
+      if (present.has(voiceAgentId(agent.metadata))) continue;
+      await dispatch.createDispatch(room, agent.agentName, { metadata: agent.metadata });
+    }
+  }
+
   return {
     async listParticipants(room) {
       const list = await client.listParticipants(room).catch((err: { status?: number }) => {
@@ -185,16 +218,11 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
         await client.updateRoomMetadata(room, metadata);
       }
     },
-    async openRoom(room, { metadata, maxParticipants, agents }) {
-      // An open room got them when it was created; asking again is not needed.
-      const [open] = await client.listRooms([room]);
-      if (open) return;
-      await client.createRoom({
-        name: room,
-        metadata,
-        ...(maxParticipants ? { maxParticipants } : {}),
-        agents: agents.map((a) => new RoomAgentDispatch(a)),
-      });
+    openRoom(room, options) {
+      // One at a time per room: two people joining together would otherwise dispatch twice.
+      const running = opening.get(room) ?? open(room, options).finally(() => opening.delete(room));
+      opening.set(room, running);
+      return running;
     },
     async dispatchAgent(room, agentName, metadata) {
       await dispatch.createDispatch(room, agentName, { metadata });
