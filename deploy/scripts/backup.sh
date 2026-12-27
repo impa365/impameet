@@ -1,6 +1,8 @@
 #!/bin/sh
-# Encrypted backup of one IMPA Meet stack: Postgres dump, service specs and the
-# applied migrations, sent through GPG to a public key. The private key stays offline.
+# Encrypted backup of one IMPA Meet stack: Postgres dump, service specs, the applied
+# migrations and the Swarm secrets, sent through GPG to a public key. The private key stays
+# offline; whoever holds it can read everything, so keep it in a vault.
+# BACKUP_SECRETS=0 leaves the secrets out.
 #
 # One-time setup:
 #   gpg --import backup-public.asc          # public key on the server, root only
@@ -49,6 +51,30 @@ docker exec "$postgres" pg_dump -U "$user" -d "$db" -Fc > "$tmp/db.dump"
 docker service inspect $(docker service ls --filter "name=${stack}_" -q) > "$tmp/services.json"
 docker exec "$postgres" psql -U "$user" -d "$db" -At \
   -c "select name from schema_migrations order by name" > "$tmp/migrations.txt"
+
+# Secrets are read from the running containers: the manager API never returns their values.
+# Without the platform encryption key a restored database cannot open the saved provider keys.
+# Each container is read as its own user, because with every capability dropped not even
+# root can open another user's secret.
+if [ "${BACKUP_SECRETS:-1}" = 1 ]; then
+  mkdir "$tmp/secrets"
+  for c in $(docker ps -q -f "label=com.docker.stack.namespace=$stack"); do
+    docker exec "$c" sh -c 'ls /run/secrets/* >/dev/null 2>&1' || continue
+    service="$(docker inspect -f '{{index .Config.Labels "com.docker.swarm.service.name"}}' "$c")"
+    docker exec "$c" tar -C /run/secrets -cf - . > "$tmp/secrets/$service.tar"
+  done
+  captured="$(for t in "$tmp"/secrets/*.tar; do tar -tf "$t"; done | sed 's|^\./||')"
+  # Every secret a service declares must be in the archive.
+  # shellcheck disable=SC2046
+  for name in $(docker service inspect \
+    -f '{{range .Spec.TaskTemplate.ContainerSpec.Secrets}}{{.File.Name}} {{end}}' \
+    $(docker service ls -q -f "label=com.docker.stack.namespace=$stack")); do
+    echo "$captured" | grep -qx "$name" || {
+      echo "secret $name was not captured" >&2
+      exit 1
+    }
+  done
+fi
 
 tar czf - -C "$tmp" . | gpg --batch --yes --trust-model always \
   --recipient "$recipient" --encrypt > "$out"

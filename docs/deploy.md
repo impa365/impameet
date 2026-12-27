@@ -225,6 +225,9 @@ tar czf swarm-$(date +%F).tgz -C /var/lib/docker swarm
 
 Guarde os backups fora do servidor e criptografados: eles contêm dados pessoais e segredos.
 
+O `deploy/scripts/backup.sh` faz o banco, os specs e os segredos já cifrados com GPG (as
+gravações ficam de fora). A configuração está em [security.md](security.md#chave-de-backup).
+
 ## 8. Solução de problemas
 
 | Sintoma | O que verificar |
@@ -236,5 +239,6 @@ Guarde os backups fora do servidor e criptografados: eles contêm dados pessoais
 | "O plano atual não inclui assistente de IA" (ou gravação) | A organização foi criada no modo SaaS, no plano free. Para liberar tudo: `docker exec "$(docker ps -q -f name=impameet_postgres \| head -1)" psql -U impa -d impa_meet -c "update tenants set plan = 'enterprise'"` |
 | Erro ao criar a organização, ou redirecionamento para `nome.PLATFORM_HOST` | Modo SaaS sem DNS curinga. Use `DEFAULT_TENANT` com o nome da organização (veja acima) e atualize a stack |
 | A gravação não começa | `docker service logs impameet_egress` e a CPU livre (cerca de 1,5 núcleo por gravação) |
+| A gravação sai curta, com áudio faltando ou falha com `pipeline frozen` | Falta CPU: o gravador precisa de até 4 núcleos livres. No log do `impameet_egress`, procure `Dropped ... samples` |
 
 Logs de cada serviço: `docker service logs -f impameet_<serviço>`.

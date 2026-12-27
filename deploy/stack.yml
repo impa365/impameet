@@ -237,7 +237,8 @@ services:
       replicas: 1
       restart_policy: {condition: any, delay: 10s}
       resources:
-        limits: {cpus: "2.5", memory: 3G}
+        # Egress asks for 4 free CPUs to record a room; with less, recordings can stall or lose audio.
+        limits: {cpus: "4", memory: 4G}
 
   # Gives the recordings volume the ownership Egress (uid 1001, writes) and the platform
   # (gid 10001, reads and deletes) need, then exits.
