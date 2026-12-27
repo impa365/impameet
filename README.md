@@ -43,6 +43,8 @@ businesses.
   panels.
 - Green room with camera and microphone test, **background blur and virtual backgrounds**, and
   screen sharing.
+- **Advanced microphone noise filter** (optional, in the microphone menu): removes coughs,
+  typing and traffic in the browser of who speaks, with a model served by the platform itself.
 - Chat, reactions, hand raise, **live captions** and **automatic meeting transcription**
   (turned on in the room settings; the in-call button only shows or hides captions).
 - **MP4 recording** (LiveKit Egress), collaborative **whiteboard** (Excalidraw), **polls** and

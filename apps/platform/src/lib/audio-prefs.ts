@@ -5,6 +5,8 @@ export interface AudioPrefs {
   noiseSuppression: boolean;
   echoCancellation: boolean;
   autoGainControl: boolean;
+  /** Removes coughs, typing and traffic with a model that runs in the browser (a download). */
+  noiseFilter: boolean;
   /** Hold Space to talk, release to mute. */
   pushToTalk: boolean;
 }
@@ -17,10 +19,17 @@ export const DEFAULT_AUDIO_PREFS: AudioPrefs = {
   noiseSuppression: true,
   echoCancellation: true,
   autoGainControl: true,
+  noiseFilter: false,
   pushToTalk: false,
 };
 
-const BOOLEAN_KEYS = ['noiseSuppression', 'echoCancellation', 'autoGainControl', 'pushToTalk'] as const;
+const BOOLEAN_KEYS = [
+  'noiseSuppression',
+  'echoCancellation',
+  'autoGainControl',
+  'noiseFilter',
+  'pushToTalk',
+] as const;
 
 /** Missing or corrupt values fall back to the browser-friendly defaults. */
 export function parseAudioPrefs(raw: string | null): AudioPrefs {
